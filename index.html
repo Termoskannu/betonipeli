@@ -486,7 +486,7 @@ function person(x,y,a,phs,s,helmet,t){
   else if(t===1){const L=R(1)*cs;ctx.fillStyle='#c79a5b';ctx.strokeStyle='#7a5530';ctx.lineWidth=1;ctx.fillRect(-L,-s*0.12,L*2,s*0.24);ctx.strokeRect(-L,-s*0.12,L*2,s*0.24)}
   else if(t===3){const w=Math.max(2,s*0.14);for(let q=0;q<5;q++){ctx.fillStyle=q%2?'#fff':'#e0352b';ctx.fillRect(-w/2,s*0.2-q*s*0.22,w,s*0.22)}}
   else if(t===4){const r=s*0.5;ctx.fillStyle='rgba(60,66,72,.85)';ctx.beginPath();ctx.arc(0,-r*0.6,r,0,7);ctx.fill();ctx.strokeStyle='#d0d5d9';ctx.lineWidth=2;ctx.beginPath();for(let q=0;q<4;q++){const an=phs*0.7+q*1.571;ctx.moveTo(0,-r*0.6);ctx.lineTo(Math.cos(an)*r*0.9,-r*0.6+Math.sin(an)*r*0.9)}ctx.stroke()}
-  else if(t===5){const w=Math.max(4,s*0.2);ctx.fillStyle='#15181b';ctx.fillRect(-w/2,-s*0.15,w,s*0.4);ctx.fillStyle='#8d969c';ctx.fillRect(-w*0.4,-s*0.75,w*0.8,s*0.62);ctx.fillStyle='#5f676d';ctx.fillRect(-w*0.55,-s*0.8,w*1.1,s*0.12)}
+  else if(t===7){const w=s*0.42;ctx.fillStyle='#2b3034';ctx.fillRect(-w/2,-s*0.15,w,s*0.3);ctx.strokeStyle='#2b3034';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(w*0.35,-s*0.15);ctx.lineTo(w*0.45,-s*0.5);ctx.stroke();ctx.fillStyle='#e0352b';ctx.beginPath();ctx.arc(-w*0.2,0,s*0.05,0,7);ctx.fill();ctx.fillStyle='#3fb950';ctx.beginPath();ctx.arc(w*0.15,0,s*0.05,0,7);ctx.fill()}
   else{ctx.strokeStyle='#2e6fbf';ctx.lineWidth=Math.max(2,s*0.1);ctx.beginPath();ctx.moveTo(0,s*0.2);ctx.lineTo(0,-s*0.6);ctx.stroke();
     ctx.fillStyle='#d8e9ff';ctx.beginPath();ctx.arc(0,-s*0.65,s*0.12,0,7);ctx.fill()}
   ctx.restore();
@@ -541,48 +541,58 @@ function siteDeco(){
     ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.arc(cx,cy,e*0.32,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,e*0.18,0,7);ctx.fill();ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.arc(cx,cy,e*0.08,0,7);ctx.fill()}
   /* raudoitepino alareunassa */
   const ry=W-e*0.55;ctx.fillStyle='#6b5a4a';ctx.fillRect(W*0.62,ry-e*0.25,W*0.2,e*0.5);ctx.strokeStyle='#8c3b2a';ctx.lineWidth=1.5;for(let q=0;q<4;q++){ctx.beginPath();ctx.moveTo(W*0.61,ry-e*0.18+q*e*0.12);ctx.lineTo(W*0.83,ry-e*0.18+q*e*0.12);ctx.stroke()}
-  /* betoniauto vasemmassa reunassa levityksen aikana */
-  const st0=stats();if(st0.a<st0.L){const tw=e*0.86,th=Math.min(W*0.22,e*3.4),tx=e*0.07,ty=W*0.38;
-    ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(tx+3,ty+3,tw,th);ctx.fillStyle='#e9edf0';ctx.fillRect(tx,ty,tw,th*0.28);ctx.fillStyle='#2b3034';ctx.fillRect(tx+tw*0.15,ty+th*0.04,tw*0.7,th*0.1);
-    ctx.fillStyle='#f2a516';ctx.beginPath();ctx.ellipse(tx+tw/2,ty+th*0.64,tw*0.48,th*0.34,0,0,7);ctx.fill();
-    ctx.strokeStyle='rgba(120,70,0,.55)';ctx.lineWidth=2;const r0=(now*3)%1;for(let q=0;q<3;q++){const yy=ty+th*(0.38+((q/3+r0)%1)*0.52);ctx.beginPath();ctx.moveTo(tx+tw*0.1,yy);ctx.lineTo(tx+tw*0.9,yy+th*0.05);ctx.stroke()}
-    ctx.fillStyle='#8d969c';ctx.fillRect(tx+tw*0.9,ty+th*0.75,pad-tx-tw*0.9+2,4)}
 }
-/* betoniletku autosta levittäjään: jäykkä köysisimulaatio, pumpun syke ja betonisuihku letkun päästä */
-let hose=null,jets=[];
-function drawHose(){
-  const st0=stats(),e=pad-8;if(st0.a>=st0.L||e<10){hose=null;jets=[];return}
-  const th=Math.min(W*0.22,e*3.4),ax=pad-2,ay=W*0.38+th*0.75+2,n=24,seg=Math.hypot(W-pad,W*0.6)*1.05/n,s=Math.max(14,Math.min(34,cs*0.85));
-  let tg=null,me=tool===0&&!finishing;
-  if(me){const c=Math.cos(worker.a),q=Math.sin(worker.a);tg={x:worker.x-c*s*0.1,y:worker.y-q*s*0.1}}
-  else{let bd=Infinity;for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=pad+h.x*cs,y=pad+h.y*cs,d=Math.hypot(x-ax,y-ay);if(d<bd){bd=d;tg={x,y}}}}
-  if(!hose||hose.W!==W){const bx=tg?tg.x:W/2,by=tg?tg.y:ay;hose={W,lt:now,p:[]};
-    for(let i=0;i<=n;i++){const f=i/n;hose.p.push({x:ax+(bx-ax)*f,y:ay+(by-ay)*f+Math.sin(f*Math.PI*2)*W*0.05})}}
-  const P=hose.p,dt=Math.min(0.05,Math.max(0,now-hose.lt));hose.lt=now;
-  for(let it=0;it<10;it++){
-    /* jäykkyys: letku oikenee hiljalleen eikä taitu jyrkälle mutkalle */
-    for(let i=1;i<n;i++){const a=P[i-1],b=P[i+1],c=P[i];c.x+=((a.x+b.x)/2-c.x)*0.06;c.y+=((a.y+b.y)/2-c.y)*0.06}
-    for(let i=1;i<n;i++){const a=P[i-1],b=P[i+1],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=seg*1.75;if(d>=m||d===0)continue;const c=(m-d)/d*0.25;a.x-=dx*c;a.y-=dy*c;b.x+=dx*c;b.y+=dy*c}
-    P[0].x=ax;P[0].y=ay;if(tg){P[n].x=tg.x;P[n].y=tg.y}
-    for(let i=0;i<n;i++){const a=P[i],b=P[i+1],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d<=seg||d===0)continue;
-      const c=(d-seg)/d,wa=i===0?0:(i+1===n&&tg?1:0.5),wb=1-wa;a.x+=dx*c*wa;a.y+=dy*c*wa;b.x-=dx*c*wb;b.y-=dy*c*wb}}
-  P[0].x=ax;P[0].y=ay;if(tg){P[n].x=tg.x;P[n].y=tg.y}
-  const amp=Math.max(1,cs*0.035),pts=P.map((q,i)=>{if(i===0||i===n)return q;const a=P[i-1],b=P[i+1],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,o=Math.sin(i*0.8-now*7)*amp*Math.min(1,i/3,(n-i)/3);return{x:q.x-dy/d*o,y:q.y+dx/d*o}});
-  const path=()=>{ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<n;i++){const mx=(pts[i].x+pts[i+1].x)/2,my=(pts[i].y+pts[i+1].y)/2;ctx.quadraticCurveTo(pts[i].x,pts[i].y,mx,my)}ctx.lineTo(pts[n].x,pts[n].y)};
-  const lw=Math.max(8,cs*0.3);ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.save();ctx.translate(3,4);path();ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=lw;ctx.stroke();ctx.restore();
-  path();ctx.strokeStyle='#15181b';ctx.lineWidth=lw;ctx.stroke();
-  path();ctx.strokeStyle='#33393e';ctx.lineWidth=lw*0.72;ctx.stroke();
-  path();ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=lw*0.18;ctx.stroke();
-  ctx.fillStyle='#8d969c';ctx.strokeStyle='#4a5157';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ax,ay,lw*0.7,0,7);ctx.fill();ctx.stroke();
-  /* betoni lentää suuttimesta laatalle */
-  if(me&&down&&job&&dt>0){const c=Math.cos(worker.a),q=Math.sin(worker.a),nx=worker.x+c*s*0.75,ny=worker.y+q*s*0.75;
-    for(let k=0;k<3;k++){const sp=cs*(1.4+Math.random()*1.2),an=worker.a+(Math.random()-.5)*0.6;jets.push({x:nx,y:ny,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,z:s*0.25,vz:cs*(0.6+Math.random()*0.8),r:Math.max(2,cs*(0.06+Math.random()*0.07)),t:0})}}
-  for(const j of jets){j.x+=j.vx*dt;j.y+=j.vy*dt;j.vz-=cs*5*dt;j.z+=j.vz*dt;j.t+=dt;
-    if(j.z<=0){j.t=9;splats.push({x:j.x,y:j.y,vx:0,vy:0,t:0})}}
-  jets=jets.filter(j=>j.t<2);if(jets.length>160)jets.splice(0,jets.length-160);
-  for(const j of jets){ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.arc(j.x+2,j.y+2,j.r,0,7);ctx.fill()}
-  for(const j of jets){ctx.fillStyle='#6d6a64';ctx.beginPath();ctx.arc(j.x,j.y-j.z,j.r,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.25)';ctx.beginPath();ctx.arc(j.x-j.r*0.3,j.y-j.z-j.r*0.3,j.r*0.4,0,7);ctx.fill()}
+/* pumppuauto laatan vasemmalla puolella levityksen aikana; iso ja osin ruudun ulkopuolella, ei laatan päällä */
+const pumping=()=>{const s0=stats();return job&&s0.a<s0.L&&pad>=18};
+function truckG(){const e=pad-8,tw=Math.max(e*0.86,cs*1.15),th=Math.min(W*0.42,tw*2.7);return{tw,th,tx:pad-1-tw,ty:W*0.4-th/2}}
+function drawTruck(){
+  const{tw,th,tx,ty}=truckG();
+  /* tukijalat */
+  ctx.strokeStyle='#2b3034';ctx.lineWidth=Math.max(3,tw*0.08);for(const fy of[0.33,0.85]){ctx.beginPath();ctx.moveTo(tx+tw*0.5,ty+th*fy);ctx.lineTo(tx+tw*1.12,ty+th*fy+tw*0.25);ctx.stroke();ctx.fillStyle='#8d969c';ctx.fillRect(tx+tw*1.12-4,ty+th*fy+tw*0.25-4,8,8)}
+  ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(tx+4,ty+5,tw,th);
+  ctx.fillStyle='#e9edf0';ctx.fillRect(tx,ty,tw,th*0.24);ctx.fillStyle='#2b3034';ctx.fillRect(tx+tw*0.12,ty+th*0.03,tw*0.76,th*0.08);
+  ctx.fillStyle='#3a4045';ctx.fillRect(tx,ty+th*0.25,tw,th*0.75);
+  ctx.fillStyle='#f2a516';ctx.fillRect(tx+tw*0.08,ty+th*0.3,tw*0.84,th*0.5);
+  ctx.fillStyle='#8d969c';ctx.fillRect(tx+tw*0.15,ty+th*0.84,tw*0.7,th*0.13);ctx.fillStyle='#55504a';ctx.fillRect(tx+tw*0.22,ty+th*0.87,tw*0.56,th*0.07);
+}
+/* puomi: kärki seuraa levittäjää, päätyletkusta betoni valuu suoraan alas. Pumppari ohjaa auton vieressä kauko-ohjaimella. */
+let boom=null,pour=[];
+function boomTarget(){
+  if(tool===0&&!finishing)return{x:worker.x,y:worker.y,me:1};
+  let tg=null,bd=Infinity;const{tx,tw}=truckG();
+  for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=pad+h.x*cs,y=pad+h.y*cs,d=Math.hypot(x-tx-tw,y-W*0.4);if(d<bd){bd=d;tg={x,y,me:0}}}
+  return tg;
+}
+function drawBoom(){
+  if(!pumping()){boom=null;pour=[];return}
+  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),px=G.tx+G.tw*0.78,py=G.ty+G.th*0.45,tg=boomTarget();
+  if(!boom||boom.W!==W)boom={W,x:tg?tg.x:W/2,y:tg?tg.y:W/2,lt:now};
+  const dt=Math.min(0.05,Math.max(0,now-boom.lt));boom.lt=now;
+  if(tg){const k=1-Math.exp(-dt*5);boom.x+=(tg.x-boom.x)*k;boom.y+=(tg.y-boom.y)*k}
+  /* pumppari auton vieressä katsoo puomia ja liikuttaa ohjaimen vipuja */
+  {const ps=s*0.8,bx=pad*0.45,by=G.ty+G.th+ps*1.2,a=Math.atan2(boom.y-by,boom.x-bx);person(bx+Math.cos(a)*ps*0.9,by+Math.sin(a)*ps*0.9,a,Math.sin(now*2)*0.6,ps,'#e9edf0',7)}
+  const dx=boom.x-px,dy=boom.y-py,H=W*0.2,lw=Math.max(9,cs*0.3),pr=(x,y,h)=>[x-h*0.25,y-h*0.35];
+  const J=[[0,0.12],[0.25,0.85],[0.55,1],[0.8,0.85],[1,0.62]].map(([f,h])=>({x:px+dx*f,y:py+dy*f,h:h*H}));
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=lw;ctx.beginPath();J.forEach((j,i)=>{const x=j.x+j.h*0.35,y=j.y+j.h*0.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+  const P=J.map(j=>pr(j.x,j.y,j.h));
+  /* päätyletku roikkuu kärjestä lähelle maata */
+  const tip=P[4],mh=s*0.5,[hx,hy]=pr(boom.x,boom.y,mh),sw=Math.sin(now*3)*lw*0.3;
+  ctx.strokeStyle='#15181b';ctx.lineWidth=Math.max(7,cs*0.22);ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.bezierCurveTo(tip[0]+sw,tip[1]+(hy-tip[1])*0.5,hx-sw,hy-(hy-tip[1])*0.3,hx,hy);ctx.stroke();
+  for(let i=0;i<4;i++){const a=P[i],b=P[i+1],w=lw*(1-i*0.12);
+    ctx.strokeStyle='#5a4210';ctx.lineWidth=w+3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+    ctx.strokeStyle='#f2a516';ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=Math.max(2,w*0.22);ctx.beginPath();ctx.moveTo(a[0],a[1]-w*0.2);ctx.lineTo(b[0],b[1]-w*0.2);ctx.stroke()}
+  for(let i=1;i<5;i++){const q=P[i];ctx.fillStyle='#2b3034';ctx.beginPath();ctx.arc(q[0],q[1],lw*(0.55-i*0.05),0,7);ctx.fill();ctx.fillStyle='#8d969c';ctx.beginPath();ctx.arc(q[0],q[1],lw*(0.25-i*0.03),0,7);ctx.fill()}
+  ctx.fillStyle='#2b3034';ctx.beginPath();ctx.arc(P[0][0],P[0][1],lw*0.95,0,7);ctx.fill();ctx.fillStyle='#f2a516';ctx.beginPath();ctx.arc(P[0][0],P[0][1],lw*0.6,0,7);ctx.fill();
+  /* betoni valuu letkun suusta suoraan alas ja leviää maahan */
+  const on=tg&&(tg.me?down&&!finishing:1);
+  if(on&&dt>0)for(let k=0;k<4;k++)pour.push({x:boom.x+(Math.random()-.5)*cs*0.15,y:boom.y+(Math.random()-.5)*cs*0.15,z:mh,vz:-cs*(0.5+Math.random()*0.5),r:Math.max(2.5,cs*(0.07+Math.random()*0.06)),t:0});
+  for(const q of pour){q.vz-=cs*6*dt;q.z+=q.vz*dt;q.t+=dt;if(q.z<=0){q.z=0;if(!q.l){q.l=1;q.vx=(Math.random()-.5)*cs*2;q.vy=(Math.random()-.5)*cs*2}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=0.85;q.vy*=0.85}}
+  pour=pour.filter(q=>q.t<0.8);if(pour.length>200)pour.splice(0,pour.length-200);
+  if(on){ctx.strokeStyle='#6d6a64';ctx.lineWidth=Math.max(5,cs*0.16);ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(boom.x+Math.sin(now*20),boom.y);ctx.stroke()}
+  for(const q of pour){const[x,y]=pr(q.x,q.y,q.z);ctx.globalAlpha=Math.min(1,(0.8-q.t)*3);ctx.fillStyle=q.l?'#5c5954':'#6d6a64';ctx.beginPath();ctx.arc(x,y,q.r*(q.l?1.3:1),0,7);ctx.fill()}ctx.globalAlpha=1;
+  ctx.fillStyle='#15181b';ctx.beginPath();ctx.arc(hx,hy,Math.max(5,cs*0.15),0,7);ctx.fill();
 }
 function banner(txt,col){const w=W*0.86,x=(W-w)/2,y=hold?W*0.2:8;ctx.fillStyle='rgba(20,24,28,.85)';ctx.fillRect(x,y,w,30);ctx.fillStyle=col;ctx.font='800 14px Archivo';ctx.textAlign='center';ctx.fillText(txt,W/2,y+20);ctx.textAlign='start'}
 function drawWx(){
@@ -617,7 +627,7 @@ function draw(){
     const nx=x+gw*v,inz=Math.abs(v-0.5)<z;ctx.fillStyle=inz?'#fff':'#ffc21a';ctx.fillRect(nx-3,y-4,6,gh+8);
     ctx.font='800 13px Archivo';ctx.textAlign='center';ctx.fillStyle=inz?'#9cf0a8':'#fff';ctx.fillText(inz?'Päästä nyt!':'Päästä, kun viiva on vihreällä',W/2,y+gh+18);ctx.textAlign='start';
     const[gx,gy]=pPos(hold.p),px=pad+gx*cs,py=pad+gy*cs;ctx.strokeStyle=inz?'#3fb950':'#ffc21a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,Math.max(14,cs*0.5)+Math.sin(now*12)*2,0,7);ctx.stroke()}
-  if(job)drawHose();
+  if(pumping())drawTruck();
   for(const q of splats){ctx.fillStyle='rgba(140,104,34,'+(0.8*(1-q.t))+')';ctx.beginPath();ctx.arc(q.x,q.y,1.5+2*(1-q.t),0,7);ctx.fill()}
   for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.globalAlpha=1-q.t;ctx.fillStyle=q.c;ctx.fillRect(-3,-1.5,6,3);ctx.restore()}ctx.globalAlpha=1;
   for(const q of rings){ctx.strokeStyle='rgba(80,220,120,'+(1-q.t)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x,q.y,8+q.t*cs*1.6,0,7);ctx.stroke()}
@@ -627,7 +637,8 @@ function draw(){
   for(const h of helpers){if(h.gone)continue;if(h.mach){machine(h,s);continue}
     person(pad+h.x*cs,pad+h.y*cs,h.a,h.phs,s*0.8,HC[h.role],h.role);
     if(h.leaving){const mx=pad+h.x*cs+s*0.45,my=pad+h.y*cs-s*0.75,w=s*0.32,hh=s*0.42;ctx.fillStyle='#e8a317';ctx.fillRect(mx,my,w,hh);ctx.fillStyle='#fff';ctx.fillRect(mx-1,my-3,w+2,5);ctx.strokeStyle='#e8a317';ctx.lineWidth=2;ctx.strokeRect(mx+w,my+hh*0.25,w*0.35,hh*0.45)}}
-  if(job)person(worker.x,worker.y,worker.a,worker.phs,s,'#ffc21a',tool===0?5:tool);
+  if(job&&!(tool===0&&pumping()))person(worker.x,worker.y,worker.a,worker.phs,s,'#ffc21a',tool);
+  if(job)drawBoom();
   ctx.textAlign='center';ctx.font='800 13px Archivo';
   for(const f of floats){ctx.globalAlpha=Math.max(0,1-f.t);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.strokeText(f.s,f.x,f.y-f.t*30);ctx.fillStyle=f.col;ctx.fillText(f.s,f.x,f.y-f.t*30)}
   ctx.globalAlpha=1;ctx.textAlign='start';
