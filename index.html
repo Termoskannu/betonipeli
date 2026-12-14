@@ -166,9 +166,6 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
   <h3>Maine avaa kohteita</h3>
   <div id="coFound"></div>
   <ul class="road" id="road"></ul>
-  <h3>Ulkoasu</h3>
-  <div class="sub">Kokeellinen: viisto kuvakulma pikselitaiteena. Pelimekaniikka pysyy samana.</div>
-  <button class="reset" id="pixB">Pikselinäkymä: pois</button>
   <h3>Tallennus</h3>
   <div class="sub">Ota varmuuskopio tai siirrä peli toiseen laitteeseen tekstinä.</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="reset" id="expB">Vie tallennus</button><button class="reset" id="impB">Tuo tallennus</button></div>
@@ -235,7 +232,7 @@ const CREWD=['Levittää yhtenä rintamana vasemmalta oikealle. Odottaa, jos lii
 const HINTS=['Pyyhkäise soralle: pumpun puomi valuttaa märkää betonia muottiin.','Liippaa märkä betoni ennen kuin se kovettuu. Punertava ruutu on kiireellinen.','Ruiskuta liipatulle pinnalle ajoissa, muuten se halkeilee. Oranssi ruutu on kiireellinen.','Paina korkopistettä pohjassa ja päästä, kun yläreunan mittarin viiva on vihreällä. Yksi piste riittää noin 4 × 4 ruudulle, ja se asetetaan märkään betoniin ennen liippausta.','Hierrä liipattu pinta, kun märkä kiilto on hävinnyt. Liian aikaisin kone ei pure, liian myöhään pinta jää karheaksi. Violetti hehku on kiire. Vaaditaan vain hiertopintaurakoissa.'];
 const WAGE=0.6,MAT=1;
 const $=id=>document.getElementById(id);
-const cv=$('cv');let ctx=cv.getContext('2d');const mctx=ctx;
+const cv=$('cv'),ctx=cv.getContext('2d');
 /* äänet: syntetisoidaan Web Audiolla, ei äänitiedostoja */
 const A={c:null,lv:0,tool:0,last:{}};
 function audioInit(){
@@ -430,7 +427,7 @@ function applyAt(x,y){
   if(tool===0&&Math.random()<0.5)splats.push({x,y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,t:0});
   if(tool===2)for(let q=0;q<2;q++)mist.push({x:x+(Math.random()-.5)*r*cs*1.6,y:y+(Math.random()-.5)*r*cs*1.6,t:0});
 }
-const pos=e=>{const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;return pixOn()?unproj(sx,sy):{x:sx,y:sy}};
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
 const gauge=()=>0.5-0.5*Math.cos(hold.t*Math.PI*2*(1.1-0.1*st.up[3]));
 cv.addEventListener('pointerdown',e=>{down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(view==='map'){mDown={moved:0};mapSwipe(last.x,last.y);return}
@@ -705,90 +702,8 @@ function toonEdges(){
   ctx.stroke();
   ctx.strokeStyle=INK;ctx.lineWidth=o*1.2;ctx.strokeRect(pad,pad,W-2*pad,W-2*pad);
 }
-/* ===== Kokeellinen pikselinäkymä: viisto kuvakulma ja pikselitaide =====
-   Työmaa piirretään ensin tasona (flat), joka venytetään viistoon perspektiiviin
-   matalaresoluutioiselle kankaalle (lo). Lo suurennetaan terävinä pikseleinä. */
-const PIXQ=/[?&]pikseli/.test(location.search);
-function pixOn(){return view==='site'&&(st.pix||PIXQ)}
-const PX=3;let fcv=null,fctx=null,lcv=null,lctx=null,LW=100,LYT=24,LYB=99,LWT=72,LWB=100;
-function pixLayout(){
-  if(!fcv){fcv=document.createElement('canvas');fctx=fcv.getContext('2d');lcv=document.createElement('canvas');lctx=lcv.getContext('2d')}
-  if(fcv.width!==Math.round(W)){fcv.width=Math.round(W);fcv.height=Math.round(W)}
-  LW=Math.max(60,Math.floor(W/PX));if(lcv.width!==LW){lcv.width=LW;lcv.height=LW}
-  LYT=Math.round(LW*0.26);LYB=Math.round(LW*0.985);LWT=LW*0.7;LWB=LW*1.02;
-}
-/* tason koordinaatit (0..W) -> lo-pikselit */
-function proj(fx,fy){const v=fy/W,w=LWT+(LWB-LWT)*v;return[LW/2+(fx/W-0.5)*w,LYT+v*(LYB-LYT),w/LW]}
-/* näytön css-pikselit -> tason koordinaatit (kosketus) */
-function unproj(sx,sy){const lx=sx/PX,ly=sy/PX,v=(ly-LYT)/(LYB-LYT),w=LWT+(LWB-LWT)*v;return{x:((lx-LW/2)/w+0.5)*W,y:v*W}}
-function pixBackground(g){
-  const sky=PL().ground==='#8e9096'||PI()===1?['#1a1d2a','#3a3e52']:PI()===2?['#c98a5a','#e8b890']:PI()===3?['#0f1a2c','#2b4458']:['#6fb0e0','#cfe8f4'];
-  let gr=g.createLinearGradient(0,0,0,LYT+6);gr.addColorStop(0,sky[0]);gr.addColorStop(1,sky[1]);g.fillStyle=gr;g.fillRect(0,0,LW,LYT+6);
-  g.fillStyle=PI()===0?'#3f7a3a':'rgba(0,0,0,.25)';for(let x=0;x<LW;x++){const h=Math.round(4+Math.sin(x*0.13)*2+Math.sin(x*0.05)*3);g.fillRect(x,LYT-h,1,h+2)}
-  g.fillStyle=PL().ground||(job?job.g:'#5d8a3a');g.fillRect(0,LYT,LW,LW-LYT);
-  /* aita */
-  g.fillStyle='#c9ced3';for(let x=2;x<LW;x+=7)g.fillRect(x,LYT-9,1,9);g.fillRect(0,LYT-8,LW,1);g.fillRect(0,LYT-4,LW,1);
-  g.fillStyle='#d0482a';const bw=26,bx=Math.round(LW/2-bw/2);g.fillRect(bx,LYT-12,bw,7);g.fillStyle='#1b1f22';g.fillRect(bx,LYT-5,bw,1);
-  g.fillStyle='#fff';const T=[[0,0,1,1,1,0,1,1,0,0,1,0,0],[0,1,0,0,0,0,1,0,1,0,1,0,0],[0,0,1,1,0,0,1,1,0,0,1,0,0],[0,0,0,0,1,0,1,0,1,0,1,0,0],[0,1,1,1,0,0,1,1,0,0,1,1,1]];
-  T.forEach((r,y)=>r.forEach((v,x)=>{if(v)g.fillRect(bx+7+x,LYT-11+y,1,1)}));
-}
-function pixWarp(g){g.imageSmoothingEnabled=true;const H=LYB-LYT;for(let r=0;r<H;r++){const v=r/H,w=LWT+(LWB-LWT)*v;g.drawImage(fcv,0,v*W,W,W/H+0.5,LW/2-w/2,LYT+r,w,1.2)}}
-/* pikselihahmo: 1 yksikkö = 1 lo-pikseli; jalat kohdassa (x,y) */
-const PIXC={ol:'#1b1410',skin:'#e0a37e',hv:'#b8e030',hvd:'#88aa1c',st:'#f0f0e8',pants:'#3b4a63',boot:'#4a3020'};
-function pixWorker(g,x,y,helm,tool,flip,frame,beard,leaving){
-  x=Math.round(x);y=Math.round(y);const rs=[];const R=(a,b,w,h,c)=>rs.push([flip?-a-w:a,b,w,h,c]);
-  const lf=frame?1:0;
-  R(-3,-2,2,2,PIXC.boot);R(1,-2,2,2,PIXC.boot);
-  R(-3,-5+lf,2,3-lf,PIXC.pants);R(1,-5,2,3+(lf?0:0),PIXC.pants);
-  R(-4,-11,8,6,PIXC.hv);R(-4,-8,8,1,PIXC.st);R(-4,-6,8,1,PIXC.hvd);
-  R(-5,-10,1,4,PIXC.hvd);R(4,-10,1,4,PIXC.hvd);R(-5,-6,1,1,PIXC.skin);R(4,-6,1,1,PIXC.skin);
-  R(-3,-15,6,4,PIXC.skin);R(1,-14,1,1,PIXC.ol);R(-2,-14,1,1,PIXC.ol);R(-3,-12,6,1,beard);R(-1,-13,2,1,'#c07050');
-  R(-3,-18,6,3,helm);R(-4,-16,8,1,helm);R(-2,-18,2,1,'#ffffffaa');
-  /* ääriviiva ensin, sitten värit */
-  g.fillStyle=PIXC.ol;for(const[a,b,w,h]of rs)g.fillRect(x+a-1,y+b-1,w+2,h+2);
-  for(const[a,b,w,h,c]of rs){g.fillStyle=c;g.fillRect(x+a,y+b,w,h)}
-  const d=flip?-1:1,hx=x+5*d,hy=y-7;
-  if(tool===0){g.fillStyle='#7a5530';for(let i=0;i<5;i++)g.fillRect(hx+i*d,hy-4+i,1,1);g.fillStyle='#9aa2a8';g.fillRect(hx+4*d-(d<0?2:0),hy+1,3,3);g.fillStyle=PIXC.ol;g.fillRect(hx+4*d-(d<0?2:0),hy+4,3,1)}
-  if(tool===1){for(let i=0;i<12;i++){g.fillStyle=(i>>1)%2?'#fff':'#d8302a';g.fillRect(hx,hy-9+i,1,1)}}
-  if(tool===2){const L=Math.max(8,Math.round(R1px()));g.fillStyle='#c79a5b';g.fillRect(hx-L,hy+1,L*2,1);g.fillStyle='#7a5530';g.fillRect(hx-L,hy+2,L*2,1)}
-  if(tool===3){g.fillStyle='#9aa2a8';g.fillRect(hx,hy-1,1,6);g.fillStyle='#3b4a5a';g.fillRect(hx-4,hy+5,9,2);g.fillStyle='#cfd6dc';g.fillRect(hx-3+((frame*3)%6),hy+5,2,1)}
-  if(tool===4){g.fillStyle='#2e6fbf';g.fillRect(hx,hy-1,2,4);g.fillStyle='#d8e9ff';g.fillRect(hx+2*d,hy-3,1,1);g.fillRect(hx+3*d,hy-5,1,1)}
-  if(leaving){g.fillStyle='#e8a317';g.fillRect(hx,hy-3,3,4);g.fillStyle='#fff';g.fillRect(hx,hy-4,3,1)}
-}
-let R1px=()=>8;
-function pixMachine(g,h){const[x,y]=proj(pad+h.x*cs,pad+h.y*cs);const X=Math.round(x),Y=Math.round(y);
-  if(h.mach===1){g.fillStyle=PIXC.ol;g.fillRect(X-7,Y-9,14,10);g.fillStyle='#f2a516';g.fillRect(X-6,Y-8,12,8);g.fillStyle='#2b3034';g.fillRect(X-2,Y-7,5,3);g.fillStyle='#8d969c';g.fillRect(X-10,Y-1,20,2)}
-  else{g.fillStyle=PIXC.ol;g.fillRect(X-6,Y-3,12,4);g.fillStyle='#3b4a5a';g.fillRect(X-5,Y-2,10,2);g.fillStyle='#39d2ff';g.fillRect(X,Y-4,1,1)}}
-function drawPix(){
-  pixLayout();R1px=()=>R(1)*cs/W*LW;const m=ctx;ctx=fctx;fctx.setTransform(1,0,0,1,0,0);PF=true;try{drawSite()}finally{PF=false;ctx=m}
-  lctx.setTransform(1,0,0,1,0,0);pixBackground(lctx);pixWarp(lctx);pixSprites(lctx);
-  ctx.clearRect(0,0,W,W);ctx.imageSmoothingEnabled=false;ctx.drawImage(lcv,0,0,LW,LW,0,0,LW*PX,LW*PX);ctx.imageSmoothingEnabled=true;
-  if(hold){const v=gauge(),z=zone(),gw=W*0.8,gh=Math.max(26,W*0.075),x=(W-gw)/2,y=8;
-    ctx.fillStyle='rgba(20,24,28,.88)';ctx.fillRect(x-8,y-6,gw+16,gh+30);ctx.fillStyle='#555d63';ctx.fillRect(x,y,gw,gh);ctx.fillStyle='#3fb950';ctx.fillRect(x+gw*(0.5-z),y,gw*z*2,gh);
-    const inz=Math.abs(v-0.5)<z;ctx.fillStyle=inz?'#fff':'#ffc21a';ctx.fillRect(x+gw*v-3,y-4,6,gh+8);
-    ctx.font='800 13px Archivo';ctx.textAlign='center';ctx.fillStyle=inz?'#9cf0a8':'#fff';ctx.fillText(inz?'Päästä nyt!':'Päästä, kun viiva on vihreällä',W/2,y+gh+18);ctx.textAlign='start';
-    const[gx,gy]=pPos(hold.p),[lx,ly]=proj(pad+gx*cs,pad+gy*cs);ctx.strokeStyle=inz?'#3fb950':'#ffc21a';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(lx*PX,ly*PX,16+Math.sin(now*12)*2,9,0,0,7);ctx.stroke()}
-  if(job)drawWx();
-  for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.globalAlpha=1-q.t;ctx.fillStyle=q.c;ctx.fillRect(-3,-1.5,6,3);ctx.restore()}ctx.globalAlpha=1;
-  ctx.textAlign='center';ctx.font='800 13px Archivo';
-  for(const f of floats){const[lx,ly]=proj(f.x,f.y),X=lx*PX,Y=ly*PX-30;ctx.globalAlpha=Math.max(0,1-f.t);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.6)';ctx.strokeText(f.s,X,Y-f.t*30);ctx.fillStyle=f.col;ctx.fillText(f.s,X,Y-f.t*30)}
-  ctx.globalAlpha=1;ctx.textAlign='start';
-}
-function pixSprites(g){
-  const HC=['#ff7a1a','#f0f0f0','#4aa3ff','#3fb950','#9b6bff'],BD=['#6a4428','#9a9a9a','#3a2414'];
-  const list=[];
-  for(const h of helpers){if(h.gone)continue;const[x,y]=proj(pad+h.x*cs,pad+h.y*cs);list.push({y,f:()=>h.mach?pixMachine(g,h):pixWorker(g,x,y,HC[h.role],h.role===0?0:h.role===1?2:h.role===2?4:h.role===3?1:3,Math.cos(h.a)<0,(h.phs|0)%2,BD[(helpers.indexOf(h))%3],h.leaving)})}
-  if(job&&!(typeof pumping==='function'&&tool===0&&pumping())){const[x,y]=proj(worker.x,worker.y);list.push({y,f:()=>pixWorker(g,x,y,'#ffc21a',tool===0?0:tool===1?2:tool===2?4:tool===3?1:3,Math.cos(worker.a)<0,(worker.phs|0)%2,'#7a4a24')})}
-  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
-}
-
 function draw(){
   if(view==='map'){drawMap();return}
-  if(pixOn())return drawPix();
-  drawSite();
-}
-let PF=false;
-function drawSite(){
   ctx.fillStyle=PL().ground||(job?job.g:'#5d8a3a');ctx.fillRect(0,0,W,W);
   if(job)siteDeco();
   toonFrame();
@@ -798,7 +713,7 @@ function drawSite(){
     ctx.fillStyle=pt[p]===1?'#3fb950':pt[p]===2?'#e0352b':c?'rgba(255,214,60,'+(0.6+0.4*Math.sin(now*6))+')':'rgba(255,255,255,.35)';
     ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1.5;ctx.stroke();
     ctx.beginPath();ctx.moveTo(x-r*0.6,y);ctx.lineTo(x+r*0.6,y);ctx.moveTo(x,y-r*0.6);ctx.lineTo(x,y+r*0.6);ctx.stroke()}
-  if(hold&&!PF){const v=gauge(),z=zone(),gw=W*0.8,gh=Math.max(26,W*0.075),x=(W-gw)/2,y=Math.max(8,pad*0.25);
+  if(hold){const v=gauge(),z=zone(),gw=W*0.8,gh=Math.max(26,W*0.075),x=(W-gw)/2,y=Math.max(8,pad*0.25);
     ctx.fillStyle='rgba(20,24,28,.88)';ctx.fillRect(x-8,y-6,gw+16,gh+30);
     ctx.fillStyle='#555d63';ctx.fillRect(x,y,gw,gh);ctx.fillStyle='#3fb950';ctx.fillRect(x+gw*(0.5-z),y,gw*z*2,gh);
     const nx=x+gw*v,inz=Math.abs(v-0.5)<z;ctx.fillStyle=inz?'#fff':'#ffc21a';ctx.fillRect(nx-3,y-4,6,gh+8);
@@ -806,11 +721,10 @@ function drawSite(){
     const[gx,gy]=pPos(hold.p),px=pad+gx*cs,py=pad+gy*cs;ctx.strokeStyle=inz?'#3fb950':'#ffc21a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,Math.max(14,cs*0.5)+Math.sin(now*12)*2,0,7);ctx.stroke()}
   if(pumping())drawTruck();
   for(const q of splats){ctx.fillStyle='rgba(140,104,34,'+(0.8*(1-q.t))+')';ctx.beginPath();ctx.arc(q.x,q.y,1.5+2*(1-q.t),0,7);ctx.fill()}
-  if(!PF)for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.globalAlpha=1-q.t;ctx.fillStyle=q.c;ctx.fillRect(-3,-1.5,6,3);ctx.restore()}ctx.globalAlpha=1;
+  for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.globalAlpha=1-q.t;ctx.fillStyle=q.c;ctx.fillRect(-3,-1.5,6,3);ctx.restore()}ctx.globalAlpha=1;
   for(const q of rings){ctx.strokeStyle='rgba(80,220,120,'+(1-q.t)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x,q.y,8+q.t*cs*1.6,0,7);ctx.stroke()}
   for(const m of mist){ctx.fillStyle='rgba(235,245,255,'+(0.7*(1-m.t))+')';ctx.beginPath();ctx.arc(m.x,m.y,2+m.t*4,0,7);ctx.fill()}
-  if(job&&!PF)drawWx();
-  if(PF){if(job&&typeof drawBoom==='function')drawBoom();return}
+  if(job)drawWx();
   const s=Math.max(14,Math.min(34,cs*0.85)),HC=['#ff7a1a','#f0f0f0','#4aa3ff','#3fb950','#9b6bff'];
   for(const h of helpers){if(h.gone)continue;if(h.mach){machine(h,s);continue}
     person(pad+h.x*cs,pad+h.y*cs,h.a,h.phs,s*0.8,HC[h.role],h.role);
@@ -1249,8 +1163,6 @@ $('modal').addEventListener('click',e=>{const id=e.target.id;
     v.seen=Date.now();try{localStorage.setItem('betoni3',JSON.stringify(v))}catch(_){$('svErr').textContent='Tallennus ei onnistunut tässä selaimessa.';return}
     noSave=true;location.reload()}
 });
-$('pixB').addEventListener('click',()=>{st.pix=!st.pix;$('pixB').textContent='Pikselinäkymä: '+(st.pix?'päällä':'pois');save();layout()});
-$('pixB').textContent='Pikselinäkymä: '+(st.pix||PIXQ?'päällä':'pois');
 let resetArm=false;
 $('resetB').addEventListener('click',()=>{
   if(!resetArm){resetArm=true;$('resetB').textContent='Varmasti? Napauta uudelleen';setTimeout(()=>{resetArm=false;$('resetB').textContent='Aloita alusta'},3000);return}
