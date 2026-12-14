@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Betonipeli</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5d8a3a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: kevyt, työmaan huumori, selkeä peli
+   IDEA: työmaan ilmakuva, valuporukka tekee urakoita maineen varassa
+   PICTURE: koko leveyden pelikenttä ylhäältä päin
+   COLOUR and TYPE: betonin harmaa, nurmen vihreä, turvakeltainen; Archivo
+   LAYOUT: urakan otsikko + kello, vaiheet, kenttä, työkalurivi, alapalkki */
+:root{color-scheme:light dark;--bg:light-dark(#e9ebe6,#15181a);--ink:light-dark(#1b1f22,#eef0ec);--card:light-dark(#fff,#22272a);--line:light-dark(#d3d6d0,#343a3e);--y:#ffc21a;--mut:light-dark(#5d6468,#a3aaae);--bad:light-dark(#c4321f,#ff7a66);--ok:light-dark(#1f8a3a,#6ee08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:560px;margin:0 auto;padding:14px max(4vw,12px) 110px}
+.top{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:6px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
+.sub{font-size:13px;color:var(--mut)}
+.clock{text-align:right;font-weight:800;font-size:22px;line-height:1.1;white-space:nowrap}
+.clock.late{color:var(--bad)}
+.stars{color:#e0a400;font-size:12px;letter-spacing:0}
+@media(max-width:400px){.stars{display:none}}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0 10px}
+.ph{font-size:13px;color:var(--mut)}.ph b{display:block;color:var(--ink);font-size:15px}
+.ph i{display:block;height:6px;border-radius:4px;background:var(--line);margin-top:3px;overflow:hidden}
+.ph i u{display:block;height:100%;width:0}
+.fig{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#5d8a3a;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.offers{position:absolute;inset:0;overflow:auto;padding:14px;background:rgba(20,26,22,.55);backdrop-filter:blur(2px)}
+.offers[hidden]{display:none}
+.offers h2{color:#fff;font-size:18px;margin:0 0 8px}
+.off{background:var(--card);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.off b{font-size:16px}.off .sub{grid-column:1}
+.off .pay{font-weight:800;font-size:18px;text-align:right;white-space:nowrap}
+.off button{grid-column:2;grid-row:2/4}
+.refresh{min-height:44px;border-radius:10px;border:0;background:rgba(255,255,255,.9);color:#1b1f22;padding:0 14px;font-weight:800;cursor:pointer}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:10px}
+.tool{min-height:52px;padding:0 2px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:13px;cursor:pointer;line-height:1.1}
+.tool.na{opacity:.4}
+.tool small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+.tool.on{border-color:var(--y);background:var(--y);color:#1b1f22}.tool.on small{color:#3a3a2a}
+.tool:focus-visible,.refresh:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
+.hint{font-size:13px;color:var(--mut);margin-top:10px;text-align:center}
+.note{font-size:12px;color:var(--mut);text-align:center;margin-top:2px}
+</style>
+<div class="wrap">
+  <div class="top">
+    <div><h1 id="cName">Valitse urakka</h1><div class="sub" id="cReq">Maine ratkaisee, millaisia tarjouksia saat.</div></div>
+    <div><div class="clock" id="clock">–</div><div class="sub" id="quality" style="text-align:right"></div></div>
+  </div>
+  <style>
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}.tabs[hidden]{display:none}
+  .tabs button{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:800;cursor:pointer}
+  .tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .copanel{margin-top:6px}.copanel[hidden],.tools[hidden],.phases[hidden]{display:none}
+  </style>
+  <div class="tabs" id="tabs" hidden><button data-v="site" class="on">Työmaa</button><button data-v="map">Valuyhtiö</button></div>
+  <div class="phases">
+    <div class="ph"><b id="c1">0 %</b>Levitetty<i><u id="p1" style="background:#6d747a"></u></i></div>
+    <div class="ph"><b id="c2">0 %</b>Liipattu<i><u id="p2" style="background:#9aa2a8"></u></i></div>
+    <div class="ph"><b id="c4">–</b>Hierretty<i><u id="p4" style="background:#8b6fd6"></u></i></div>
+    <div class="ph"><b id="c3">0 %</b>Jälkihoidettu<i><u id="p3" style="background:var(--y)"></u></i></div>
+  </div>
+  <style>
+  .coach{background:#1f2a33;color:#fff;border-radius:12px;padding:12px 14px;margin:10px 0 0;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+  .coach[hidden]{display:none}
+  .coach .st{font-size:12px;color:#ffd54d;font-weight:800}
+  .coach b{display:block;font-size:17px;line-height:1.2;margin:2px 0 4px}
+  .coach p{margin:0;font-size:15px;line-height:1.45;color:#dfe6ea}
+  .coach .acts{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .coach button{min-height:44px;border-radius:10px;padding:0 14px;font-weight:800;cursor:pointer;border:0}
+  .coach .go{background:var(--y);color:#1b1f22}.coach .go[hidden]{display:none}
+  .coach .skip{background:transparent;color:#b8c3ca;border:1px solid #4a5862}
+  .pulse{animation:pl 1.1s ease-in-out infinite;position:relative;z-index:2}
+  @keyframes pl{0%,100%{box-shadow:0 0 0 0 rgba(255,194,26,.9)}50%{box-shadow:0 0 0 6px rgba(255,194,26,.25)}}
+  .help.glow{background:var(--y);color:#1b1f22;border-color:var(--y)}
+  .gbar{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden;max-width:220px}.gbar u{display:block;height:100%;background:var(--y)}
+  .help.off{opacity:.4;text-decoration:line-through}
+  .help{width:44px;height:48px;flex:none;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:20px;cursor:pointer}
+  </style>
+  <div class="fig"><canvas id="cv"></canvas>
+    <button id="covB" class="btn" hidden style="position:absolute;right:10px;bottom:10px;z-index:3">Peitä laatta</button>
+    <div class="offers" id="offers"><h2>Tarjouspyynnöt</h2><div id="offList"></div><button class="refresh" id="refB">Pyydä uudet tarjoukset (20 €)</button></div>
+  </div>
+  <div class="copanel" id="coPanel" hidden></div>
+  <div class="tools" id="tools">
+    <button class="tool on" data-t="0">Levitä<small>lapio</small></button>
+    <button class="tool" data-t="3">Korko<small>laser</small></button>
+    <button class="tool" data-t="1">Liippaa<small>lauta</small></button>
+    <button class="tool" data-t="4" id="trB">Hierrä<small>kone</small></button>
+    <button class="tool" data-t="2">Ruiskuta<small>suoja</small></button>
+  </div>
+  <div class="coach" id="coach" hidden><div class="st" id="coSt"></div><b id="coT"></b><p id="coX"></p><div class="acts"><button class="go" id="coGo" hidden>Selvä</button><button class="skip" id="coSkip">Ohita opastus</button></div></div>
+  <div class="hint" id="hint"></div>
+  <div class="note">Prototyyppi: grafiikka, ajat ja hinnat ovat alustavia.</div>
+</div>
+
+<style>
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:5}
+.money{font-size:26px;font-weight:800;white-space:nowrap;line-height:1.1}
+.money small{font-size:13px;font-weight:500;color:var(--mut);display:block}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--y);color:#1b1f22;font-weight:800;cursor:pointer}
+.btn:focus-visible,.buy:focus-visible,.pm:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.3);padding:16px max(4vw,14px) calc(20px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s;z-index:10}
+.sheet.open{transform:none}
+.sheet h2{font-size:20px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+.sheet h3{font-size:16px;margin:16px 0 2px}
+.x{border:0;background:none;font-size:28px;width:44px;height:44px;cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row b{display:block}.row span{font-size:13px;color:var(--mut)}
+.buy{min-width:96px;min-height:44px;border-radius:10px;border:2px solid var(--y);background:var(--y);color:#1b1f22;font-weight:800;white-space:nowrap;cursor:pointer}
+.buy:disabled,.pm:disabled{background:transparent;color:var(--mut);border-color:var(--line);cursor:default}
+.ctr{display:flex;align-items:center;gap:8px;font-weight:800}
+.pm{width:44px;height:44px;border-radius:10px;border:2px solid var(--y);background:var(--y);color:#1b1f22;font-size:20px;font-weight:800;cursor:pointer}
+.road{font-size:14px;margin:4px 0 0;padding:0;list-style:none}
+.road li{padding:3px 0;color:var(--mut);display:flex;justify-content:space-between;gap:10px}.road li.on{color:var(--ink);font-weight:800}
+.reset{margin-top:14px;border:1px solid var(--line);background:none;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.mcard{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:400px;max-height:90vh;overflow:auto}
+.mcard h2{margin:0 0 4px;font-size:22px}
+.mcard table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
+.mcard td{padding:5px 0;border-bottom:1px solid var(--line)}.mcard td:last-child{text-align:right;white-space:nowrap;font-weight:800}
+.good{color:var(--ok)}.badc{color:var(--bad)}
+</style>
+<div class="dock">
+  <div class="money"><small id="repS">Maine</small><span id="money">0 €</span></div>
+  <div style="display:flex;gap:6px;flex:none"><button class="help" id="sndB" aria-label="Äänet päällä" aria-pressed="true">♪</button><button class="help" id="goalB" aria-label="Tavoitteet">★</button><button class="help" id="helpB" aria-label="Ohjeet">?</button><button class="btn" id="openB" aria-expanded="false">Kalusto</button></div>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Kalusto">
+  <h2>Kalusto <button class="x" id="closeB" aria-label="Sulje">×</button></h2>
+  <div id="rows"></div>
+  <h3>Koneet</h3>
+  <div id="mach"></div>
+  <h3>Työporukka</h3>
+  <div class="sub" id="crewInfo"></div>
+  <div id="crew"></div>
+  <div class="sub" style="margin-top:6px">Jokainen työmies maksaa palkkaa urakan ajalta. Suoruusluokka määräytyy sen mukaan, kuinka suuri osa ruuduista liipattiin oikein asetetun korkopisteen alueella: B vähintään 50 %, A vähintään 90 %, A1 lähes kaikki (vaatii laser-tason 2).</div>
+  <h3>Maine avaa kohteita</h3>
+  <div id="coFound"></div>
+  <ul class="road" id="road"></ul>
+  <button class="reset" id="resetB">Aloita alusta</button>
+</div>
+<div class="modal" id="modal" hidden><div class="mcard" id="mcard"></div></div>
+
+<script>
+{
+const TPL=[
+ {n:'Pihalaatta',size:6,rep:0,g:'#5d8a3a'},{n:'Saunan lattia',size:6,rep:0,g:'#5d8a3a'},
+ {n:'Autotallin pohja',size:8,rep:12,g:'#5a8538'},{n:'Mökin perustus',size:8,rep:12,g:'#4f7d34'},
+ {n:'Omakotitalon pohja',size:11,rep:25,g:'#557f36'},{n:'Rivitalo',size:14,rep:40,g:'#6b7a5a'},
+ {n:'Varastohalli',size:16,rep:55,g:'#6f7a63'},{n:'Tehdashalli',size:20,rep:70,g:'#6f7273'},{n:'Parkkihalli',size:24,rep:85,g:'#6f7273'}];
+const LATER=['Kaupunginosa','Kaupunki','Manner','Maapallo'];
+const CO=['C','B','A','A1'],CM=[1,1.4,2,2.8],MINQ=[80,85,90,95];
+const TOOLS=[{n:'Levittäjä',base:1.0,amt:0.09,rate:0.9},{n:'Liippaaja',base:1.3,amt:0.06,rate:0.6},{n:'Jälkihoitaja',base:1.2,amt:0.12,rate:1.1},{n:'Korkomies',base:0,amt:0,rate:0.7},{n:'Hiertäjä',base:1.1,amt:0.07,rate:0.7}];
+const CREWD=['Levittää yhtenä rintamana vasemmalta oikealle. Odottaa, jos liippaus jää jälkeen','Liippaa vanhimmat ensin, odottaa korkomiestä jos ehtii','Ruiskuttaa kiireellisimmät pinnat ensin','Asettaa korkopisteet itse. Laser-taso parantaa tarkkuutta','Hiertää kypsyneet pinnat koneella, vanhimmat ensin'];
+const HINTS=['Pyyhkäise soralle: lapio levittää märkää betonia muottiin.','Liippaa märkä betoni ennen kuin se kovettuu. Punertava ruutu on kiireellinen.','Ruiskuta liipatulle pinnalle ajoissa, muuten se halkeilee. Oranssi ruutu on kiireellinen.','Paina korkopistettä pohjassa ja päästä, kun yläreunan mittarin viiva on vihreällä. Yksi piste riittää noin 4 × 4 ruudulle, ja se asetetaan märkään betoniin ennen liippausta.','Hierrä liipattu pinta, kun märkä kiilto on hävinnyt. Liian aikaisin kone ei pure, liian myöhään pinta jää karheaksi. Violetti hehku on kiire. Vaaditaan vain hiertopintaurakoissa.'];
+const WAGE=0.6,MAT=1;
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+/* äänet: syntetisoidaan Web Audiolla, ei äänitiedostoja */
+const A={c:null,lv:0,tool:0,last:{}};
+function audioInit(){
+  if(st.snd===false)return;
+  if(A.c){if(A.c.state==='suspended')A.c.resume().catch(()=>{});return}
+  try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C();A.c=c;
+    A.m=c.createGain();A.m.gain.value=0.7;A.m.connect(c.destination);
+    const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=b;
+    const n=c.createBufferSource();n.buffer=b;n.loop=true;A.f=c.createBiquadFilter();A.sw=c.createGain();A.sw.gain.value=0;n.connect(A.f);A.f.connect(A.sw);A.sw.connect(A.m);n.start();
+    A.mo=c.createOscillator();A.mo.type='sawtooth';A.mo.frequency.value=50;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=260;A.mg=c.createGain();A.mg.gain.value=0;A.mo.connect(lp);lp.connect(A.mg);A.mg.connect(A.m);A.mo.start();
+    {const n2=c.createBufferSource();n2.buffer=b;n2.loop=true;const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=0.5;A.rg=c.createGain();A.rg.gain.value=0;n2.connect(bp);bp.connect(A.rg);A.rg.connect(A.m);n2.start(0,0.7)}
+    A.lo=c.createOscillator();A.lo.type='triangle';A.lg=c.createGain();A.lg.gain.value=0;A.lo.connect(A.lg);A.lg.connect(A.m);A.lo.start();
+  }catch(e){A.c=null}
+}
+const on=()=>A.c&&st.snd!==false;
+function thr(key,ms){const t=performance.now();if(A.last[key]&&t-A.last[key]<ms)return false;A.last[key]=t;return true}
+function beep(f,dur,type,vol,delay,f2){if(!on())return;const c=A.c,t=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(A.m);o.start(t);o.stop(t+dur+0.02)}
+function burst(dur,type,freq,vol){if(!on())return;const c=A.c,t=c.currentTime,n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=A.nb;f.type=type;f.frequency.value=freq;
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);n.connect(f);f.connect(g);g.connect(A.m);n.start(t,Math.random());n.stop(t+dur+0.02)}
+const buzz=p=>{try{if(st.snd!==false&&navigator.vibrate)navigator.vibrate(p)}catch(e){}};
+const SW=[['lowpass',650,1,0.4],['bandpass',1300,0.8,0.28],['highpass',3800,0.7,0.2],null,['bandpass',380,1,0.12]];
+function audioFrame(){
+  if(!on())return;const t=A.c.currentTime,p=SW[A.tool];
+  if(p){A.f.type=p[0];A.f.frequency.setTargetAtTime(p[1]*(0.85+A.lv*0.3),t,0.03);A.f.Q.value=p[2]}
+  A.sw.gain.setTargetAtTime(p?A.lv*p[3]:0,t,0.04);
+  A.mg.gain.setTargetAtTime(A.tool===4?A.lv*0.13:0,t,0.08);A.mo.frequency.setTargetAtTime(48+A.lv*25,t,0.1);
+  if(hold){const v=gauge(),inz=Math.abs(v-0.5)<zone();A.lo.frequency.setTargetAtTime(inz?1250:380+v*520,t,0.01);A.lg.gain.setTargetAtTime(inz?0.07:0.035,t,0.01)}else A.lg.gain.setTargetAtTime(0,t,0.02);
+  A.rg.gain.setTargetAtTime(view==='site'&&rainState()==='rain'?0.16:0,t,0.4);
+  A.lv*=0.82;
+}
+const SFX={
+  cell:t=>{if(thr('cell',55)){beep(700+t*170+Math.random()*60,0.035,'sine',0.045);if(thr('bz',120))buzz(6)}},
+  korkoOk:()=>{beep(1320,0.08,'sine',0.14);beep(1760,0.12,'sine',0.14,0.09);buzz(25)},
+  korkoBad:()=>{beep(150,0.28,'sawtooth',0.1,0,90);buzz([40,40,40])},
+  korkoBot:ok=>{if(thr('kb',150))beep(ok?1500:300,0.05,'sine',0.03)},
+  hard:()=>{if(thr('hard',400)){beep(110,0.22,'sine',0.18,0,55);burst(0.12,'lowpass',300,0.12)}},
+  crack:()=>{if(thr('crack',350)){burst(0.07,'highpass',2500,0.2);beep(2200,0.03,'square',0.03)}},
+  beer:()=>{if(thr('beer',250)){beep(320,0.09,'sine',0.12,0,900);burst(0.05,'bandpass',1800,0.05)}},
+  win:()=>{[523,659,784,1047].forEach((f,i)=>beep(f,0.22,'triangle',0.13,i*0.11));buzz([30,60,30])},
+  lose:()=>{[392,330,262].forEach((f,i)=>beep(f,0.3,'triangle',0.12,i*0.16))},
+  buy:()=>{beep(1000,0.05,'square',0.05);beep(1500,0.12,'sine',0.09,0.05)},
+  click:()=>beep(650,0.03,'sine',0.05),
+  wet:()=>beep(240,0.06,'sine',0.05,0,180)};
+document.addEventListener('pointerdown',audioInit,{passive:true});
+const fresh=()=>({m:150,rep:5,up:[0,0,0,0,0],ret:0,crew:[0,0,0,0,0],free:0,offers:[],jobs:0,tut:0,own:[0,0],use:[0,0],gear:[0,0],seen:Date.now()});
+const MACH=[{n:'Levityskone',role:0,cost:3000,rep:40,run:0.6,r:1.5,rate:1.5,sp:1.6,d:'Levittää 3 ruudun kaistan kerrallaan rintamana vasemmalta oikealle. Polttoaine 0,6 €/s'},{n:'Robottihiertokone',role:4,cost:5000,rep:55,run:0.3,r:1.3,rate:1.4,sp:2,d:'Hiertää kypsät pinnat itsenäisesti. Sähkö 0,3 €/s, vain hiertopintaurakoissa'}];
+let st=fresh();
+try{const v=JSON.parse(localStorage.getItem('betoni3'));if(v&&typeof v.m==='number')st=Object.assign(st,v)}catch(e){}
+if(!st.gear)st.gear=[0,0];while(st.up.length<5)st.up.push(0);while(st.crew.length<5)st.crew.push(0);
+const save=()=>{st.seen=Date.now();try{localStorage.setItem('betoni3',JSON.stringify(st))}catch(e){}};
+
+let N=6,NB=2,pt,hold=null,ph,prog,t0,def,chk,seed,W=300,pad,cs,dpr=1,now=0,tool=0,job=null,finishing=0;
+let splats=[],rings=[],confetti=[];
+let worker={x:150,y:150,a:-Math.PI/2,phs:0},down=false,last=null,floats=[],helpers=[],mist=[];
+/* sää: kertoimet ajastimiin ja palkkioon */
+const WX={norm:{n:'Pouta',set:1,spray:1,ripe:1,hard:1,pay:1,c:'#7fb3e0'},viil:{n:'Viileä',set:1.25,spray:1.3,ripe:1.2,hard:1.25,pay:0.95,c:'#9fc7d8'},
+ helle:{n:'Helle',set:0.7,spray:0.65,ripe:0.75,hard:0.75,pay:1.25,c:'#ff9a3c'},sade:{n:'Sade',set:1,spray:1,ripe:1,hard:1,pay:1.15,c:'#5b8fd6'},
+ pakk:{n:'Pakkanen',set:1.4,spray:1.5,ripe:1.6,hard:1.4,pay:1.3,c:'#bfe3ff'}};
+const wxf=k=>job&&job.wx?WX[job.wx][k]:1;
+const SET=()=>35*(1+0.25*st.ret)*wxf('set'),SPRAY=()=>30*(1+0.25*st.ret)*wxf('spray'),RIPE=()=>7*(1+0.25*st.ret)*wxf('ripe'),HARD=()=>30*(1+0.25*st.ret)*wxf('hard');
+const DRY=5,WIN=8,FREEZE=45;
+let rw,rp,cov,tsp;
+function rainState(){if(!job||job.wx!=='sade')return'none';const e=job.rainAt+job.rainLen;return now<job.rainAt?'before':now<e?'rain':now<e+DRY?'dry':now<e+DRY+WIN?'win':'over'}
+let pickWx=function(){const r=Math.random();return r<0.4?'norm':r<0.55?'viil':r<0.75?'helle':r<0.9?'sade':'pakk'}
+const src=t=>t===0?0:t===1?1:t===4?2:(job&&job.tr?3:2);
+let wetMsgT=0;
+const fmt=v=>{const s=v<0?'−':'';v=Math.abs(v);return s+(v>=1e6?(v/1e6).toFixed(1)+' M€':v>=1e4?Math.round(v/1e3)+' k€':Math.round(v)+' €')};
+const R=t=>TOOLS[t].base+st.up[t]*0.4;
+const crewN=()=>st.crew.reduce((a,b)=>a+b,0);
+const clsOf=f=>f>=0.98&&st.up[3]>=2?3:f>=0.9?2:f>=0.5?1:0;
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+function genOffers(){
+  if(st.tut<5){st.offers=[{n:'Harjoituslaatta',size:6,g:'#5d8a3a',cls:1,minQ:80,pay:160,time:900,tut:1}];return}
+  const av=TPL.filter(t=>t.rep<=st.rep),maxC=st.rep>=70?3:st.rep>=45?2:st.rep>=18?1:0,o=[];
+  for(let i=0;i<3;i++){
+    const t=av[Math.max(0,av.length-1-Math.floor(Math.random()**1.6*av.length))];
+    const c=Math.floor(Math.random()*(maxC+1)),cells=t.size*t.size;
+    const tr=st.rep>=12&&Math.random()<0.4,wx=st.rep>=8?pickWx():'norm';
+    o.push({n:t.n,size:t.size,g:t.g,tier:t.rep,cls:c,minQ:MINQ[c],tr,wx,
+      pay:Math.round(cells*4*CM[c]*(tr?1.35:1)*WX[wx].pay*(0.9+Math.random()*0.3)*(1+st.rep/150)*presMul()),
+      time:Math.round((25+cells*0.6)*(tr?1.25:1)*(0.9+Math.random()*0.2)+(wx==='sade'?30:0))});
+  }
+  st.offers=o;
+}
+/* maineen kasvu hiipuu, jos kohde on maineeseen nähden helppo */
+const repMul=f=>Math.max(0.1,1-Math.max(0,st.rep-(f.tier||0)-15)/40);
+const repGain=f=>Math.round((3+Math.round(f.size/4)+(f.tr?1:0)+f.cls)*repMul(f));
+function showOffers(){
+  if(!st.offers.length)genOffers();
+  $('offList').innerHTML=st.offers.map((f,i)=>{const mat=f.size*f.size*MAT;
+    return '<div class="off"><b>'+f.n+'</b><div class="pay">'+fmt(f.pay)+'</div><div class="sub">'+f.size+' × '+f.size+' m · aikaa '+mmss(f.time)+'</div><div class="sub">Sää: <b style="color:'+WX[f.wx||'norm'].c+'">'+WX[f.wx||'norm'].n+'</b>'+(f.wx==='sade'?' (sade alkaa kesken valun)':'')+'</div><div class="sub">Luokka '+CO[f.cls]+(f.tr?' · <b>hiertopinta</b>':'')+' · laatu ≥ '+f.minQ+' % · betoni '+fmt(mat)+' · maine +'+repGain(f)+'</div><button class="buy" data-o="'+i+'"'+'>'+(st.m<mat?'Ota, betoni laskulle':'Ota urakka')+'</button></div>'}).join('');
+  $('offers').hidden=false;
+}
+function rebuildHelpers(){
+  helpers=[];st.crew.forEach((c,role)=>{for(let i=0;i<c;i++)helpers.push({role,x:role===0?-0.6:Math.random()*N,y:role===0?Math.random()*N:N+0.6,t:-1,a:-Math.PI/2,phs:0})});
+  st.use.forEach((c,i)=>{for(let j=0;j<c;j++)helpers.push({role:MACH[i].role,mach:i+1,x:MACH[i].role===0?-0.8:N*(0.3+0.4*j),y:MACH[i].role===0?N*(0.3+0.4*j):N+0.8,t:-1,a:-Math.PI/2,phs:0})});
+}
+function startJob(f){
+  const mat=f.size*f.size*MAT,debt=st.m<mat?Math.round(mat*1.1):0;if(!debt)st.m-=mat;job=Object.assign({},f,{start:now,wg:0,mc:0,debt});doneT=-1;N=f.size;const L=N*N;
+  ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);
+  if(job.wx==='sade'){job.rainAt=now+job.time*(0.2+Math.random()*0.3);job.rainLen=20+Math.random()*12}
+  seed=Array.from({length:L},()=>Math.random());finishing=0;
+  $('cName').textContent=f.n;$('cReq').textContent=f.size+' × '+f.size+' m · '+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %';
+  $('offers').hidden=true;layout();rebuildHelpers();save();
+}
+function emptyField(){N=6;const L=36;rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);seed=Array.from({length:L},()=>Math.random());
+  $('cName').textContent='Valitse urakka';$('cReq').textContent=''+(PI()?PL().n+' · ':'')+'Maine ratkaisee, millaisia tarjouksia saat.';layout();helpers=[];showOffers()}
+function layout(){
+  dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth||300;
+  cv.width=W*dpr;cv.height=W*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  pad=W*0.07;cs=(W-2*pad)/N;
+}
+const ro=new ResizeObserver(layout);ro.observe(cv);
+
+function addFloat(x,y,s,col){if(floats.length<14)floats.push({x,y,t:0,s,col})}
+function cellXY(k){return[pad+(k%N+.5)*cs,pad+(((k/N)|0)+.5)*cs]}
+const runCost=el=>st.use.reduce((a,c,i)=>a+(MACH[i].role===4&&!(job&&job.tr)?0:c*MACH[i].run*el),0);
+function stats(){const L=N*N;let a=0,b=0,c=0,h=0,bad=0,ck=0;for(let k=0;k<L;k++){if(ph[k]>=1)a++;if(ph[k]>=2){b++;if(chk[k])ck++}if(ph[k]>=3)h++;if(ph[k]===4)c++;if(def[k])bad++}return{L,a,b,c,h,bad,ck}}
+function checkDone(){if(!job||finishing)return;const s=stats();if(s.c===s.L)finishing=0.001}
+function endJob(){
+  finishing=0;if(!job)return;
+  const s=stats(),q=Math.round((1-s.bad/s.L)*100),cl=clsOf(s.ck/s.L),el=now-job.start,late=el>job.time;
+  const mc=Math.round(job.mc||0),debt=job.debt||0,wages=Math.round(job.wg||0)+mc+debt;let pay=job.pay,rd=0;const rows=[];
+  const clsOK=cl>=job.cls,qOK=q>=job.minQ;
+  rows.push(['Suoruusluokka '+CO[cl]+' (vaadittu '+CO[job.cls]+')',clsOK?'✓':'✗',clsOK]);
+  rows.push(['Laatu '+q+' % (vaadittu '+job.minQ+' %)',qOK?'✓':'✗',qOK]);
+  rows.push(['Aika '+mmss(el)+' / '+mmss(job.time),late?'myöhässä':'✓',!late]);
+  if(clsOK&&qOK){rd=Math.round((3+Math.round(job.size/4)+(job.tr?1:0)+job.cls+(cl-job.cls)*2+(q>=98?1:0))*repMul(job))}else if(job.tut){rd=2}else{pay*=0.5;rd=-8}
+  if(job.tut&&st.tut<5)st.tut=5;
+  if(late){pay*=0.7;rd-=4}
+  const early=(clsOK&&qOK&&!late&&!job.tut)?Math.round(job.pay*0.5*Math.max(0,1-el/job.time)):0;pay+=early;
+  pay=Math.round(pay);st.m+=pay-wages;const old=st.rep;st.rep=Math.max(0,Math.min(100,st.rep+rd));st.jobs++;
+  const ok=clsOK&&qOK&&!late;ok?SFX.win():SFX.lose();
+  if(ok)for(let q=0;q<90;q++)confetti.push({x:W/2+(Math.random()-.5)*W*0.3,y:W*0.45,vx:(Math.random()-.5)*360,vy:-150-Math.random()*260,r:Math.random()*6,vr:(Math.random()-.5)*12,t:0,c:['#ffc21a','#3fb950','#4aa3ff','#ff6a1a','#fff'][q%5]});
+  let spDone=false;if(ok&&job.special!=null&&co().sc===job.sc){co().done[job.special]=1;spDone=true;inc('specials')}
+  if(!job.tut){inc('jobs');if(ok){inc('okJobs');if(cl>=2)inc('clsA');if(job.wx&&job.wx!=='norm')inc('wxJobs');if(1-el/job.time>=0.3)inc('fastJobs');if(q===100)inc('perfect');if(job.size>=20)inc('bigJobs')}}
+  $('mcard').innerHTML='<h2>'+(ok?'Urakka hyväksytty':'Tilaaja ei ole tyytyväinen')+'</h2><div class="sub">'+job.n+'</div><table>'+
+    rows.map(r=>'<tr><td>'+r[0]+'</td><td class="'+(r[2]?'good':'badc')+'">'+r[1]+'</td></tr>').join('')+
+    '<tr><td>Palkkio'+(pay<job.pay?' (vähennetty)':'')+'</td><td>'+fmt(pay-early)+'</td></tr>'+(early?'<tr><td>Aikabonus (valmis '+Math.round((1-el/job.time)*100)+' % etuajassa)</td><td class="good">+'+fmt(early)+'</td></tr>':'')+'<tr><td>Palkat ('+crewN()+' miestä)</td><td>'+fmt(-(wages-mc-debt))+'</td></tr>'+(debt?'<tr><td>Betonilasku (+10 % korkoa)</td><td>'+fmt(-debt)+'</td></tr>':'')+(mc?'<tr><td>Koneiden käyttö</td><td>'+fmt(-mc)+'</td></tr>':'')+
+    '<tr><td>Tulos</td><td class="'+(pay-wages>=0?'good':'badc')+'">'+fmt(pay-wages)+'</td></tr>'+
+    '<tr><td>Maine</td><td class="'+(rd>=0?'good':'badc')+'">'+old+' → '+st.rep+'</td></tr>'+(job.special!=null?'<tr><td>Erikoiskohde kartalla</td><td class="'+(spDone?'good':'badc')+'">'+(spDone?'valmis ✓':'yritä uudelleen')+'</td></tr>':'')+'</table>'+
+    '<div class="sub">'+(ok?'Hyvä maine tuo isompia ja paremmin maksavia tarjouksia.':'Huono työ laskee mainetta, ja tarjoukset pienenevät.')+'</div>'+
+    '<button class="btn" id="mOk" style="width:100%;margin-top:12px">Katso uudet tarjoukset</button>';
+  $('modal').hidden=false;job=null;genOffers();save();
+}
+function act(k,t,a,me){
+  const rs=rainState();
+  if(rs==='rain'&&cov[k]){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Peitetty','#9cc4ff')}return}
+  if(t===4&&rw[k]&&ph[k]>=1&&ph[k]<=3){
+    if(rs==='win'){rp[k]+=a*(me?3:1.8);if(rp[k]>=1){rw[k]=0;rp[k]=0;const[x,y]=cellXY(k);addFloat(x,y,'Korjattu','#9cf0a8');if(me)SFX.cell(3)}}
+    else if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,rs==='rain'?'Sataa vielä':'Vielä märkä','#cfd8ff');SFX.wet()}
+    return}
+  if(t===4&&!(job&&job.tr)){if(me&&now-wetMsgT>1.5){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Hiertoa ei vaadita','#cfd8ff')}return}
+  if(t===2&&rs==='rain'){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Sateella ei voi ruiskuttaa','#cfd8ff');SFX.wet()}return}
+  const sp=src(t);if(ph[k]!==sp)return;
+  if(t===4&&now-t0[k]<RIPE()){if(now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Liian märkä','#cfd8ff');if(me)SFX.wet()}return}
+  prog[k]+=a;if(prog[k]<1)return;
+  prog[k]=0;ph[k]=t===2?4:sp+1;t0[k]=now;if(t===0)tsp[k]=now;if(me){SFX.cell(t===4?3:t===2?4:t);inc('cellsMe')}if(t===1)chk[k]=pt[pointOf(k)]===1?1:0;if(t===2)checkDone();
+}
+const pointOf=k=>Math.floor(((k/N)|0)/4)*NB+Math.floor((k%N)/4);
+function pPos(p){const bx=p%NB,by=(p/NB)|0,x0=bx*4,y0=by*4;return[x0+Math.min(4,N-x0)/2,y0+Math.min(4,N-y0)/2]}
+function pCell(p){const[x,y]=pPos(p);return Math.min(N-1,Math.floor(y))*N+Math.min(N-1,Math.floor(x))}
+const canSet=p=>ph[pCell(p)]===1&&pt[p]!==1;
+const zone=()=>0.08+0.025*st.up[3];
+function setPoint(p,ok,me){pt[p]=ok?1:2;const[x,y]=pPos(p);if(me&&ok)inc('korkoOk');if(!me)gainXp(3);if(me){ok?SFX.korkoOk():SFX.korkoBad();if(ok)rings.push({x:pad+x*cs,y:pad+y*cs,t:0})}else SFX.korkoBot(ok);addFloat(pad+x*cs,pad+y*cs-14,ok?'Korko oikein!':'Ohi korosta',ok?'#9cf0a8':'#ff8a8a')}
+const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
+function applyAt(x,y){
+  if(!job||finishing||tool===3)return;
+  const gx=(x-pad)/cs,gy=(y-pad)/cs,r=R(tool),amt=TOOLS[tool].amt*(1+st.up[tool]*0.25);let early=-1;
+  for(let j=Math.floor(gy-r);j<=Math.ceil(gy+r);j++)for(let i=Math.floor(gx-r);i<=Math.ceil(gx+r);i++){
+    if(i<0||j<0||i>=N||j>=N)continue;const d=Math.hypot(i+.5-gx,j+.5-gy);if(d<r){const k=j*N+i;if(ph[k]<src(tool))early=k;act(k,tool,amt*(1-d/r*0.5),true)}
+  }
+  if(early>=0&&now-wetMsgT>1.2){wetMsgT=now;const e=ph[early],[x,y]=cellXY(early);addFloat(x,y,e===0?'Levitä ensin':e===1?'Liippaa ensin':'Hierrä ensin','#cfd8ff');SFX.wet()}
+  if(tool===0&&Math.random()<0.5)splats.push({x,y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,t:0});
+  if(tool===2)for(let q=0;q<2;q++)mist.push({x:x+(Math.random()-.5)*r*cs*1.6,y:y+(Math.random()-.5)*r*cs*1.6,t:0});
+}
+const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+const gauge=()=>0.5-0.5*Math.cos(hold.t*Math.PI*2*(1.1-0.1*st.up[3]));
+cv.addEventListener('pointerdown',e=>{down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  if(view==='map'){mDown={moved:0};mapSwipe(last.x,last.y);return}
+  if(tool===3){if(!job||finishing)return;let best=-1,bd=Math.max(cs*1.4,30);for(let p=0;p<NB*NB;p++){if(!canSet(p))continue;const[gx,gy]=pPos(p),d=Math.hypot(pad+gx*cs-last.x,pad+gy*cs-last.y);if(d<bd){bd=d;best=p}}
+    if(best>=0){hold={p:best,t:0};const[gx,gy]=pPos(best);worker.x=pad+gx*cs;worker.y=pad+gy*cs;worker.a=-Math.PI/2}return}
+  worker.x=last.x;worker.y=last.y;applyAt(last.x,last.y)});
+cv.addEventListener('pointermove',e=>{
+  if(view==='map'){if(!down)return;const p=pos(e),dx=p.x-last.x,dy=p.y-last.y;if(mDown)mDown.moved+=Math.hypot(dx,dy);const st2=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(mCs*0.3)));for(let q=1;q<=st2;q++)mapSwipe(last.x+dx*q/st2,last.y+dy*q/st2);last=p;return}
+  if(!down||tool===3)return;const p=pos(e),dx=p.x-last.x,dy=p.y-last.y,d=Math.hypot(dx,dy);if(d<1)return;
+  const steps=Math.max(1,Math.ceil(d/(cs*0.25)));
+  for(let k=1;k<=steps;k++)applyAt(last.x+dx*k/steps,last.y+dy*k/steps);
+  if(job&&!finishing){A.tool=tool;A.lv=Math.min(1,Math.max(A.lv,d/(cs*0.5)))}
+  worker.a=Math.atan2(dy,dx);worker.phs+=d*0.08;worker.x=p.x;worker.y=p.y;last=p;
+});
+cv.addEventListener('pointerup',()=>{down=false;if(hold){if(canSet(hold.p))setPoint(hold.p,Math.abs(gauge()-0.5)<zone(),true);hold=null}});
+cv.addEventListener('pointerup',e=>{if(view==='map'&&mDown&&mDown.moved<12){const p=pos(e);mapTap(p.x,p.y)}mDown=null});
+cv.addEventListener('pointercancel',()=>{down=false;hold=null});
+
+let rainOverDone=false;
+function ageCells(dt){
+  if(job.tut)return;
+  const S=SET(),P=SPRAY(),rs=rainState(),frz=job.wx==='pakk'&&!st.gear[1];
+  if(job.wx==='pakk'&&st.gear[1])job.mc+=dt*0.3;
+  if(rs==='rain'){for(let k=0;k<N*N;k++){if(ph[k]>=1&&ph[k]<=3&&!cov[k])rw[k]=1;if(ph[k]===src(2))t0[k]+=dt}}
+  if(rs==='over'&&!job.rainDone){job.rainDone=1;let n=0;for(let k=0;k<N*N;k++)if(rw[k]){rw[k]=0;def[k]|=8;if(n++<6){const[x,y]=cellXY(k);addFloat(x,y,'Laikukas!','#9cc4ff')}}cov.fill(0);if(n)SFX.hard()}
+  if(rs==='dry'||rs==='win')cov.fill(0);
+  for(let k=0;k<N*N;k++){
+    if(ph[k]===1&&now-t0[k]>S){ph[k]=2;prog[k]=0;t0[k]=now;def[k]|=1;chk[k]=pt[pointOf(k)]===1?1:0;const[x,y]=cellXY(k);addFloat(x,y,'Kovettui!','#ff8a8a');SFX.hard()}
+    else if(job.tr&&ph[k]===2&&now-t0[k]>HARD()){ph[k]=3;prog[k]=0;t0[k]=now;def[k]|=4;const[x,y]=cellXY(k);addFloat(x,y,'Liian kova!','#c9b6ff');SFX.hard()}
+    else if(frz&&ph[k]>=1&&ph[k]<4&&!(def[k]&16)&&now-tsp[k]>FREEZE){def[k]|=16;const[x,y]=cellXY(k);addFloat(x,y,'Jäätyi!','#d8f0ff');SFX.crack()}
+    else if(ph[k]===src(2)&&!(def[k]&2)&&now-t0[k]>P){def[k]|=2;const[x,y]=cellXY(k);addFloat(x,y,'Halkeama!','#ffb35c');SFX.crack()}
+  }
+}
+function pickTarget(h){
+  let best=-1,bs=Infinity;const S=SET(),wait=h.role===1&&(st.crew[3]>0||job.cls>0);
+  for(let k=0;k<N*N;k++){
+    if(!valid(h,k)||helpers.some(o=>o!==h&&o.role===h.role&&o.t===k))continue;
+    const d=Math.hypot(k%N+.5-h.x,((k/N)|0)+.5-h.y);
+    if(h.role===4&&rw[k]){if(0.5<bs){bs=0.5;best=k}continue}
+    let s=h.role===0?(k%N)*1000+Math.abs(((k/N)|0)+.5-h.y)+Math.abs(k%N+.5-h.x)*0.5:t0[k]*3+d;
+    if(wait&&pt[pointOf(k)]!==1&&now-t0[k]<S*0.6)continue;
+    if(s<bs){bs=s;best=k}
+  }
+  return best;
+}
+/* levittäjät odottavat, jos liippaus jää jälkeen */
+let behindT=0,behindV=false;
+function behind(){if(now-behindT<0.3)return behindV;behindT=now;const S=SET();behindV=false;for(let k=0;k<N*N;k++)if(ph[k]===1&&now-t0[k]>S*0.6){behindV=true;break}return behindV}
+/* kun oma työvaihe on valmis, porukka lähtee kaljalle eikä palkka enää juokse */
+let doneT=-1,doneR=[0,0,0,0,0];
+function updDone(){
+  if(doneT>=0&&now-doneT<0.5)return;doneT=now;let c0=0,c1=0,c2=0,kpn=0;
+  for(let k=0;k<N*N;k++){if(ph[k]<=0)c0++;if(ph[k]<=1)c1++;if(ph[k]<=2)c2++}
+  for(let p=0;p<NB*NB;p++)if(pt[p]!==1&&ph[pCell(p)]<=1)kpn++;
+  doneR=[c0===0,c1===0,false,kpn===0,job.tr?c2===0&&!rw.some(v=>v):(job.wx==='sade'&&!job.rainDone?false:!rw.some(v=>v))];
+}
+function updHelpers(dt){
+  updDone();
+  for(const h of helpers){
+    if(h.gone)continue;
+    if(h.mach)job.mc+=dt*MACH[h.mach-1].run;else job.wg+=dt*WAGE;
+    if(doneR[h.role]){
+      if(!h.leaving){h.leaving=1;addFloat(pad+h.x*cs,pad+h.y*cs-16,h.mach?'Kone parkkiin':'Kaljalle!',h.mach?'#e6e6e6':'#ffd27a');if(!h.mach)SFX.beer()}
+      const dy=N+2.5-h.y;if(dy<=0.05){h.gone=1;continue}
+      const sp=Math.min(dy,dt*(h.mach?1.8:2.4));h.y+=sp;h.a=Math.PI/2;h.phs+=sp*6;continue}
+    if(h.role===3){korkomies(h,dt);continue}
+    if(h.role===0&&behind()){h.t=-1;h.phs+=dt*2;continue}
+    if(h.t<0||!valid(h,h.t)||((h.role<2||h.role===4)&&Math.random()<dt))h.t=pickTarget(h);
+    if(h.t<0){h.phs+=dt*2;continue}
+    const tx=h.t%N+.5,ty=((h.t/N)|0)+.5,dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy);
+    if(h.mach){const M=MACH[h.mach-1];h.phs+=dt*8;
+      if(d>0.15){const sp=Math.min(d,dt*M.sp);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx)}
+      else for(let j=Math.floor(h.y-M.r);j<=Math.ceil(h.y+M.r);j++)for(let i=Math.floor(h.x-M.r);i<=Math.ceil(h.x+M.r);i++){if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i;if(h.role===4&&now-t0[k]<RIPE())continue;if(Math.hypot(i+.5-h.x,j+.5-h.y)<M.r)act(k,h.role,dt*M.rate)}
+      continue}
+    if(d>0.15){const sp=Math.min(d,dt*2.2);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);h.phs+=sp*6}
+    else{h.phs+=dt*10;const bph=ph[h.t];act(h.t,h.role,dt*TOOLS[h.role].rate*(1+st.up[h.role]*0.25)*lvlMul(h.role));if(ph[h.t]!==bph)gainXp(h.role);
+      if(h.role===2&&Math.random()<0.3)mist.push({x:pad+h.x*cs+(Math.random()-.5)*cs,y:pad+h.y*cs+(Math.random()-.5)*cs,t:0})}
+  }
+}
+
+function korkomies(h,dt){
+  if(h.t<0||!canSet(h.t)){h.t=-1;h.w=0;let bd=Infinity;for(let p=0;p<NB*NB;p++){if(!canSet(p)||helpers.some(o=>o!==h&&o.role===3&&o.t===p))continue;const[x,y]=pPos(p),d=Math.hypot(x-h.x,y-h.y);if(d<bd){bd=d;h.t=p}}}
+  if(h.t<0){h.phs+=dt*2;return}
+  const[tx,ty]=pPos(h.t),dx=tx-h.x,dy=ty+0.6-h.y,d=Math.hypot(dx,dy);
+  if(d>0.15){const sp=Math.min(d,dt*2.2);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);h.phs+=sp*6;return}
+  h.a=-Math.PI/2;h.w=(h.w||0)+dt*(1+st.up[3]*0.35)*lvlMul(3);
+  if(h.w>=2.5){h.w=0;setPoint(h.t,Math.random()<0.7+0.07*st.up[3])}
+}
+function person(x,y,a,phs,s,helmet,t){
+  const c=Math.cos(a),n=Math.sin(a),bx=x-c*s*0.9,by=y-n*s*0.9,sw=Math.sin(phs)*s*0.25;
+  const tx=x+(-n)*sw,ty=y+c*sw;
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(bx+3,by+4,s*0.55,s*0.4,0,0,7);ctx.fill();
+  const lx=bx-n*s*0.4,ly=by+c*s*0.4,rx=bx+n*s*0.4,ry=by-c*s*0.4;
+  ctx.strokeStyle='#23282c';ctx.lineWidth=Math.max(2,s*0.13);ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(tx,ty);ctx.moveTo(rx,ry);ctx.lineTo(tx,ty);ctx.stroke();
+  ctx.save();ctx.translate(bx,by);ctx.rotate(a);ctx.fillStyle='#ff8a1a';ctx.beginPath();ctx.ellipse(0,0,s*0.26,s*0.46,0,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-s*0.05,-s*0.42,s*0.1,s*0.84);ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+  ctx.save();ctx.translate(tx,ty);ctx.rotate(a+Math.PI/2);
+  if(t===0){ctx.strokeStyle='#7a5530';ctx.lineWidth=Math.max(2,s*0.1);ctx.beginPath();ctx.moveTo(0,s*0.2);ctx.lineTo(0,-s*0.5);ctx.stroke();
+    ctx.fillStyle='#8d969c';ctx.fillRect(-s*0.25,-s*0.85,s*0.5,s*0.4)}
+  else if(t===1){const L=R(1)*cs;ctx.fillStyle='#c79a5b';ctx.strokeStyle='#7a5530';ctx.lineWidth=1;ctx.fillRect(-L,-s*0.12,L*2,s*0.24);ctx.strokeRect(-L,-s*0.12,L*2,s*0.24)}
+  else if(t===3){const w=Math.max(2,s*0.14);for(let q=0;q<5;q++){ctx.fillStyle=q%2?'#fff':'#e0352b';ctx.fillRect(-w/2,s*0.2-q*s*0.22,w,s*0.22)}}
+  else if(t===4){const r=s*0.5;ctx.fillStyle='rgba(60,66,72,.85)';ctx.beginPath();ctx.arc(0,-r*0.6,r,0,7);ctx.fill();ctx.strokeStyle='#d0d5d9';ctx.lineWidth=2;ctx.beginPath();for(let q=0;q<4;q++){const an=phs*0.7+q*1.571;ctx.moveTo(0,-r*0.6);ctx.lineTo(Math.cos(an)*r*0.9,-r*0.6+Math.sin(an)*r*0.9)}ctx.stroke()}
+  else{ctx.strokeStyle='#2e6fbf';ctx.lineWidth=Math.max(2,s*0.1);ctx.beginPath();ctx.moveTo(0,s*0.2);ctx.lineTo(0,-s*0.6);ctx.stroke();
+    ctx.fillStyle='#d8e9ff';ctx.beginPath();ctx.arc(0,-s*0.65,s*0.12,0,7);ctx.fill()}
+  ctx.restore();
+  ctx.fillStyle=helmet;ctx.beginPath();ctx.arc(bx,by,s*0.32,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(bx-s*0.09,by-s*0.09,s*0.1,0,7);ctx.fill();
+}
+function machine(h,s){
+  const x=pad+h.x*cs,y=pad+h.y*cs,M=MACH[h.mach-1];ctx.save();ctx.translate(x,y);ctx.rotate(h.a+Math.PI/2);
+  ctx.fillStyle='rgba(0,0,0,.25)';
+  if(h.mach===1){const L=M.r*cs,bw=s*1.1,bh=s*1.5;ctx.fillRect(-bw/2+4,-bh*0.2+5,bw,bh);
+    ctx.fillStyle='#8d969c';ctx.fillRect(-L,-bh*0.45,L*2,s*0.28);
+    ctx.fillStyle='#f2a516';ctx.fillRect(-bw/2,-bh*0.2,bw,bh);ctx.fillStyle='#2b3034';ctx.fillRect(-bw*0.3,bh*0.25,bw*0.6,bh*0.35);
+    ctx.fillStyle='#222';ctx.fillRect(-bw/2-3,-bh*0.15,4,bh*0.9);ctx.fillRect(bw/2-1,-bh*0.15,4,bh*0.9);
+    ctx.fillStyle=Math.sin(h.phs)>0?'#ff5a1f':'#7a2a10';ctx.beginPath();ctx.arc(0,bh*0.1,3,0,7);ctx.fill()}
+  else{const r=M.r*cs*0.75;ctx.beginPath();ctx.arc(4,5,r,0,7);ctx.fill();
+    ctx.fillStyle='#3b4a5a';ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.strokeStyle='#cfd6dc';ctx.lineWidth=2.5;ctx.beginPath();
+    for(let q=0;q<4;q++){const an=h.phs*1.3+q*1.571;ctx.moveTo(0,0);ctx.lineTo(Math.cos(an)*r*0.85,Math.sin(an)*r*0.85)}ctx.stroke();
+    ctx.fillStyle='#e8edf1';ctx.beginPath();ctx.arc(0,0,r*0.32,0,7);ctx.fill();ctx.fillStyle=Math.sin(h.phs*2)>0?'#39d2ff':'#1b6f8a';ctx.beginPath();ctx.arc(0,0,r*0.12,0,7);ctx.fill()}
+  ctx.restore();
+}
+function cellDraw(k,x,y){
+  const p=ph[k],s=seed[k],S=SET(),P=SPRAY(),pulse=0.5+0.5*Math.sin(now*8);
+  if(p===0){ctx.fillStyle='#a3967f';ctx.fillRect(x,y,cs+.5,cs+.5);
+    const f=prog[k];if(f>0){ctx.fillStyle='rgba(88,94,100,'+(f*0.9)+')';ctx.beginPath();ctx.arc(x+cs/2,y+cs/2,cs*0.55*f+1,0,7);ctx.fill()}
+    ctx.fillStyle='rgba(90,75,55,.4)';for(let q=0;q<3;q++)ctx.fillRect(x+((s*(q+3)*97)%1)*cs,y+((s*(q+5)*53)%1)*cs,2,2);return}
+  if(p===1){const f=prog[k],l=Math.round(92+(148-92)*f);ctx.fillStyle='rgb('+l+','+(l+5)+','+(l+10)+')';ctx.fillRect(x,y,cs+.5,cs+.5);
+    ctx.fillStyle='rgba(255,255,255,.13)';ctx.fillRect(x+cs*0.1,y+cs*0.15,cs*0.5,cs*0.12);
+    ctx.fillStyle='rgba(50,54,60,'+(0.6*(1-f))+')';for(let q=0;q<4;q++)ctx.fillRect(x+((s*(q+3)*97)%1)*cs,y+((s*(q+5)*53)%1)*cs,Math.max(1.5,cs*0.1),Math.max(1.5,cs*0.1));
+    const a=(now-t0[k])/S;if(a>0.55){ctx.fillStyle='rgba(230,50,40,'+((a-0.55)*1.1*(0.5+pulse*0.5))+')';ctx.fillRect(x,y,cs+.5,cs+.5)}}
+  else if(p===2||p===3){const f=prog[k],tr=job&&job.tr,age=now-t0[k];
+    ctx.fillStyle=p===3?'#b2b9be':'#9aa1a7';ctx.fillRect(x,y,cs+.5,cs+.5);
+    ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x,y+cs*0.45,cs+.5,1.5);
+    if(tr&&p===2&&age<RIPE()){ctx.fillStyle='rgba(255,255,255,'+(0.18*(1-age/RIPE()))+')';ctx.fillRect(x+cs*0.15,y+cs*0.2,cs*0.6,cs*0.15)}
+    if(p===3||(tr&&f>0)){ctx.strokeStyle='rgba(255,255,255,'+(p===3?0.22:f*0.3)+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x+cs*0.5,y+cs*0.55,cs*0.32,3.6,5.8);ctx.stroke()}
+    if(f>0&&!(tr&&p===2)){ctx.fillStyle='rgba(235,245,255,'+(f*0.5)+')';ctx.fillRect(x,y,cs+.5,cs+.5)}
+    if(tr&&p===2){const a=age/HARD();if(a>0.55){ctx.fillStyle='rgba(140,90,230,'+((a-0.55)*1.2*(0.5+pulse*0.5))+')';ctx.fillRect(x,y,cs+.5,cs+.5)}}
+    else if(!(def[k]&2)){const a=age/P;if(a>0.55){ctx.fillStyle='rgba(255,140,30,'+((a-0.55)*1.1*(0.5+pulse*0.5))+')';ctx.fillRect(x,y,cs+.5,cs+.5)}}}
+  else{const v=Math.round((s-0.5)*8);ctx.fillStyle='rgb('+(198+v)+','+(204+v)+','+(209+v)+')';ctx.fillRect(x,y,cs+.5,cs+.5);ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(x,y,cs+.5,cs*0.35)}
+  if(rw[k]&&p>=1&&p<=3){ctx.fillStyle='rgba(30,55,95,.38)';ctx.fillRect(x,y,cs+.5,cs+.5);if(rainState()==='win'){ctx.strokeStyle='rgba(170,120,255,'+(0.6+0.4*Math.sin(now*10))+')';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,cs-2,cs-2)}}
+  if(cov[k]){ctx.fillStyle='rgba(40,105,215,.82)';ctx.fillRect(x,y,cs+.5,cs+.5);ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y+cs*0.3);ctx.lineTo(x+cs,y+cs*0.5);ctx.stroke()}
+  if(def[k]&8){ctx.fillStyle='rgba(70,90,120,.3)';ctx.beginPath();ctx.arc(x+cs*0.4,y+cs*0.5,cs*0.3,0,7);ctx.fill()}
+  if(def[k]&16){ctx.strokeStyle='rgba(235,248,255,.8)';ctx.lineWidth=1;ctx.beginPath();for(let q=0;q<3;q++){const a=q*1.05;ctx.moveTo(x+cs/2-Math.cos(a)*cs*0.3,y+cs/2-Math.sin(a)*cs*0.3);ctx.lineTo(x+cs/2+Math.cos(a)*cs*0.3,y+cs/2+Math.sin(a)*cs*0.3)}ctx.stroke()}
+  else if(job&&job.wx==='pakk'&&!st.gear[1]&&p>=1&&p<4){const a=(now-tsp[k])/FREEZE;if(a>0.5){ctx.fillStyle='rgba(225,242,255,'+((a-0.5)*0.9)+')';ctx.fillRect(x,y,cs+.5,cs+.5)}}
+  if(def[k]&4){ctx.fillStyle='rgba(60,60,70,.35)';for(let q=0;q<6;q++)ctx.fillRect(x+((s*(q+4)*61)%1)*cs,y+((s*(q+9)*43)%1)*cs,2,2)}
+  if(def[k]&1){ctx.fillStyle='rgba(70,74,80,.45)';for(let q=0;q<3;q++){ctx.beginPath();ctx.arc(x+((s*(q+2)*71)%1)*cs,y+((s*(q+7)*37)%1)*cs,cs*0.12,0,7);ctx.fill()}}
+  if(def[k]&2){ctx.strokeStyle='rgba(40,40,40,.7)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+s*cs,y);ctx.lineTo(x+cs*0.5,y+cs*0.45);ctx.lineTo(x+((s*7)%1)*cs,y+cs);ctx.stroke()}
+}
+function siteDeco(){
+  const e=pad-8;if(e<10)return;
+  /* liikennekartiot kulmissa */
+  for(const[cx,cy]of[[e*0.5,e*0.5],[W-e*0.5,e*0.5],[W-e*0.5,W-e*0.5]]){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(cx+2,cy+2,e*0.32,0,7);ctx.fill();
+    ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.arc(cx,cy,e*0.32,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,e*0.18,0,7);ctx.fill();ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.arc(cx,cy,e*0.08,0,7);ctx.fill()}
+  /* raudoitepino alareunassa */
+  const ry=W-e*0.55;ctx.fillStyle='#6b5a4a';ctx.fillRect(W*0.62,ry-e*0.25,W*0.2,e*0.5);ctx.strokeStyle='#8c3b2a';ctx.lineWidth=1.5;for(let q=0;q<4;q++){ctx.beginPath();ctx.moveTo(W*0.61,ry-e*0.18+q*e*0.12);ctx.lineTo(W*0.83,ry-e*0.18+q*e*0.12);ctx.stroke()}
+  /* betoniauto vasemmassa reunassa levityksen aikana */
+  const st0=stats();if(st0.a<st0.L){const tw=e*0.86,th=Math.min(W*0.22,e*3.4),tx=e*0.07,ty=W*0.38;
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(tx+3,ty+3,tw,th);ctx.fillStyle='#e9edf0';ctx.fillRect(tx,ty,tw,th*0.28);ctx.fillStyle='#2b3034';ctx.fillRect(tx+tw*0.15,ty+th*0.04,tw*0.7,th*0.1);
+    ctx.fillStyle='#f2a516';ctx.beginPath();ctx.ellipse(tx+tw/2,ty+th*0.64,tw*0.48,th*0.34,0,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(120,70,0,.55)';ctx.lineWidth=2;const r0=(now*3)%1;for(let q=0;q<3;q++){const yy=ty+th*(0.38+((q/3+r0)%1)*0.52);ctx.beginPath();ctx.moveTo(tx+tw*0.1,yy);ctx.lineTo(tx+tw*0.9,yy+th*0.05);ctx.stroke()}
+    ctx.fillStyle='#8d969c';ctx.fillRect(tx+tw*0.9,ty+th*0.75,pad-tx-tw*0.9+2,4)}
+}
+function banner(txt,col){const w=W*0.86,x=(W-w)/2,y=hold?W*0.2:8;ctx.fillStyle='rgba(20,24,28,.85)';ctx.fillRect(x,y,w,30);ctx.fillStyle=col;ctx.font='800 14px Archivo';ctx.textAlign='center';ctx.fillText(txt,W/2,y+20);ctx.textAlign='start'}
+function drawWx(){
+  const w=job.wx;
+  if(w==='helle'){const g=ctx.createLinearGradient(0,0,0,W*0.4);g.addColorStop(0,'rgba(255,150,40,.22)');g.addColorStop(1,'rgba(255,150,40,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,W*0.4);
+    ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;for(let q=0;q<5;q++){ctx.beginPath();for(let x=0;x<=W;x+=12)ctx.lineTo(x,W*(0.15+q*0.18)+Math.sin(x*0.05+now*3+q)*4);ctx.stroke()}}
+  if(w==='pakk'){const g=ctx.createRadialGradient(W/2,W/2,W*0.35,W/2,W/2,W*0.75);g.addColorStop(0,'rgba(220,240,255,0)');g.addColorStop(1,'rgba(220,240,255,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,W)}
+  const rs=rainState();
+  if(rs==='rain'){const sty=PL().storm;
+    if(sty==='dust'){ctx.fillStyle='rgba(190,110,50,.32)';ctx.fillRect(0,0,W,W);ctx.fillStyle='rgba(240,170,110,.6)';for(let q=0;q<120;q++){const x=(q*97.13+now*260)%W,y=(q*53.7+Math.sin(now+q)*20)%W;ctx.fillRect(x,y,2,2)}}
+    else if(sty==='snow'){ctx.fillStyle='rgba(220,235,250,.2)';ctx.fillRect(0,0,W,W);ctx.fillStyle='rgba(255,255,255,.85)';for(let q=0;q<90;q++){const x=(q*97.13+Math.sin(now*2+q)*12+now*20)%W,y=(q*53.7+now*70)%W;ctx.beginPath();ctx.arc(x,y,1.8,0,7);ctx.fill()}}
+    else{ctx.fillStyle='rgba(20,40,70,.2)';ctx.fillRect(0,0,W,W);ctx.strokeStyle='rgba(200,225,255,.55)';ctx.lineWidth=1.2;ctx.beginPath();
+    for(let q=0;q<90;q++){const x=(q*97.13+now*40)%W,y=(q*53.7+now*520)%W;ctx.moveTo(x,y);ctx.lineTo(x-3,y+12)}ctx.stroke()}
+    banner(WX.sade.n+' · '+mmss(job.rainAt+job.rainLen-now),'#9cc4ff')}
+  else if(rs==='before'&&job.rainAt-now<10)banner(WX.sade.n+' alkaa '+mmss(job.rainAt-now)+(st.gear[0]&&!job.covered?' · peitä laatta':''),'#9cc4ff');
+  else if(rs==='dry'&&rw.some(v=>v))banner('Pinta kuivuu · '+mmss(job.rainAt+job.rainLen+DRY-now),'#cfd8ff');
+  else if(rs==='win'&&rw.some(v=>v))banner('Hierrä vaurioituneet ruudut nyt! '+mmss(job.rainAt+job.rainLen+DRY+WIN-now),'#c9a8ff');
+}
+function draw(){
+  if(view==='map'){drawMap();return}
+  ctx.fillStyle=PL().ground||(job?job.g:'#5d8a3a');ctx.fillRect(0,0,W,W);
+  if(job)siteDeco();
+  ctx.fillStyle='#8a5a2b';ctx.fillRect(pad-6,pad-6,W-2*pad+12,W-2*pad+12);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++)cellDraw(j*N+i,pad+i*cs,pad+j*cs);
+  if(job)for(let p=0;p<NB*NB;p++){const[gx,gy]=pPos(p),x=pad+gx*cs,y=pad+gy*cs,r=Math.max(5,cs*0.22),c=canSet(p);
+    ctx.fillStyle=pt[p]===1?'#3fb950':pt[p]===2?'#e0352b':c?'rgba(255,214,60,'+(0.6+0.4*Math.sin(now*6))+')':'rgba(255,255,255,.35)';
+    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-r*0.6,y);ctx.lineTo(x+r*0.6,y);ctx.moveTo(x,y-r*0.6);ctx.lineTo(x,y+r*0.6);ctx.stroke()}
+  if(hold){const v=gauge(),z=zone(),gw=W*0.8,gh=Math.max(26,W*0.075),x=(W-gw)/2,y=Math.max(8,pad*0.25);
+    ctx.fillStyle='rgba(20,24,28,.88)';ctx.fillRect(x-8,y-6,gw+16,gh+30);
+    ctx.fillStyle='#555d63';ctx.fillRect(x,y,gw,gh);ctx.fillStyle='#3fb950';ctx.fillRect(x+gw*(0.5-z),y,gw*z*2,gh);
+    const nx=x+gw*v,inz=Math.abs(v-0.5)<z;ctx.fillStyle=inz?'#fff':'#ffc21a';ctx.fillRect(nx-3,y-4,6,gh+8);
+    ctx.font='800 13px Archivo';ctx.textAlign='center';ctx.fillStyle=inz?'#9cf0a8':'#fff';ctx.fillText(inz?'Päästä nyt!':'Päästä, kun viiva on vihreällä',W/2,y+gh+18);ctx.textAlign='start';
+    const[gx,gy]=pPos(hold.p),px=pad+gx*cs,py=pad+gy*cs;ctx.strokeStyle=inz?'#3fb950':'#ffc21a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,Math.max(14,cs*0.5)+Math.sin(now*12)*2,0,7);ctx.stroke()}
+  for(const q of splats){ctx.fillStyle='rgba(80,86,92,'+(0.8*(1-q.t))+')';ctx.beginPath();ctx.arc(q.x,q.y,1.5+2*(1-q.t),0,7);ctx.fill()}
+  for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.globalAlpha=1-q.t;ctx.fillStyle=q.c;ctx.fillRect(-3,-1.5,6,3);ctx.restore()}ctx.globalAlpha=1;
+  for(const q of rings){ctx.strokeStyle='rgba(80,220,120,'+(1-q.t)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x,q.y,8+q.t*cs*1.6,0,7);ctx.stroke()}
+  for(const m of mist){ctx.fillStyle='rgba(235,245,255,'+(0.7*(1-m.t))+')';ctx.beginPath();ctx.arc(m.x,m.y,2+m.t*4,0,7);ctx.fill()}
+  if(job)drawWx();
+  const s=Math.max(14,Math.min(34,cs*0.85)),HC=['#ff7a1a','#f0f0f0','#4aa3ff','#3fb950','#9b6bff'];
+  for(const h of helpers){if(h.gone)continue;if(h.mach){machine(h,s);continue}
+    person(pad+h.x*cs,pad+h.y*cs,h.a,h.phs,s*0.8,HC[h.role],h.role);
+    if(h.leaving){const mx=pad+h.x*cs+s*0.45,my=pad+h.y*cs-s*0.75,w=s*0.32,hh=s*0.42;ctx.fillStyle='#e8a317';ctx.fillRect(mx,my,w,hh);ctx.fillStyle='#fff';ctx.fillRect(mx-1,my-3,w+2,5);ctx.strokeStyle='#e8a317';ctx.lineWidth=2;ctx.strokeRect(mx+w,my+hh*0.25,w*0.35,hh*0.45)}}
+  if(job)person(worker.x,worker.y,worker.a,worker.phs,s,'#ffc21a',tool);
+  ctx.textAlign='center';ctx.font='800 13px Archivo';
+  for(const f of floats){ctx.globalAlpha=Math.max(0,1-f.t);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.strokeText(f.s,f.x,f.y-f.t*30);ctx.fillStyle=f.col;ctx.fillText(f.s,f.x,f.y-f.t*30)}
+  ctx.globalAlpha=1;ctx.textAlign='start';
+}
+
+/* ===== Valuyhtiö: mittakaava kasvaa kohti maapalloa ===== */
+const SC=[
+ {n:'Kaupunginosa',size:6,t:25,pay:1200,sp:['Koulun liikuntasali']},
+ {n:'Kaupunki',size:9,t:45,pay:5000,sp:['Silta','Stadion']},
+ {n:'Maakunta',size:12,t:70,pay:20000,sp:['Pato','Lentokenttä']},
+ {n:'Manner',size:16,t:100,pay:80000,sp:['Satama','Vuoritunneli']},
+ {n:'Maapallo',size:20,t:140,pay:300000,sp:['Avaruussatama','Megapato','Päiväntasaajan silta']}];
+/* maastotyypit: 0 maa, 1 talo, 2 metsä, 3 järvi, 4 vuori/jää, 5 meri */
+const TER=[{n:'Maa',tm:1},{n:'Rakennus',tm:1.3,tech:0},{n:'Metsä',tm:1.2,tech:1},{n:'Järvi',tm:2,tech:2},{n:'Vuori',tm:1.8,tech:3},{n:'Meri',tm:2.5,tech:4}];
+const TECH=[{n:'Purkukalusto',d:'Vanhat rakennukset puretaan alta',c:8000},{n:'Metsäkoneet',d:'Metsät raivataan',c:50000},{n:'Paalutus',d:'Järviin valetaan paalujen varaan',c:150000},{n:'Louhinta',d:'Vuoret ja jäätiköt louhitaan tasaisiksi',c:600000},{n:'Merivalu',d:'Valtameret valetaan ponttonilaitureilta',c:4000000}];
+const CO_COST=20000,CO_REP=85;
+let view='site',placing=false,mDown=null,moving=-1;
+const moveCost=()=>Math.round(SC[co().sc].pay*0.8);
+const presMul=()=>1+0.25*(st.pres||0);
+function co(){if(!st.co)st.co={on:false,sc:0,teams:1,fac:0,done:[],act:[]};const c=st.co;if(!c.plants)c.plants=[];if(!c.tech)c.tech=[0,0,0,0,0];if(c.truck==null)c.truck=0;return c}
+const mN=()=>SC[co().sc].size;
+const mValid=(i,j)=>{const n=mN();return co().sc<4||Math.hypot(i+.5-n/2,j+.5-n/2)<=n/2};
+function mNoise(i,j){const s=co().sc*7.3+(st.pres||0)*3.1;return Math.sin(i*0.55+s)*Math.cos(j*0.47+s*1.7)+0.6*Math.sin((i*0.9-j*0.6)*0.5+s*2.3)+0.3*Math.cos((i+j)*1.3+s)}
+function terr(i,j){const v=mNoise(i,j),sc=co().sc;
+  if(sc===0)return v>0.2&&v<0.95?1:0;
+  if(sc===1)return v>0.1?1:v<-0.8?2:0;
+  if(sc===2)return v<-0.75?3:v>0.45?2:v>0&&v<0.12?1:0;
+  if(sc===3)return v<-0.55?3:v>1.0?4:v>0.3?2:0;
+  return v<0.15?5:v>1.1?4:v>0.45&&v<0.75?2:0}
+let specCache={key:'',list:[]};
+function specials(){
+  const c=co(),key=c.sc+'_'+(st.pres||0);if(specCache.key===key)return specCache.list;
+  const n=mN(),names=SC[c.sc].sp,cand=[];
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){if(!mValid(i,j))continue;const h=Math.abs(Math.sin(i*12.9898+j*78.233+c.sc*3.7)*43758.5453)%1;cand.push({k:j*n+i,i,j,h})}
+  cand.sort((a,b)=>a.h-b.h);const out=[];
+  for(const q of cand){if(out.length>=names.length)break;if(Math.hypot(q.i+.5-n/2,q.j+.5-n/2)<n*0.18)continue;if(out.every(o=>Math.hypot(o.i-q.i,o.j-q.j)>=n/3))out.push({k:q.k,i:q.i,j:q.j,n:names[out.length]})}
+  specCache={key,list:out};return out;
+}
+const isSpec=k=>specials().some(s=>s.k===k);
+const radius=()=>2.2+0.8*co().truck;
+function covered(i,j){const r=radius();return co().plants.some(k=>{const n=mN();return Math.hypot((k%n)-i,((k/n)|0)-j)<=r})}
+const techOK=t=>TER[t].tech==null||co().tech[TER[t].tech]>0;
+function mTotal(){const n=mN();let c=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(mValid(i,j))c++;return c}
+function mDoneN(){const n=mN();let c=0;for(let k=0;k<n*n;k++)if(co().done[k])c++;return c}
+const mComplete=()=>co().on&&mDoneN()>=mTotal();
+const teamCost=()=>Math.round(4000*1.35**(co().teams-1));
+const facCost=()=>Math.round(15000*3**co().fac);
+const truckCost=()=>Math.round(10000*2.6**co().truck);
+const plantCost=()=>co().plants.length===0?0:Math.round(SC[co().sc].pay*3*1.7**(co().plants.length-1));
+const mSpeed=()=>(1+0.5*co().fac)/SC[co().sc].t;
+const lotPay=()=>Math.round(SC[co().sc].pay*presMul());
+function pickLot(){
+  const c=co(),n=mN(),busy=new Set(c.act.map(a=>a.k));let best=-1,bs=Infinity;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i;if(!mValid(i,j)||c.done[k]||busy.has(k)||isSpec(k)||!techOK(terr(i,j))||!covered(i,j))continue;
+    let adj=0;for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a>=0&&b>=0&&a<n&&b<n&&c.done[b*n+a])adj=1}
+    const sc=(adj?0:1000)+Math.random()*0.8+Math.min(...c.plants.map(p=>Math.hypot((p%n)-i,((p/n)|0)-j)));if(sc<bs){bs=sc;best=k}}
+  return best;
+}
+function simMap(dt){
+  const c=co();if(!c.on)return 0;let earned=0;const n=mN();
+  while(c.act.length<c.teams){const k=pickLot();if(k<0)break;c.act.push({k,p:0})}
+  const sp=mSpeed();
+  for(let ai=c.act.length-1;ai>=0;ai--){const a=c.act[ai];
+    let tm=TER[terr(a.k%n,(a.k/n)|0)].tm;a.p+=dt*sp/tm;
+    while(a.p>=1){c.done[a.k]=1;inc('lots');const pay=Math.round(lotPay()*tm);earned+=pay;a.p-=1;
+      if(view==='map'&&dt<1){const[x,y]=mXY(a.k);addFloat(x,y,'+'+fmt(pay),'#9cf0a8');SFX.cell(2)}
+      const k=pickLot();if(k<0){c.act.splice(ai,1);break}a.k=k;tm=TER[terr(k%n,(k/n)|0)].tm;a.p=a.p*0}}
+  st.m+=earned;return earned;
+}
+let mPad=0,mCs=10;
+function mLayout(){const n=mN();mPad=W*0.06;mCs=(W-2*mPad)/n}
+function mXY(k){const n=mN();return[mPad+(k%n+.5)*mCs,mPad+(((k/n)|0)+.5)*mCs]}
+const GROUND=['#6a9a45','#5f9a49','#a9b35e','#9fae5f','#c2a66a'];
+let terColor=function(t,sc){return t===0?GROUND[sc]:t===1?(sc?'#8f8a86':'#7f9f55'):t===2?'#335f31':t===3?'#3f7fbf':t===4?(sc===4?'#e6edf2':'#8a7f6e'):'#24589c'}
+function drawMap(){
+  const c=co(),n=mN(),gl=c.sc===4,sp=specials();mLayout();
+  ctx.fillStyle=gl?'#0b1220':(PL().mapBg||'#3d5a2c');ctx.fillRect(0,0,W,W);
+  if(gl){for(let q=0;q<60;q++){ctx.fillStyle='rgba(255,255,255,'+(0.3+0.5*((q*37)%10)/10)+')';ctx.fillRect((q*97.3)%W,(q*53.7)%W,1.5,1.5)}
+    ctx.save();ctx.beginPath();ctx.arc(W/2,W/2,(W-2*mPad)/2,0,7);ctx.clip()}
+  const busy=new Map(c.act.map(a=>[a.k,a.p]));
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){if(!mValid(i,j)&&!gl)continue;const k=j*n+i,x=mPad+i*mCs,y=mPad+j*mCs,t=terr(i,j);
+    if(c.done[k]){ctx.fillStyle='#bcc2c7';ctx.fillRect(x,y,mCs+.5,mCs+.5);ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(x,y,mCs+.5,mCs*0.3);continue}
+    ctx.fillStyle=terColor(t,c.sc);ctx.fillRect(x,y,mCs+.5,mCs+.5);
+    if(t===1){const w=mCs*(c.sc?0.62:0.45);ctx.fillStyle=c.sc?'#c4b8a8':'#c9785a';ctx.fillRect(x+(mCs-w)/2,y+(mCs-w)/2,w,w);ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(x+(mCs-w)/2,y+(mCs+w)/2-2,w,2)}
+    if(t===2){ctx.fillStyle=PI()?'rgba(0,0,0,.28)':'#24472a';for(let q=0;q<3;q++){ctx.beginPath();ctx.arc(x+mCs*(0.25+q*0.25),y+mCs*(q%2?0.35:0.65),mCs*0.13,0,7);ctx.fill()}}
+    if(t===4&&c.sc<4){ctx.fillStyle='#b8ad9c';ctx.beginPath();ctx.moveTo(x+mCs*0.15,y+mCs*0.85);ctx.lineTo(x+mCs*0.5,y+mCs*0.15);ctx.lineTo(x+mCs*0.85,y+mCs*0.85);ctx.fill()}
+    if(!techOK(t)){ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1;ctx.beginPath();for(let q=-1;q<3;q++){ctx.moveTo(x+q*mCs*0.4,y+mCs);ctx.lineTo(x+q*mCs*0.4+mCs,y)}ctx.stroke()}
+    else if(!covered(i,j)){ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(x,y,mCs+.5,mCs+.5)}
+    if(busy.has(k)){const p=busy.get(k);ctx.fillStyle='rgba(188,194,199,.95)';ctx.beginPath();ctx.arc(x+mCs/2,y+mCs/2,mCs*0.62*Math.sqrt(p),0,7);ctx.fill();
+      const tw=Math.max(6,mCs*0.32);ctx.fillStyle='#f2a516';ctx.fillRect(x+mCs*0.15,y+mCs*0.12,tw,tw*0.6);ctx.fillStyle='#8d969c';ctx.beginPath();ctx.arc(x+mCs*0.15+tw*1.15,y+mCs*0.12+tw*0.3,tw*0.32,0,7);ctx.fill()}}
+  if(!gl){ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=1;for(let q=0;q<=n;q++){ctx.beginPath();ctx.moveTo(mPad+q*mCs,mPad);ctx.lineTo(mPad+q*mCs,W-mPad);ctx.moveTo(mPad,mPad+q*mCs);ctx.lineTo(W-mPad,mPad+q*mCs);ctx.stroke()}}
+  /* erikoiskohteet */
+  for(const s of sp){const x=mPad+s.i*mCs,y=mPad+s.j*mCs,d=c.done[s.k];ctx.lineWidth=3;ctx.strokeStyle=d?'rgba(255,200,40,.6)':'#ffc21a';ctx.strokeRect(x+1.5,y+1.5,mCs-3,mCs-3);
+    ctx.fillStyle=d?'rgba(255,200,40,.7)':'#ffc21a';star(x+mCs/2,y+mCs/2,mCs*0.3)}
+  /* betoniasemat */
+  const r=radius();
+  for(const k of c.plants){const[x,y]=mXY(k);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.setLineDash([5,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r*mCs+mCs*0.5,0,7);ctx.stroke();ctx.setLineDash([]);
+    const s=Math.max(9,mCs*0.38);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(x-s/2+2,y-s+3,s,s*1.4);ctx.fillStyle='#e9edf0';ctx.fillRect(x-s/2,y-s,s,s*1.3);ctx.fillStyle='#e0572a';ctx.fillRect(x-s/2,y-s,s,s*0.3);ctx.fillStyle='#5a6268';ctx.fillRect(x+s/2,y-s*0.2,s*0.5,s*0.5)}
+  if(gl){const R0=(W-2*mPad)/2,g=ctx.createRadialGradient(W*0.38,W*0.36,R0*0.1,W/2,W/2,R0);g.addColorStop(0,'rgba(255,255,255,.18)');g.addColorStop(0.7,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,W);ctx.restore();ctx.strokeStyle='rgba(120,180,255,.5)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(W/2,W/2,R0+2,0,7);ctx.stroke()}
+  if(placing||moving>=0){ctx.fillStyle='rgba(20,24,28,.85)';ctx.fillRect(W*0.06,8,W*0.88,30);ctx.fillStyle='#ffc21a';ctx.font='800 14px Archivo';ctx.textAlign='center';ctx.fillText(placing?'Napauta paikkaa uudelle asemalle':'Napauta uutta paikkaa · siirto '+fmt(moveCost()),W/2,28);ctx.textAlign='start'}
+  if(moving>=0){const[x,y]=mXY(moving);ctx.strokeStyle='#ffc21a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,mCs*0.6+Math.sin(now*8+performance.now()/150)*2,0,7);ctx.stroke()}
+  ctx.textAlign='center';ctx.font='800 13px Archivo';
+  for(const f of floats){ctx.globalAlpha=Math.max(0,1-f.t);ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.5)';ctx.strokeText(f.s,f.x,f.y-f.t*30);ctx.fillStyle=f.col;ctx.fillText(f.s,f.x,f.y-f.t*30)}
+  ctx.globalAlpha=1;ctx.textAlign='start';
+}
+function star(x,y,r){ctx.beginPath();for(let q=0;q<10;q++){const a=-Math.PI/2+q*Math.PI/5,rr=q%2?r*0.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill()}
+function mapSwipe(x,y){
+  const c=co(),n=mN(),i=Math.floor((x-mPad)/mCs),j=Math.floor((y-mPad)/mCs);if(i<0||j<0||i>=n||j>=n)return;
+  const a=c.act.find(a=>a.k===j*n+i);if(a){a.p=Math.min(0.999,a.p+0.012);A.tool=0;A.lv=Math.min(1,A.lv+0.3)}
+}
+function mapTap(x,y){
+  const c=co(),n=mN(),i=Math.floor((x-mPad)/mCs),j=Math.floor((y-mPad)/mCs);if(i<0||j<0||i>=n||j>=n||!mValid(i,j))return;const k=j*n+i;
+  if(placing){const t=terr(i,j),cost=plantCost();
+    if((t===3||t===5)&&!c.done[k]){addFloat(x,y,'Ei veteen, valettu kohta käy','#ff8a8a');SFX.wet();return}
+    if(c.plants.includes(k)||st.m<cost){SFX.wet();return}
+    st.m-=cost;c.plants.push(k);placing=false;SFX.buy();save();renderCo();return}
+  if(moving>=0){
+    if(k===moving){moving=-1;SFX.click();return}
+    const t=terr(i,j),cost=moveCost();
+    if((t===3||t===5)&&!c.done[k]){addFloat(x,y,'Ei veteen, valettu kohta käy','#ff8a8a');SFX.wet();return}
+    if(c.plants.includes(k)){moving=k;SFX.click();return}
+    if(st.m<cost){addFloat(x,y,'Siirto maksaa '+fmt(cost),'#ff8a8a');SFX.wet();return}
+    st.m-=cost;c.plants[c.plants.indexOf(moving)]=k;moving=-1;SFX.buy();save();renderCo();return}
+  if(c.plants.includes(k)){moving=k;placing=false;SFX.click();return}
+  const s=specials().find(s=>s.k===k);if(s){specialDialog(s);return}
+  const t=terr(i,j);if(!c.done[k])addFloat(x,y,!techOK(t)?TER[t].n+': tarvitaan '+TECH[TER[t].tech].n:!covered(i,j)?'Ei aseman kantamalla':TER[t].n,'#fff');
+}
+function specialOffer(s){const c=co(),size=12+c.sc*2,cells=size*size;
+  return{n:s.n,size,g:'#6f7273',tier:100,cls:Math.min(3,1+Math.floor(c.sc/2)),minQ:85+c.sc*2,tr:c.sc>=1,special:s.k,sc:c.sc,
+    pay:Math.round(lotPay()*12),time:Math.round((25+cells*0.6)*1.45)}}
+function specialDialog(s){
+  const c=co();
+  if(c.done[s.k]){$('mcard').innerHTML='<h2>'+s.n+'</h2><div class="sub">Tämä erikoiskohde on valmis.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';$('modal').hidden=false;return}
+  const f=specialOffer(s),busy=!!job;
+  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">Tämän kohteen valat itse työmaalla omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
+   '<tr><td>Koko</td><td>'+f.size+' × '+f.size+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
+   (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
+   '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
+  $('modal').hidden=false;
+  $('spGo').onclick=()=>{$('modal').hidden=true;setView('site');startJob(f)};
+}
+function renderCo(){
+  const c=co(),done=mComplete(),last=c.sc>=SC.length-1,n=mN(),need=new Set();
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(mValid(i,j)&&!c.done[j*n+i]){const t=terr(i,j);if(TER[t].tech!=null)need.add(TER[t].tech)}
+  const sp=specials(),spLeft=sp.filter(s=>!c.done[s.k]);
+  let html='';
+  const idle=c.teams-c.act.length,left=mTotal()-mDoneN()-spLeft.length;
+  if(!c.plants.length)html+='<div class="sub" style="color:var(--bad);font-weight:800">Sijoita ensin betoniasema kartalle. Ensimmäinen on ilmainen.</div>';
+  else if(idle>0&&left>0)html+='<div class="sub" style="color:var(--bad);font-weight:800">'+idle+' porukkaa odottaa töitä: sijoita uusi asema tai hanki puuttuva tekniikka.</div>';
+  html+='<div class="row"><div><b>Betoniasemat · '+c.plants.length+'</b><span>Porukat valavat vain aseman kantaman sisällä. Napauta asemaa siirtääksesi sen ('+fmt(moveCost())+'). Veteen vasta, kun kohta on valettu</span></div><button class="buy" id="coP">'+(placing?'Peru':plantCost()?fmt(plantCost()):'Ilmainen')+'</button></div>'+
+   '<div class="row"><div><b>Työmaaporukat · '+c.teams+'</b><span>Jokainen porukka valaa yhden tontin kerrallaan, myös kun peli on kiinni</span></div><button class="buy" id="coT">'+fmt(teamCost())+'</button></div>'+
+   '<div class="row"><div><b>Betoniautot · taso '+c.truck+'</b><span>Asemien kantama kasvaa</span></div><button class="buy" id="coK">'+fmt(truckCost())+'</button></div>'+
+   '<div class="row"><div><b>Betonitehdas · taso '+c.fac+'</b><span>Kaikki porukat valavat 50 % nopeammin</span></div><button class="buy" id="coF">'+fmt(facCost())+'</button></div>';
+  html+='<h3 style="font-size:16px;margin:14px 0 2px">Tekniikat</h3>'+TECH.map((t,i)=>'<div class="row"><div><b>'+t.n+(c.tech[i]?' ✓':'')+'</b><span>'+t.d+(need.has(i)&&!c.tech[i]?' · <b style="color:var(--bad)">tarvitaan tällä kartalla</b>':'')+'</span></div>'+(c.tech[i]?'':'<button class="buy" data-tech="'+i+'">'+fmt(t.c*presMul())+'</button>')+'</div>').join('');
+  html+='<h3 style="font-size:16px;margin:14px 0 2px">Erikoisvalut</h3>'+sp.map(s=>'<div class="row"><div><b>'+s.n+(c.done[s.k]?' ✓':'')+'</b><span>'+(c.done[s.k]?'Valmis':'Kultainen tähti kartalla. Valat itse työmaalla, iso palkkio')+'</span></div>'+(c.done[s.k]?'':'<button class="buy" data-sp="'+s.k+'">Katso</button>')+'</div>').join('');
+  if(done)html+='<div class="row"><div><b>'+(last?PL().n+' on valettu!':SC[c.sc].n+' valettu')+'</b><span>'+(last?'Aloita uusi planeetta pysyvällä +25 % tuottobonuksella':'Seuraavaksi: '+SC[c.sc+1].n)+'</span></div><button class="buy" id="coN">'+(last?'Uusi planeetta':'Siirry')+'</button></div>';
+  html+='<div class="sub" style="margin-top:6px">Napauta ruutua nähdäksesi, mitä se vaatii. Pyyhkäise käynnissä olevia tontteja, niin ne valmistuvat nopeammin.</div>';
+  $('coPanel').innerHTML=html;coBtns();
+}
+function coBtns(){const c=co(),t=$('coT');if(!t)return;t.disabled=st.m<teamCost();$('coF').disabled=st.m<facCost();$('coK').disabled=st.m<truckCost();$('coP').disabled=!placing&&st.m<plantCost();
+  document.querySelectorAll('#coPanel [data-tech]').forEach(b=>{b.disabled=st.m<TECH[+b.dataset.tech].c*presMul()})}
+function setView(v){
+  view=v;placing=false;moving=-1;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const m=v==='map';$('tools').hidden=m;document.querySelector('.phases').hidden=m;$('coPanel').hidden=!m;$('hint').hidden=m||st.tut<TUT.length;
+  $('offers').hidden=m||!!job;
+  if(m){renderCo()}else if(job){$('cName').textContent=job.n;$('cReq').textContent=job.size+' × '+job.size+' m · vaatimus luokka '+CO[job.cls]+(job.tr?', hiertopinta':'')+', laatu ≥ '+job.minQ+' %'}
+  else{$('cName').textContent='Valitse urakka';$('cReq').textContent=(PI()?PL().n+' · ':'')+'Maine ratkaisee, millaisia tarjouksia saat.';showOffers()}
+  layout();
+}
+function mapHeader(){
+  const c=co(),tot=mTotal(),dn=mDoneN();$('cName').textContent=SC[c.sc].n;$('cReq').textContent='Valettu '+dn+' / '+tot+' · '+fmt(lotPay())+' / tontti';
+  $('clock').textContent='+'+fmt(c.act.length*mSpeed()*lotPay()*60)+'/min';$('clock').classList.remove('late');$('quality').textContent=(st.pres?'Planeettoja '+st.pres+' · ':'')+c.act.length+'/'+c.teams+' porukkaa töissä';
+}
+let lastCoSig='';
+function coSig(){const c=co();return [c.plants.length,c.plants.join(','),c.teams,c.act.length,mDoneN(),c.tech.join(''),placing].join('|')}
+function tabsUI(){$('tabs').hidden=!co().on;if(view==='map'){const s=coSig();if(s!==lastCoSig){lastCoSig=s;renderCo()}}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setView(b.dataset.v)});
+$('coPanel').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const c=co();
+  if(b.id==='coP'){placing=!placing;moving=-1;SFX.click()}
+  else if(b.id==='coT'){const k=teamCost();if(st.m<k)return;st.m-=k;c.teams++;SFX.buy()}
+  else if(b.id==='coF'){const k=facCost();if(st.m<k)return;st.m-=k;c.fac++;SFX.buy()}
+  else if(b.id==='coK'){const k=truckCost();if(st.m<k)return;st.m-=k;c.truck++;SFX.buy()}
+  else if(b.dataset.tech!=null){const i=+b.dataset.tech,k=TECH[i].c*presMul();if(st.m<k)return;st.m-=k;c.tech[i]=1;SFX.buy()}
+  else if(b.dataset.sp!=null){const s=specials().find(s=>s.k===+b.dataset.sp);if(s)specialDialog(s);return}
+  else if(b.id==='coN'){if(c.sc>=SC.length-1){newPlanet();return}c.sc++;c.done=[];c.act=[];c.plants=[];moving=-1;SFX.win()}
+  save();renderCo();
+});
+function newPlanet(){
+  const old=PL().n,p=(st.pres||0)+1,keep={snd:st.snd,stats:st.stats,ach:st.ach,xp:st.xp,daily:st.daily};st=fresh();Object.assign(st,keep);st.pres=p;st.tut=TUT.length;st.m=500;job=null;inc('planets');applyPlanet();save();
+  $('mcard').innerHTML='<h2>'+old+' on valettu umpeen!</h2><div class="sub">Koko taivaankappale on nyt yhtä betonilaattaa.</div><table><tr><td>Seuraava kohde</td><td>'+PL().n+'</td></tr><tr><td>Pysyvä tuottobonus</td><td class="good">+'+Math.round((presMul()-1)*100)+' %</td></tr></table><div class="sub">'+PL().d+' Porukan tasot ja saavutukset säilyvät.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Aloita: '+PL().n+'</button>';
+  $('modal').hidden=false;setView('site');tabsUI();renderRows();
+}
+function foundCo(){if(st.m<CO_COST||st.rep<CO_REP)return;st.m-=CO_COST;const c=co();c.on=true;inc('company');SFX.win();save();tabsUI();renderRows();sheet.classList.remove('open');setView('map')}
+
+/* ===== Planeetat: jokainen uusi kierros on eri taivaankappale ===== */
+const PLANETS=[
+ {n:'Maa',d:'Kotiplaneetta: sade, helle ja pakkanen.'},
+ {n:'Kuu',d:'Ei ilmakehää: kuun päivä paahtaa ja kuun yö jäädyttää. Kraaterit täytetään ja mare-tasangot valetaan.',ground:'#8e9096',mapBg:'#3a3c40',
+  sc:['Kuukanta','Kraaterikenttä','Ylänkö','Mare-tasanko','Kuu'],
+  sp:[['Laskeutumisalusta'],['Kuuasema','Teleskooppi'],['Kaivoskeskus','Ratapiha'],['Kuusatama','Massakiihdytin'],['Kuun avaruushissi','Kuukaupunki','Napa-asema']],
+  ter:['Regoliitti','Moduuli','Lohkareet','Kraateri','Vuoristo','Mare'],col:['#a7a9ad','#d3d6da','#7d7f84','#5f6166','#9a9ca0','#4b4d52'],
+  tech:[['Moduulien siirto','Vanhat moduulit siirretään pois'],['Lohkaremurskain','Lohkareet murskataan'],['Kraaterintäyttö','Kraaterit täytetään regoliitilla'],['Tyhjiölouhinta','Vuoret louhitaan tyhjiössä'],['Tasankojyrsin','Mare-tasangot jyrsitään tasaisiksi']],
+  wx:{norm:0.3,helle:0.35,pakk:0.35},wxn:{helle:'Kuun päivä',pakk:'Kuun yö'},storm:'none'},
+ {n:'Mars',d:'Punainen planeetta: hiekkamyrskyt peittävät tuoreen pinnan, ja yöt ovat jäätäviä.',ground:'#b0603a',mapBg:'#5a2e1c',
+  sc:['Siirtokunta','Kanjoni','Tasanko','Napa-alue','Mars'],
+  sp:[['Kasvihuonekupoli'],['Raketti-alusta','Vesitehdas'],['Marsin pato','Avaruuslennokki-asema'],['Napajäätikön kaivos','Pölymyrskysuoja'],['Olympus-asema','Marsin rengasrata','Terraformaattori']],
+  ter:['Hiekka','Kupoli','Kivikko','Jäälampi','Tulivuori','Dyynimeri'],col:['#c47a4a','#e1d9cc','#8f4c30','#cfe6f0','#6e3a26','#d99a5f'],
+  tech:[['Kupolien siirto','Vanhat kupolit siirretään pois'],['Kivikkomurskain','Kivikot murskataan'],['Jäänsulatus','Jäälammet sulatetaan ja paalutetaan'],['Laavalouhinta','Tulivuoret louhitaan'],['Dyynien sidonta','Dyynimeret sidotaan valettaviksi']],
+  wx:{norm:0.3,viil:0.1,pakk:0.3,sade:0.3},wxn:{sade:'Hiekkamyrsky',pakk:'Marsin yö'},storm:'dust'},
+ {n:'Europa',d:'Jupiterin jääkuu: lähes aina pakkasta, lumimyrskyjä ja jään alla valtameri.',ground:'#cfe3ee',mapBg:'#2b4458',
+  sc:['Jääasema','Railokenttä','Jäätikkö','Jäämeri','Europa'],
+  sp:[['Porausasema'],['Sukellusasema','Jääsatama'],['Railosilta','Lämpövoimala'],['Jäämeren tutkimuslaituri','Kryopato'],['Jupiter-teleskooppi','Jääkaupunki','Valtameriporaus']],
+  ter:['Jää','Asema','Railo','Sula','Jäävuori','Jäämeri'],col:['#dfeef6','#9fb3c2','#7fa6c4','#2f6a9a','#f4fbff','#1d4f7a'],
+  tech:[['Asemien siirto','Vanhat asemat siirretään pois'],['Railojen sulku','Railot täytetään'],['Sulan paalutus','Sulat valetaan paalujen varaan'],['Jäälouhinta','Jäävuoret louhitaan'],['Jäämerivalu','Jäämeri valetaan lämmitetyiltä lautoilta']],
+  wx:{pakk:0.55,viil:0.2,sade:0.25},wxn:{sade:'Lumimyrsky'},storm:'snow'}];
+const PI=()=>(st.pres||0)%PLANETS.length,PL=()=>PLANETS[PI()];
+const EARTH={sc:SC.map(s=>s.n),sp:SC.map(s=>s.sp.slice()),ter:TER.map(t=>t.n),tech:TECH.map(t=>[t.n,t.d]),wxn:{}};
+for(const k in WX)EARTH.wxn[k]=WX[k].n;
+function applyPlanet(){
+  const p=PL(),e=EARTH;
+  SC.forEach((s,i)=>{s.n=(p.sc||e.sc)[i];s.sp=(p.sp||e.sp)[i].slice()});
+  TER.forEach((t,i)=>{t.n=(p.ter||e.ter)[i]});
+  TECH.forEach((t,i)=>{const v=(p.tech||e.tech)[i];t.n=v[0];t.d=v[1]});
+  for(const k in WX)WX[k].n=(p.wxn&&p.wxn[k])||e.wxn[k];
+  specCache={key:'',list:[]};
+}
+pickWx=function(){const d=PL().wx;if(!d){const r=Math.random();return r<0.4?'norm':r<0.55?'viil':r<0.75?'helle':r<0.9?'sade':'pakk'}
+  let r=Math.random();for(const k in d){r-=d[k];if(r<=0)return k}return 'norm'};
+const _terColor=terColor;
+terColor=function(t,sc){const p=PL();return p.col?p.col[t]:_terColor(t,sc)};
+applyPlanet();
+
+/* ===== Tavoitteet: saavutukset, päivän tehtävät ja porukan tasot ===== */
+if(!st.stats)st.stats={};if(!st.ach)st.ach={};if(!st.xp)st.xp=[0,0,0,0,0];
+const inc=(k,n)=>{st.stats[k]=(st.stats[k]||0)+(n||1)};
+const ACH=[
+ {id:'a1',n:'Ensimmäinen valu',d:'Tee ensimmäinen urakka',k:'jobs',t:1,r:100},
+ {id:'a2',n:'Ammattilainen',d:'10 hyväksyttyä urakkaa',k:'okJobs',t:10,r:500},
+ {id:'a3',n:'Urakoitsija',d:'50 hyväksyttyä urakkaa',k:'okJobs',t:50,r:3000},
+ {id:'a4',n:'Tarkka silmä',d:'25 korkoa oikein itse',k:'korkoOk',t:25,r:400},
+ {id:'a5',n:'Laserkatse',d:'200 korkoa oikein itse',k:'korkoOk',t:200,r:3000},
+ {id:'a6',n:'A-luokkaa',d:'Tee A-luokan laatta',k:'clsA',t:1,r:600},
+ {id:'a7',n:'Säänkestävä',d:'5 onnistunutta urakkaa erikoissäässä',k:'wxJobs',t:5,r:800},
+ {id:'a8',n:'Pikavalu',d:'5 urakkaa 30 % etuajassa',k:'fastJobs',t:5,r:1000},
+ {id:'a9',n:'Virheetön',d:'3 laattaa 100 % laadulla',k:'perfect',t:3,r:1000},
+ {id:'a10',n:'Iso kala',d:'Valmista vähintään 20 × 20 m laatta',k:'bigJobs',t:1,r:5000},
+ {id:'a11',n:'Oma yhtiö',d:'Perusta valuyhtiö',k:'company',t:1,r:5000},
+ {id:'a12',n:'Erikoismies',d:'5 erikoisvalua',k:'specials',t:5,r:50000},
+ {id:'a13',n:'Tonttikuningas',d:'500 tonttia valuyhtiöllä',k:'lots',t:500,r:1000000},
+ {id:'a14',n:'Planeetanvalaja',d:'Valaa planeetta umpeen',k:'planets',t:1,r:0},
+ {id:'a15',n:'Aurinkokunnan urakoitsija',d:'Valaa neljä planeettaa',k:'planets',t:4,r:0}];
+const DPOOL=[{k:'okJobs',t:3,n:'Tee 3 hyväksyttyä urakkaa'},{k:'korkoOk',t:15,n:'Ota 15 korkoa oikein'},{k:'cellsMe',t:150,n:'Valmista itse 150 työvaihetta'},
+ {k:'fastJobs',t:1,n:'Valmista urakka 30 % etuajassa'},{k:'wxJobs',t:1,n:'Onnistu urakassa erikoissäässä'},{k:'clsA',t:1,n:'Tee A-luokan laatta'},{k:'perfect',t:1,n:'Tee virheetön laatta'}];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function daily(){
+  if(!st.daily||st.daily.day!==today()){const pool=DPOOL.slice().sort(()=>Math.random()-0.5).slice(0,3);
+    st.daily={day:today(),tasks:pool.map(p=>({k:p.k,t:p.t,n:p.n,base:st.stats[p.k]||0,cl:0}))}}
+  return st.daily;
+}
+const dProg=t=>Math.min(t.t,(st.stats[t.k]||0)-t.base);
+const dReward=()=>Math.round(150*(1+st.rep/20)*presMul()*(co().on?10:1));
+const XPN=l=>Math.round(40*1.6**l);
+function lvlOf(r){let x=st.xp[r]||0,l=0;while(x>=XPN(l)){x-=XPN(l);l++}return{l,x,need:XPN(l)}}
+const lvlMul=r=>1+0.06*lvlOf(r).l;
+function gainXp(r){const before=lvlOf(r).l;st.xp[r]=(st.xp[r]||0)+1;if(lvlOf(r).l>before){addFloat(W/2,W*0.3,TOOLS[r].n+'t nousivat tasolle '+(before+1)+'!','#ffc21a');SFX.buy()}}
+function claimable(){const d=daily();return d.tasks.some(t=>!t.cl&&dProg(t)>=t.t)||ACH.some(a=>!st.ach[a.id]&&(st.stats[a.k]||0)>=a.t)}
+function goalsHTML(){
+  const d=daily(),row=(n,dd,prog,tgt,btn)=>'<div class="row"><div><b>'+n+'</b><span>'+dd+'</span><i class="gbar"><u style="width:'+Math.round(Math.min(1,prog/tgt)*100)+'%"></u></i></div>'+btn+'</div>';
+  let h='<h2>Tavoitteet</h2><h3 style="margin:10px 0 0;font-size:16px">Päivän tehtävät</h3><div class="sub">Uudet tehtävät joka päivä. Palkkio '+fmt(dReward())+' ja +1 maine.</div>';
+  h+=d.tasks.map((t,i)=>{const p=dProg(t);return row(t.n,p+' / '+t.t,p,t.t,t.cl?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-cd="'+i+'"'+(p<t.t?' disabled':'')+'>Lunasta</button>')}).join('');
+  h+='<h3 style="margin:14px 0 0;font-size:16px">Saavutukset</h3>';
+  h+=ACH.map(a=>{const p=Math.min(a.t,st.stats[a.k]||0),done=st.ach[a.id];return row(a.n,a.d+(a.r?' · palkkio '+fmt(a.r*presMul()):''),p,a.t,done?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-ca="'+a.id+'"'+(p<a.t?' disabled':'')+'>'+(p<a.t?p+' / '+a.t:'Lunasta')+'</button>')}).join('');
+  h+='<h3 style="margin:14px 0 0;font-size:16px">Porukan tasot</h3><div class="sub">Työmiehet kehittyvät tehdessään. Jokainen taso nopeuttaa sen tehtävän tekijöitä 6 %.</div>';
+  h+=TOOLS.map((t,r)=>{const L=lvlOf(r);return row(t.n+'t · taso '+L.l,'+'+Math.round((lvlMul(r)-1)*100)+' % nopeus · '+L.x+' / '+L.need+' kokemusta',L.x,L.need,'')}).join('');
+  return h+'<button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';
+}
+function openGoals(){$('mcard').innerHTML=goalsHTML();$('modal').hidden=false}
+$('goalB').addEventListener('click',()=>{audioInit();SFX.click();openGoals()});
+$('mcard').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.cd!=null){const t=daily().tasks[+b.dataset.cd];if(t.cl||dProg(t)<t.t)return;t.cl=1;st.m+=dReward();st.rep=Math.min(100,st.rep+1);SFX.win();save();openGoals()}
+  else if(b.dataset.ca!=null){const a=ACH.find(x=>x.id===b.dataset.ca);if(!a||st.ach[a.id]||(st.stats[a.k]||0)<a.t)return;st.ach[a.id]=1;st.m+=Math.round(a.r*presMul());SFX.win();save();openGoals()}
+});
+
+let prev=performance.now(),uiT=0,saveT=0;
+function loop(t){
+  const dt=Math.min(0.05,(t-prev)/1000);prev=t;
+  simMap(dt);
+  if(job&&!finishing&&view==='site'){now+=dt;ageCells(dt);updHelpers(dt);if(hold){hold.t+=dt;if(!canSet(hold.p))hold=null}}
+  for(const f of floats)f.t+=dt*1.2;floats=floats.filter(f=>f.t<1);
+  for(const m of mist)m.t+=dt*2;mist=mist.filter(m=>m.t<1);
+  for(const q of splats){q.t+=dt*2.5;q.x+=q.vx*dt;q.y+=q.vy*dt}splats=splats.filter(q=>q.t<1);
+  for(const q of confetti){q.t+=dt*0.5;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=120*dt;q.r+=q.vr*dt}confetti=confetti.filter(q=>q.t<1&&q.y<W+10);
+  for(const q of rings)q.t+=dt*1.8;rings=rings.filter(q=>q.t<1);
+  audioFrame();
+  if(finishing>0){finishing+=dt;if(finishing>1)endJob()}
+  draw();
+  uiT+=dt;if(uiT>0.2){uiT=0;ui()}
+  saveT+=dt;if(saveT>3){saveT=0;save()}
+  requestAnimationFrame(loop);
+}
+
+$('tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;tool=+b.dataset.t;
+  document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('on',x===b));$('hint').textContent=HINTS[tool]});
+$('hint').textContent=HINTS[0];
+$('offList').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;startJob(st.offers[+b.dataset.o])});
+$('refB').addEventListener('click',()=>{if(st.m>=20)st.m-=20;genOffers();showOffers();save()});
+const TUT=[
+ {t:'Tervetuloa työmaalle!',x:'Teet betonilattioita urakalla. Aloitetaan harjoituslaatalla: paina kentän päällä olevaa Ota urakka -nappia.',el:null,done:()=>!!job},
+ {t:'1. Levitä betoni',x:'Valitse Levitä ja pyyhi sormella koko muotti täyteen märkää, tummaa betonia.',el:'.tool[data-t="0"]',done:()=>job&&stats().a===N*N},
+ {t:'2. Ota korot',x:'Valitse Korko. Paina keltaista pistettä pohjassa: kentän yläreunaan tulee mittari. Päästä irti, kun viiva on vihreällä alueella. Ota kaikki neljä pistettä. Hudin voi yrittää uudelleen.',el:'.tool[data-t="3"]',done:()=>job&&pt.every(v=>v===1)},
+ {t:'3. Liippaa pinta',x:'Valitse Liippaa ja pyyhi koko laatta tasaiseksi. Kun korot on otettu oikein, laatasta tulee parempi suoruusluokka ja tilaaja maksaa enemmän.',el:'.tool[data-t="1"]',done:()=>job&&stats().b===N*N},
+ {t:'4. Ruiskuta jälkihoitoaine',x:'Valitse Ruiskuta ja käy koko laatta läpi. Jälkihoitoaine estää pintaa halkeilemasta.',el:'.tool[data-t="2"]',done:()=>st.tut>=5},
+ {t:'Oikeissa urakoissa on kiire',x:'Harjoituksessa betoni ei kovettunut. Oikeassa urakassa märkä betoni kovettuu noin 35 sekunnissa, ja liipattu pinta halkeilee, jos jälkihoito myöhästyy. Punainen ja oranssi hehku kertovat kiireestä. Älä siis levitä liikaa kerralla.',el:null,btn:'Selvä'},
+ {t:'Maine ja porukka',x:'Onnistuneet urakat nostavat mainetta, ja maine avaa isompia kohteita. Kun rahat riittävät, palkkaa Kalustosta työmies ja anna hänelle tehtävä. Muista, että palkka juoksee urakan ajan. ?-napista löydät ohjeet myöhemmin.',el:'#openB',btn:'Aloitetaan!'}];
+let pulsed=null;
+function coachTick(){
+  const c=$('coach');
+  if(st.tut>=TUT.length){c.hidden=true;$('hint').hidden=view==='map';if(pulsed){pulsed.classList.remove('pulse');pulsed=null}return}
+  if(!$('modal').hidden&&st.tut<5){return}
+  const s=TUT[st.tut];if(s.done&&s.done()){st.tut++;save();return coachTick()}
+  c.hidden=false;$('hint').hidden=true;$('coSt').textContent='Opastus '+(st.tut+1)+'/'+TUT.length;$('coT').textContent=s.t;$('coX').textContent=s.x;
+  $('coGo').hidden=!s.btn;$('coGo').textContent=s.btn||'';
+  const el=s.el?document.querySelector(s.el):null;if(el!==pulsed){if(pulsed)pulsed.classList.remove('pulse');if(el)el.classList.add('pulse');pulsed=el}
+  $('refB').hidden=st.tut<5;
+}
+$('coGo').addEventListener('click',()=>{st.tut++;if(st.tut>=TUT.length&&!job){st.offers=[];showOffers()}save();coachTick()});
+$('coSkip').addEventListener('click',()=>{st.tut=TUT.length;if(!job){st.offers=[];showOffers()}save();coachTick()});
+function sndUI(){const b=$('sndB'),o=st.snd!==false;b.classList.toggle('off',!o);b.setAttribute('aria-pressed',o);b.setAttribute('aria-label',o?'Äänet päällä':'Äänet pois')}
+$('sndB').addEventListener('click',()=>{st.snd=st.snd===false;if(st.snd&&A.c)A.c.resume().catch(()=>{});else if(A.c)A.c.suspend().catch(()=>{});if(st.snd){audioInit();SFX.click()}sndUI();save()});
+sndUI();
+$('tools').addEventListener('click',()=>{audioInit();SFX.click()});
+$('covB').addEventListener('click',()=>{if(!job)return;job.covered=1;for(let k=0;k<N*N;k++)if(ph[k]>=1&&ph[k]<=3)cov[k]=1;SFX.click();$('covB').hidden=true});
+$('helpB').addEventListener('click',()=>{
+  $('mcard').innerHTML='<h2>Ohjeet</h2><table>'+[['Levitä','Pyyhi lapiolla märkää betonia soran päälle.'],['Korko','Pidä korkopistettä pohjassa ja päästä, kun viiva on vihreällä. Yksi piste riittää noin 4 × 4 ruudulle.'],['Liippaa','Tasoita märkä betoni ennen kuin se kovettuu (punainen hehku = kiire).'],['Hierrä','Hiertopintaurakoissa: hierrä liipattu pinta, kun märkä kiilto on hävinnyt mutta ennen kuin se kovettuu (violetti hehku = kiire). Ruiskutus vasta hierron jälkeen.'],['Ruiskuta','Jälkihoitoaine liipatulle pinnalle ajoissa (oranssi hehku = kiire), muuten tulee halkeamia.'],['Suoruusluokka','B, A tai A1 vaatii, että korot on otettu ennen liippausta.'],['Maine','Onnistuminen nostaa, epäonnistuminen ja myöhästyminen laskevat. Maine avaa isommat kohteet.'],['Sää','Helle kiirehtii kaikkea, viileä hidastaa. Sade kastelee ruiskuttamattomat pinnat: kun pinta kuivuu, hierrä kastuneet ruudut lyhyessä ikkunassa, muuten pinta jää laikukkaaksi. Pakkasella ruiskuttamaton betoni jäätyy noin 45 s:ssa ilman talvivalukalustoa.'],['Porukka','Palkkaa Kalustosta ja määrää tehtävät. Palkka juoksee urakan aikana.']].map(r=>'<tr><td style="font-weight:800;vertical-align:top;padding-right:10px">'+r[0]+'</td><td style="text-align:left;font-weight:500;white-space:normal">'+r[1]+'</td></tr>').join('')+'</table><button class="btn" id="mOk" style="width:100%">Sulje</button>';
+  $('modal').hidden=false});
+$('modal').addEventListener('click',e=>{if(e.target.id==='mOk'){$('modal').hidden=true;if(!job)emptyField()}});
+
+const hireCost=()=>Math.round(70*1.7**(crewN()+st.free));
+const UP=[
+ {id:'u0',name:'Leveämpi lapio',desc:'Levittää isomman alan kerralla',cost:()=>Math.round(30*1.8**st.up[0]),lvl:()=>st.up[0],buy:()=>st.up[0]++},
+ {id:'u1',name:'Pidempi linjalauta',desc:'Liippaa leveämmän kaistan',cost:()=>Math.round(40*1.8**st.up[1]),lvl:()=>st.up[1],buy:()=>st.up[1]++},
+ {id:'u2',name:'Tehokkaampi ruisku',desc:'Jälkihoitoaine leviää laajemmalle',cost:()=>Math.round(40*1.8**st.up[2]),lvl:()=>st.up[2],buy:()=>st.up[2]++},
+ {id:'u4',name:'Parempi hiertokone',desc:'Hiertää leveämmältä ja nopeammin',cost:()=>Math.round(60*1.8**st.up[4]),lvl:()=>st.up[4],buy:()=>st.up[4]++},
+ {id:'u3',name:'Laser-taso korkomiehelle',desc:'Vihreä alue levenee ja viiva hidastuu, korkomies nopeutuu. Taso 2 avaa luokan A1',cost:()=>st.up[3]<4?Math.round(200*2.2**st.up[3]):Infinity,lvl:()=>st.up[3],buy:()=>st.up[3]++},
+ {id:'ret',name:'Hidastin-lisäaine',desc:'Betoni pysyy työstettävänä 25 % pidempään',cost:()=>st.ret<3?Math.round(150*3**st.ret):Infinity,lvl:()=>st.ret,buy:()=>st.ret++},
+ {id:'g0',name:'Suojapeitteet',desc:'Sateella voit peittää laatan: peitetty pinta ei kastu, mutta sitä ei voi työstää sateen aikana',cost:()=>st.gear[0]?Infinity:250,lvl:null,buy:()=>{st.gear[0]=1}},
+ {id:'g1',name:'Talvivalukalusto',desc:'Lämmitys estää jäätymisen pakkasella. Käyttö 0,3 €/s pakkasurakoissa',cost:()=>st.gear[1]?Infinity:600,lvl:null,buy:()=>{st.gear[1]=1}},
+ {id:'hire',name:'Palkkaa työmies',desc:'Palkka '+WAGE+' €/s urakan aikana. Määrää tehtävä alla',cost:hireCost,lvl:null,buy:()=>{st.free++}}];
+function renderMach(){
+  $('mach').innerHTML=MACH.map((M,i)=>{const lock=st.rep<M.rep,c=Math.round(M.cost*1.8**st.own[i]);
+    return '<div class="row"><div><b>'+M.n+(st.own[i]?' · omistat '+st.own[i]:'')+'</b><span>'+(lock?'Avautuu maineella '+M.rep+'. ':'')+M.d+'</span></div>'+
+    '<button class="buy" data-mb="'+i+'"'+(lock||st.own[i]>=2||st.m<c?' disabled':'')+'>'+(st.own[i]>=2?'max':fmt(c))+'</button></div>'+
+    (st.own[i]?'<div class="row" style="border-top:0;padding-top:0"><span>Käytössä urakoissa</span><div class="ctr"><button class="pm" data-m="'+i+'" data-d="-1" aria-label="Vähemmän käyttöön"'+(st.use[i]<1?' disabled':'')+'>−</button><span>'+st.use[i]+'</span><button class="pm" data-m="'+i+'" data-d="1" aria-label="Lisää käyttöön"'+(st.use[i]>=st.own[i]?' disabled':'')+'>+</button></div></div>':'')}).join('');
+}
+$('mach').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.mb!==undefined){const i=+b.dataset.mb,c=Math.round(MACH[i].cost*1.8**st.own[i]);if(st.m<c||st.rep<MACH[i].rep)return;st.m-=c;st.own[i]++;st.use[i]++}
+  else{const i=+b.dataset.m;st.use[i]=Math.max(0,Math.min(st.own[i],st.use[i]+(+b.dataset.d)))}
+  if(job)rebuildHelpers();save();renderMach();ui();
+});
+function renderRows(){
+  renderMach();
+  $('rows').innerHTML=UP.map(u=>'<div class="row"><div><b>'+u.name+(u.lvl?' · taso '+u.lvl():'')+'</b><span>'+u.desc+'</span></div><button class="buy" id="b'+u.id+'" data-u="'+u.id+'"></button></div>').join('');
+  $('crew').innerHTML=TOOLS.map((t,i)=>'<div class="row"><div><b>'+t.n+' · taso '+lvlOf(i).l+'</b><span>'+CREWD[i]+'</span></div><div class="ctr"><button class="pm" data-r="'+i+'" data-d="-1" aria-label="Vähennä">−</button><span id="cr'+i+'">'+st.crew[i]+'</span><button class="pm" data-r="'+i+'" data-d="1" aria-label="Lisää">+</button></div></div>').join('');
+  const seen=new Set();
+  $('road').innerHTML=TPL.filter(t=>!seen.has(t.rep)&&seen.add(t.rep)).map(t=>'<li class="'+(t.rep<=st.rep?'on':'')+'"><span>'+(t.rep<=st.rep?'✓ ':'')+TPL.filter(x=>x.rep===t.rep).map(x=>x.n).join(', ')+'</span><span>maine '+t.rep+'</span></li>').join('')+
+    LATER.map(n=>'<li><span>'+n+(n==='Maapallo'?' (tavoite)':'')+'</span><span>tulossa</span></li>').join('');
+  ui();
+}
+function ui(){
+  coachTick();tabsUI();$('goalB').classList.toggle('glow',claimable());
+  {const rs=rainState();$('covB').hidden=!(view==='site'&&job&&st.gear[0]&&!job.covered&&(rs==='rain'||(rs==='before'&&job.rainAt-now<10)))}
+  $('money').textContent=fmt(st.m);
+  const r=Math.round(st.rep/20);$('repS').innerHTML='Maine '+st.rep+' <span class="stars">'+'★'.repeat(r)+'☆'.repeat(5-r)+'</span>';
+  $('trB').classList.toggle('na',!(job&&(job.tr||(job.wx==='sade'&&!job.rainDone))));
+  if(job){const s=stats();[s.a,s.b,s.c].forEach((v,i)=>{const p=Math.round(v/s.L*100);$('c'+(i+1)).textContent=p+' %';$('p'+(i+1)).style.width=p+'%'});
+    if(job.tr){const p=Math.round(s.h/s.L*100);$('c4').textContent=p+' %';$('p4').style.width=p+'%'}else{$('c4').textContent='–';$('p4').style.width='0'}
+    const left=job.time-(now-job.start),ck=$('clock');ck.textContent=left>=0?mmss(left):'+'+mmss(-left);ck.classList.toggle('late',left<0);
+    const q=s.a?Math.round((1-s.bad/s.a)*100):100,cl=s.b?clsOf(s.ck/s.b):-1;
+    $('quality').innerHTML='Laatu <b class="'+(q>=job.minQ?'good':'badc')+'">'+q+' %</b> · luokka <b class="'+(cl>=job.cls?'good':'badc')+'">'+(cl<0?'–':CO[cl])+'</b><br>kulut '+fmt(job.wg+job.mc);}
+  else{$('clock').textContent='–';$('clock').classList.remove('late');$('quality').textContent='';[1,2,3,4].forEach(i=>{$('c'+i).textContent=i===4?'–':'0 %';$('p'+i).style.width='0'})}
+  document.querySelectorAll('#mach [data-mb]').forEach(b=>{const i=+b.dataset.mb,c=Math.round(MACH[i].cost*1.8**st.own[i]);b.disabled=st.rep<MACH[i].rep||st.own[i]>=2||st.m<c});
+  for(const u of UP){const bt=$('b'+u.id);if(!bt)continue;const co=u.cost();bt.textContent=co===Infinity?'–':fmt(co);bt.disabled=st.m<co}
+  $('crewInfo').textContent=st.free?'Vapaana '+st.free+' työmies'+(st.free>1?'tä':'')+': määrää tehtävä +-napilla.':crewN()?'Kaikki työmiehet ovat töissä.':'Ei vielä työmiehiä. Palkkaa yllä.';
+  document.querySelectorAll('.pm').forEach(p=>{const r=+p.dataset.r;p.disabled=p.dataset.d==='1'?st.free<1:st.crew[r]<1});
+  if(view==='map'){mapHeader();coBtns()}
+  {const f=$('coFound');if(f&&!co().on){f.innerHTML='<div class="row"><div><b>Perusta valuyhtiö</b><span>Avaa kartan: kaupunginosa, kaupunki, maakunta, manner ja lopulta maapallo. Vaatii maineen '+CO_REP+'.</span></div><button class="buy" id="foundB"'+(st.rep<CO_REP||st.m<CO_COST?' disabled':'')+'>'+fmt(CO_COST)+'</button></div>'}else if(f)f.innerHTML='<div class="sub">Valuyhtiö perustettu: '+SC[co().sc].n+'.</div>'}
+  $('refB').textContent=st.m<20?'Pyydä uudet tarjoukset (ilmainen, kassa tyhjä)':'Pyydä uudet tarjoukset (20 €)';
+}
+$('rows').addEventListener('click',e=>{
+  const b=e.target.closest('.buy');if(!b||b.disabled)return;const u=UP.find(x=>x.id===b.dataset.u),c=u.cost();
+  if(st.m<c)return;st.m-=c;u.buy();SFX.buy();save();renderRows();if(!job)showOffers();
+});
+$('crew').addEventListener('click',e=>{
+  const b=e.target.closest('.pm');if(!b||b.disabled)return;const r=+b.dataset.r,d=+b.dataset.d;
+  st.crew[r]+=d;st.free-=d;if(job){const keep=helpers;rebuildHelpers();helpers.forEach((h,i)=>{const o=keep.find(k=>k.role===h.role&&!k.used);if(o){o.used=1;h.x=o.x;h.y=o.y}})}
+  save();$('cr'+r).textContent=st.crew[r];ui();
+});
+const sheet=$('sheet');
+$('coFound').addEventListener('click',e=>{if(e.target.closest('#foundB'))foundCo()});
+$('openB').addEventListener('click',()=>{renderRows();sheet.classList.add('open');$('openB').setAttribute('aria-expanded','true')});
+$('closeB').addEventListener('click',()=>{sheet.classList.remove('open');$('openB').setAttribute('aria-expanded','false')});
+let resetArm=false;
+$('resetB').addEventListener('click',()=>{
+  if(!resetArm){resetArm=true;$('resetB').textContent='Varmasti? Napauta uudelleen';setTimeout(()=>{resetArm=false;$('resetB').textContent='Aloita alusta'},3000);return}
+  st=fresh();job=null;st.offers=[];save();sheet.classList.remove('open');emptyField();renderRows();
+});
+
+/* poissaolon tuotto: porukka tekee pikkukeikkoja */
+const away=Math.min(4*3600,(Date.now()-(st.seen||Date.now()))/1000);
+if(st.tut<5&&!(st.offers[0]&&st.offers[0].tut))st.offers=[];
+emptyField();worker.x=W/2;worker.y=W/2;renderRows();
+const mapInc=away>120?Math.round(simMap(away)):0;
+if(away>120&&(crewN()>0||mapInc>0)){
+  const inc=Math.round(crewN()*(away/60)*1.5*(1+st.rep/50));st.m+=inc;save();
+  $('mcard').innerHTML='<h2>Tervetuloa takaisin</h2><div class="sub">Olit poissa '+Math.round(away/60)+' min (enintään 4 h lasketaan).</div><table><tr><td>Porukan pikkukeikat ('+crewN()+' miestä)</td><td class="good">+'+fmt(inc)+'</td></tr>'+(mapInc?'<tr><td>Valuyhtiön tontit</td><td class="good">+'+fmt(mapInc)+'</td></tr>':'')+'</table><div class="sub">Isompi porukka ja parempi maine tuottavat enemmän poissa ollessasi.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Jatka</button>';
+  $('modal').hidden=false;
+}
+requestAnimationFrame(loop);
+}
+</script>
+<script>if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Betonipeli
+
+Ylhäältä kuvattu idle-peli betonilattioiden valamisesta. Ensin valetaan pihalaatta lapiolla, lopulta koko maapallo (ja Kuu, Mars ja Europa) umpeen.
+
+## Pelaa
+
+Peli toimii selaimessa: avaa `index.html`, tai pelaa GitHub Pagesissa, kun se on kytketty päälle (Settings → Pages → Branch: main).
+
+iPhonella: avaa pelin osoite Safarissa ja valitse **Jaa → Lisää Koti-valikkoon**. Peli aukeaa omasta kuvakkeestaan koko näytölle.
+
+## Miten peliä kehitetään
+
+Koko peli on yhdessä tiedostossa, `index.html`. Koodia ei tarvitse kirjoittaa itse: kerro Claudelle (esim. Claude Code), mitä haluat muuttaa, ja se tekee muutoksen ja tallentaa sen tänne.
+
+Työnjako:
+
+1. Ideat ja bugit kirjataan **Issues**-välilehdelle, yksi asia per issue.
+2. Ota issue työn alle merkitsemällä itsesi siihen (Assignees), niin toinen ei tee samaa samaan aikaan.
+3. Kun muutos on valmis, testaa peli ja sulje issue.
+
+## Pelin rakenne lyhyesti
+
+- **Työmaa:** levitys → korko → liippaus → (hierto) → jälkihoito. Betoni kovettuu ajan kanssa, joten porukan ja ajoituksen hallinta on peli.
+- **Urakat ja maine:** maine avaa isompia kohteita, huono työ laskee sitä.
+- **Sää:** helle, viileä, sade (kastuneet ruudut hierretään lyhyessä ikkunassa), pakkanen.
+- **Valuyhtiö:** kartta kaupunginosasta planeettaan. Betoniasemat, maastot ja tekniikat, erikoisvalut tehdään käsin.
+- **Planeetat:** Maa → Kuu → Mars → Europa, pysyvä tuottobonus.
+- **Tavoitteet:** päivän tehtävät, saavutukset ja porukan tasot.
+
+Tallennus on selaimen muistissa (localStorage, avain `betoni3`).
