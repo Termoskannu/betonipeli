@@ -1,6 +1,6 @@
 # Betonipeli
 
-Ylhäältä kuvattu idle-peli betonilattioiden valamisesta. Ensin valetaan pihalaatta lapiolla, lopulta koko maapallo (ja Kuu, Mars ja Europa) umpeen.
+Ylhäältä kuvattu idle-peli betonilattioiden valamisesta. Ensin valetaan pihalaatta betonipumpulla, lopulta koko maapallo (ja Kuu, Mars ja Europa) umpeen.
 
 ## Pelaa
 
