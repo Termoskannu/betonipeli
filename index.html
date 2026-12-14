@@ -26,6 +26,17 @@ button{font:inherit;color:inherit}
 </head>
 <body>
 <style>
+/* aloitusruutu: SBL-logo ennen peliä */
+#splash{position:fixed;inset:0;z-index:100;background:#15181a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .5s;cursor:pointer}
+#splash.out{opacity:0;pointer-events:none}
+.sb-logo{font:800 clamp(72px,24vw,150px)/1 Archivo,system-ui,sans-serif;letter-spacing:.06em;animation:sbIn .8s ease-out both}
+.sb-sub{color:#ffc21a;font-weight:800;font-size:18px;letter-spacing:.25em;text-transform:uppercase;animation:sbIn .8s .3s ease-out both}
+.sb-tap{position:absolute;bottom:calc(32px + env(safe-area-inset-bottom));font-size:13px;color:#8a949a;animation:sbIn .8s .9s ease-out both}
+@keyframes sbIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+</style>
+<div id="splash" role="button" aria-label="SBL, napauta aloittaaksesi"><div class="sb-logo">SBL</div><div class="sb-sub">Betonipeli</div><div class="sb-tap">Napauta aloittaaksesi</div></div>
+<script>(()=>{const s=document.getElementById('splash');let d=0;const go=()=>{if(d)return;d=1;s.classList.add('out');setTimeout(()=>s.remove(),600)};setTimeout(go,2500);s.addEventListener('pointerdown',go);s.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')go()})})()</script>
+<style>
 .wrap{max-width:560px;margin:0 auto;padding:14px max(4vw,12px) 110px}
 .top{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:6px}
 h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
