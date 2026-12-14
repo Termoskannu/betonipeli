@@ -545,15 +545,25 @@ function siteDeco(){
 /* pumppuauto laatan vasemmalla puolella levityksen aikana; iso ja osin ruudun ulkopuolella, ei laatan päällä */
 const pumping=()=>{const s0=stats();return job&&s0.a<s0.L&&pad>=18};
 function truckG(){const e=pad-8,tw=Math.max(e*0.86,cs*1.15),th=Math.min(W*0.42,tw*2.7);return{tw,th,tx:pad-1-tw,ty:W*0.4-th/2}}
+const INK='#1d1f22';
+/* sarjakuvatyyli: paksu tumma ääriviiva ja kirkas täyttö */
+function inkRect(x,y,w,h,col,lw){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);ctx.strokeStyle=INK;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h)}
+function inkLine(pts,w,col,lw){ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.strokeStyle=INK;ctx.lineWidth=w+lw*2;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}
 function drawTruck(){
-  const{tw,th,tx,ty}=truckG();
-  /* tukijalat */
-  ctx.strokeStyle='#2b3034';ctx.lineWidth=Math.max(3,tw*0.08);for(const fy of[0.33,0.85]){ctx.beginPath();ctx.moveTo(tx+tw*0.5,ty+th*fy);ctx.lineTo(tx+tw*1.12,ty+th*fy+tw*0.25);ctx.stroke();ctx.fillStyle='#8d969c';ctx.fillRect(tx+tw*1.12-4,ty+th*fy+tw*0.25-4,8,8)}
+  const{tw,th,tx,ty}=truckG(),o=Math.max(2,tw*0.05);
+  /* tukijalat X-asennossa, jalkalevyt maassa */
+  const legs=[[0.3,-1],[0.3,1],[0.82,-1],[0.82,1]];
+  for(const[fy,sd]of legs){const x0=tx+tw/2,y0=ty+th*fy,x1=x0+sd*tw*0.62,y1=y0+(fy<0.5?-1:1)*tw*0.55;
+    inkLine([[x0,y0],[x1,y1]],tw*0.13,'#f2b41c',o*0.8);ctx.fillStyle='#8d969c';ctx.strokeStyle=INK;ctx.lineWidth=o*0.8;ctx.beginPath();ctx.arc(x1,y1,tw*0.1,0,7);ctx.fill();ctx.stroke()}
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(tx+4,ty+5,tw,th);
-  ctx.fillStyle='#e9edf0';ctx.fillRect(tx,ty,tw,th*0.24);ctx.fillStyle='#2b3034';ctx.fillRect(tx+tw*0.12,ty+th*0.03,tw*0.76,th*0.08);
-  ctx.fillStyle='#3a4045';ctx.fillRect(tx,ty+th*0.25,tw,th*0.75);
-  ctx.fillStyle='#f2a516';ctx.fillRect(tx+tw*0.08,ty+th*0.3,tw*0.84,th*0.5);
-  ctx.fillStyle='#8d969c';ctx.fillRect(tx+tw*0.15,ty+th*0.84,tw*0.7,th*0.13);ctx.fillStyle='#55504a';ctx.fillRect(tx+tw*0.22,ty+th*0.87,tw*0.56,th*0.07);
+  /* ohjaamo */
+  inkRect(tx+tw*0.06,ty,tw*0.88,th*0.2,'#f4f6f8',o);inkRect(tx+tw*0.16,ty+th*0.025,tw*0.68,th*0.06,'#5aa8d8',o*0.7);
+  /* runko ja pumppuyksikkö */
+  inkRect(tx,ty+th*0.21,tw,th*0.79,'#3d8a86',o);
+  inkRect(tx+tw*0.12,ty+th*0.5,tw*0.76,th*0.3,'#f2b41c',o*0.8);
+  ctx.strokeStyle=INK;ctx.lineWidth=o*0.6;for(let q=1;q<4;q++){const yy=ty+th*(0.5+q*0.075);ctx.beginPath();ctx.moveTo(tx+tw*0.2,yy);ctx.lineTo(tx+tw*0.8,yy);ctx.stroke()}
+  /* syöttösuppilo takana */
+  inkRect(tx+tw*0.18,ty+th*0.86,tw*0.64,th*0.12,'#8d969c',o*0.8);ctx.fillStyle='#55504a';ctx.fillRect(tx+tw*0.26,ty+th*0.885,tw*0.48,th*0.06);
 }
 /* puomi: kärki seuraa levittäjää, päätyletkusta betoni valuu suoraan alas. Pumppari ohjaa auton vieressä kauko-ohjaimella. */
 let boom=null,pour=[];
@@ -565,36 +575,45 @@ function boomTarget(){
 }
 function drawBoom(){
   if(!pumping()){boom=null;pour=[];return}
-  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),px=G.tx+G.tw*0.78,py=G.ty+G.th*0.45,tg=boomTarget();
+  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),px=G.tx+G.tw*0.5,py=G.ty+G.th*0.32,tg=boomTarget(),o=Math.max(2,cs*0.06);
   if(!boom||boom.W!==W)boom={W,x:tg?tg.x:W/2,y:tg?tg.y:W/2,lt:now};
   const dt=Math.min(0.05,Math.max(0,now-boom.lt));boom.lt=now;
   if(tg){const k=1-Math.exp(-dt*5);boom.x+=(tg.x-boom.x)*k;boom.y+=(tg.y-boom.y)*k}
   /* pumppari auton vieressä katsoo puomia ja liikuttaa ohjaimen vipuja */
   {const ps=s*0.8,bx=pad*0.45,by=G.ty+G.th+ps*1.2,a=Math.atan2(boom.y-by,boom.x-bx);person(bx+Math.cos(a)*ps*0.9,by+Math.sin(a)*ps*0.9,a,Math.sin(now*2)*0.6,ps,'#e9edf0',7)}
-  const dx=boom.x-px,dy=boom.y-py,H=W*0.26,lw=Math.max(9,cs*0.3),pr=(x,y,h)=>[x-h*0.25,y-h*0.35];
-  const J=[[0,0.12],[0.25,0.85],[0.55,1],[0.8,0.85],[1,0.62]].map(([f,h])=>({x:px+dx*f,y:py+dy*f,h:h*H}));
+  const dx=boom.x-px,dy=boom.y-py,H=W*0.26,lw=Math.max(9,cs*0.3),pr=(x,y,h)=>[x,y-h*0.65];
+  const J=[[0,0.15],[0.22,0.9],[0.5,1],[0.78,0.9],[1,0.7]].map(([f,h])=>({x:px+dx*f,y:py+dy*f,h:h*H}));
   ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=lw;ctx.beginPath();J.forEach((j,i)=>{const x=j.x+j.h*0.35,y=j.y+j.h*0.45;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
-  const P=J.map(j=>pr(j.x,j.y,j.h));
-  /* pieni päätyletku roikkuu puomin kärjestä lähelle maata ja heiluu hieman */
-  const tip=P[4],mh=s*0.15,[hx,hy]=pr(boom.x,boom.y,mh),hw=Math.max(7,cs*0.22),sw=Math.sin(now*2.5)*cs*0.25,ex=hx+Math.sin(now*2.5+1)*cs*0.06;
-  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=hw;ctx.beginPath();ctx.moveTo(boom.x+J[4].h*0.35,boom.y+J[4].h*0.45);ctx.lineTo(boom.x,boom.y);ctx.stroke();
-  ctx.strokeStyle='#15181b';ctx.lineWidth=hw+2;ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.quadraticCurveTo((tip[0]+ex)/2+sw,(tip[1]+hy)/2,ex,hy);ctx.stroke();
-  ctx.strokeStyle='#33393e';ctx.lineWidth=hw*0.6;ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.quadraticCurveTo((tip[0]+ex)/2+sw,(tip[1]+hy)/2,ex,hy);ctx.stroke();
-  for(let i=0;i<4;i++){const a=P[i],b=P[i+1],w=lw*(1-i*0.12);
-    ctx.strokeStyle='#5a4210';ctx.lineWidth=w+3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
-    ctx.strokeStyle='#f2a516';ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();
-    ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=Math.max(2,w*0.22);ctx.beginPath();ctx.moveTo(a[0],a[1]-w*0.2);ctx.lineTo(b[0],b[1]-w*0.2);ctx.stroke()}
-  for(let i=1;i<5;i++){const q=P[i];ctx.fillStyle='#2b3034';ctx.beginPath();ctx.arc(q[0],q[1],lw*(0.55-i*0.05),0,7);ctx.fill();ctx.fillStyle='#8d969c';ctx.beginPath();ctx.arc(q[0],q[1],lw*(0.25-i*0.03),0,7);ctx.fill()}
-  ctx.fillStyle='#2b3034';ctx.beginPath();ctx.arc(P[0][0],P[0][1],lw*0.95,0,7);ctx.fill();ctx.fillStyle='#f2a516';ctx.beginPath();ctx.arc(P[0][0],P[0][1],lw*0.6,0,7);ctx.fill();
-  /* betoni valuu letkun suusta ohuena nauhana suoraan alas */
+  ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=lw;ctx.beginPath();J.forEach((j,i)=>{const x=j.x+j.h*0.3,y=j.y+j.h*0.15;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+  /* pään varjo ja betonin osumakohta maassa */
+  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(boom.x+3,boom.y+3,cs*0.22,cs*0.15,0,0,7);ctx.fill();
+  const P=J.map(j=>pr(j.x,j.y,j.h)),COL=['#d9412b','#f2b41c','#d9412b','#f2b41c'];
+  /* puomin osat vuorotellen punainen ja keltainen, sylinteri ensimmäisessä osassa ja betoniputki kyljessä */
+  for(let i=0;i<4;i++){const a=P[i],b=P[i+1],w=lw*(1-i*0.13);inkLine([a,b],w,COL[i],o);
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=Math.max(1.5,w*0.18);ctx.beginPath();ctx.moveTo(a[0],a[1]-w*0.22);ctx.lineTo(b[0],b[1]-w*0.22);ctx.stroke()}
+  {const a=P[0],b=P[1],m=[a[0]+(b[0]-a[0])*0.55,a[1]+(b[1]-a[1])*0.55];inkLine([[a[0]+lw*0.5,a[1]+lw*0.4],m],lw*0.22,'#c9cfd4',o*0.6)}
+  for(let i=1;i<4;i++){const q=P[i],r=lw*(0.55-i*0.05);ctx.fillStyle='#2b3034';ctx.strokeStyle=INK;ctx.lineWidth=o*0.7;ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#c9cfd4';ctx.beginPath();ctx.arc(q[0],q[1],r*0.45,0,7);ctx.fill()}
+  /* kääntöpöytä */
+  ctx.fillStyle='#3d8a86';ctx.strokeStyle=INK;ctx.lineWidth=o;ctx.beginPath();ctx.arc(P[0][0],P[0][1],lw*1.05,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#d9412b';ctx.beginPath();ctx.arc(P[0][0],P[0][1],lw*0.6,0,7);ctx.fill();ctx.stroke();
+  /* puomin pää: metallinen kaari ja supistin, josta kumiletku roikkuu alas */
+  const tip=P[4],mh=s*0.5,[hx,hy]=pr(boom.x,boom.y,mh),hw=Math.max(7,cs*0.22),sw=Math.sin(now*2.5)*cs*0.2,ex=hx+Math.sin(now*2.5+1)*cs*0.05,eyy=hy;
+  ctx.fillStyle='#c9cfd4';ctx.strokeStyle=INK;ctx.lineWidth=o;ctx.beginPath();ctx.arc(tip[0],tip[1],hw*0.75,0,7);ctx.fill();ctx.stroke();
+  const cx=(tip[0]+ex)/2+sw,cy=(tip[1]+eyy)/2;
+  ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.quadraticCurveTo(cx,cy,ex,eyy);ctx.strokeStyle=INK;ctx.lineWidth=hw+o*2;ctx.stroke();ctx.strokeStyle='#3a3f44';ctx.lineWidth=hw;ctx.stroke();
+  /* letkun poimut */
+  ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,o*0.5);for(let q=1;q<5;q++){const t=q/5,x=(1-t)*(1-t)*tip[0]+2*(1-t)*t*cx+t*t*ex,y=(1-t)*(1-t)*tip[1]+2*(1-t)*t*cy+t*t*eyy;ctx.beginPath();ctx.moveTo(x-hw*0.5,y);ctx.lineTo(x+hw*0.5,y);ctx.stroke()}
+  /* betoni valuu paksuna sarjakuvanauhana suusta maahan ja läiskähtää */
   const on=tg&&(tg.me?down&&!finishing:1);
-  if(on&&dt>0&&Math.random()<0.5)pour.push({x:boom.x,y:boom.y,z:mh,vz:-cs*0.5,t:0});
-  for(const q of pour){q.vz-=cs*8*dt;q.z+=q.vz*dt;q.t+=dt;if(q.z<=0){q.t=9;splats.push({x:q.x,y:q.y,vx:(Math.random()-.5)*20,vy:(Math.random()-.5)*20,t:0})}}
-  pour=pour.filter(q=>q.t<1);
-  if(on){ctx.strokeStyle='#6d6a64';ctx.lineWidth=Math.max(4,cs*0.12);ctx.beginPath();ctx.moveTo(ex,hy);ctx.lineTo(boom.x,boom.y);ctx.stroke()}
-  for(const q of pour){const[x,y]=pr(q.x,q.y,q.z);ctx.fillStyle='#6d6a64';ctx.beginPath();ctx.arc(x,y,Math.max(2,cs*0.06),0,7);ctx.fill()}
-  ctx.fillStyle='#15181b';ctx.beginPath();ctx.arc(ex,hy,hw*0.65,0,7);ctx.fill();
+  if(on&&dt>0&&Math.random()<0.6){const an=Math.random()*7;pour.push({x:boom.x,y:boom.y,dx:Math.cos(an)*cs*0.35,dy:Math.sin(an)*cs*0.18,t:0,r:cs*(0.05+Math.random()*0.04)})};
+  for(const q of pour)q.t+=dt;pour=pour.filter(q=>q.t<0.35);
+  if(on){const wob=Math.sin(now*25)*hw*0.08,sw2=hw*0.75;
+    ctx.fillStyle='#9a9c9c';ctx.strokeStyle=INK;ctx.lineWidth=o;
+    ctx.beginPath();ctx.ellipse(boom.x,boom.y,cs*0.3,cs*0.2,0,0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(ex-sw2/2,eyy);ctx.quadraticCurveTo(ex-sw2/2+wob,(eyy+boom.y)/2,boom.x-sw2*0.65,boom.y);ctx.lineTo(boom.x+sw2*0.65,boom.y);ctx.quadraticCurveTo(ex+sw2/2-wob,(eyy+boom.y)/2,ex+sw2/2,eyy);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(ex-sw2*0.25,eyy+2,Math.max(1.5,sw2*0.15),Math.max(0,boom.y-eyy-4))}
+  for(const q of pour){const a=q.t/0.35,x=q.x+q.dx*a,y=q.y+q.dy*a-Math.sin(a*Math.PI)*cs*0.25;ctx.fillStyle='#9a9c9c';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,o*0.6);ctx.beginPath();ctx.arc(x,y,q.r,0,7);ctx.fill();ctx.stroke()}
+  /* suun metallirengas */
+  ctx.fillStyle='#c9cfd4';ctx.strokeStyle=INK;ctx.lineWidth=o;ctx.beginPath();ctx.ellipse(ex,eyy,hw*0.75,hw*0.45,0,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#2b3034';ctx.beginPath();ctx.ellipse(ex,eyy,hw*0.45,hw*0.25,0,0,7);ctx.fill();
 }
 function banner(txt,col){const w=W*0.86,x=(W-w)/2,y=hold?W*0.2:8;ctx.fillStyle='rgba(20,24,28,.85)';ctx.fillRect(x,y,w,30);ctx.fillStyle=col;ctx.font='800 14px Archivo';ctx.textAlign='center';ctx.fillText(txt,W/2,y+20);ctx.textAlign='start'}
 function drawWx(){
