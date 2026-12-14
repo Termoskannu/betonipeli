@@ -316,7 +316,7 @@ function emptyField(){N=6;const L=36;rw=new Uint8Array(L);rp=new Float32Array(L)
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth||300;
   cv.width=W*dpr;cv.height=W*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-  pad=W*0.07;cs=(W-2*pad)/N;
+  pad=W*0.12;cs=(W-2*pad)/N;
 }
 const ro=new ResizeObserver(layout);ro.observe(cv);
 
@@ -544,7 +544,7 @@ function siteDeco(){
 }
 /* pumppuauto laatan vasemmalla puolella levityksen aikana; iso ja osin ruudun ulkopuolella, ei laatan päällä */
 const pumping=()=>{const s0=stats();return job&&s0.a<s0.L&&pad>=18};
-function truckG(){const e=pad-8,tw=Math.max(e*0.86,cs*1.15),th=Math.min(W*0.42,tw*2.7);return{tw,th,tx:pad-1-tw,ty:W*0.4-th/2}}
+function truckG(){const tw=pad*0.85,th=Math.min(W*0.42,tw*2.7);return{tw,th,tx:pad*0.5-tw,ty:W*0.4-th/2}}
 const INK='#1d1f22';
 /* sarjakuvatyyli: paksu tumma ääriviiva ja kirkas täyttö */
 function inkRect(x,y,w,h,col,lw){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);ctx.strokeStyle=INK;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h)}
@@ -553,7 +553,7 @@ function drawTruck(){
   const{tw,th,tx,ty}=truckG(),o=Math.max(2,tw*0.05);
   /* tukijalat levällään X-asennossa: etujalat vinosti eteen, takajalat sivuille. Ulompi osa on teleskooppi, jalkalevyt maassa */
   const legs=[[0.3,-1,-1.25],[0.3,1,-1.05],[0.86,-1,0.95],[0.86,1,0.8]];
-  for(const[fy,sd,up]of legs){const x0=tx+tw/2,y0=ty+th*fy,x1=x0+sd*tw*2.1,y1=y0+up*tw,xm=x0+(x1-x0)*0.55,ym=y0+(y1-y0)*0.55,lw2=tw*0.2;
+  for(const[fy,sd,up]of legs){const x0=tx+tw/2,y0=ty+th*fy,x1=sd>0?Math.min(x0+tw*2.1,pad-9):x0-tw*2.1,y1=y0+up*tw,xm=x0+(x1-x0)*0.55,ym=y0+(y1-y0)*0.55,lw2=tw*0.2;
     ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(x1+4,y1+5,tw*0.22,tw*0.16,0,0,7);ctx.fill();
     inkLine([[xm,ym],[x1,y1]],lw2*0.7,'#e9edf0',o*0.8);inkLine([[x0,y0],[xm,ym]],lw2,'#f2b41c',o*0.8);
     inkRect(x1-tw*0.17,y1-tw*0.17,tw*0.34,tw*0.34,'#8d969c',o*0.8);ctx.fillStyle='#5f676d';ctx.fillRect(x1-tw*0.07,y1-tw*0.07,tw*0.14,tw*0.14)}
@@ -577,12 +577,12 @@ function boomTarget(){
 }
 function drawBoom(){
   if(!pumping()){boom=null;pour=[];return}
-  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),px=G.tx+G.tw*0.5,py=G.ty+G.th*0.32,tg=boomTarget(),o=Math.max(2,cs*0.06);
+  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),px=G.tx+G.tw*0.7,py=G.ty+G.th*0.32,tg=boomTarget(),o=Math.max(2,cs*0.06);
   if(!boom||boom.W!==W)boom={W,x:tg?tg.x:W/2,y:tg?tg.y:W/2,lt:now};
   const dt=Math.min(0.05,Math.max(0,now-boom.lt));boom.lt=now;
   if(tg){const k=1-Math.exp(-dt*5);boom.x+=(tg.x-boom.x)*k;boom.y+=(tg.y-boom.y)*k}
   /* pumppari auton vieressä katsoo puomia ja liikuttaa ohjaimen vipuja */
-  {const ps=s*0.8,bx=pad*0.45,by=G.ty+G.th+ps*1.2,a=Math.atan2(boom.y-by,boom.x-bx);person(bx+Math.cos(a)*ps*0.9,by+Math.sin(a)*ps*0.9,a,Math.sin(now*2)*0.6,ps,'#e9edf0',7)}
+  {const ps=s*0.8,bx=pad*0.45,by=G.ty+G.th+ps*2.2,a=Math.atan2(boom.y-by,boom.x-bx);person(bx+Math.cos(a)*ps*0.9,by+Math.sin(a)*ps*0.9,a,Math.sin(now*2)*0.6,ps,'#e9edf0',7)}
   const dx=boom.x-px,dy=boom.y-py,H=W*0.26,lw=Math.max(9,cs*0.3),pr=(x,y,h)=>[x,y-h*0.65];
   const J=[[0,0.15],[0.22,0.9],[0.5,1],[0.78,0.9],[1,0.7]].map(([f,h])=>({x:px+dx*f,y:py+dy*f,h:h*H}));
   ctx.lineCap='round';ctx.lineJoin='round';
@@ -598,7 +598,7 @@ function drawBoom(){
   /* kääntöpöytä */
   ctx.fillStyle='#3d8a86';ctx.strokeStyle=INK;ctx.lineWidth=o;ctx.beginPath();ctx.arc(P[0][0],P[0][1],lw*1.05,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#d9412b';ctx.beginPath();ctx.arc(P[0][0],P[0][1],lw*0.6,0,7);ctx.fill();ctx.stroke();
   /* puomin pää: metallinen kaari ja supistin, josta kumiletku roikkuu alas */
-  const tip=P[4],mh=s*0.5,[hx,hy]=pr(boom.x,boom.y,mh),hw=Math.max(7,cs*0.22),sw=Math.sin(now*2.5)*cs*0.2,ex=hx+Math.sin(now*2.5+1)*cs*0.05,eyy=hy;
+  const tip=P[4],mh=s*0.5,[hx,hy]=pr(boom.x,boom.y,mh),hw=Math.max(4,cs*0.13),sw=Math.sin(now*2.5)*cs*0.2,ex=hx+Math.sin(now*2.5+1)*cs*0.05,eyy=hy;
   ctx.fillStyle='#c9cfd4';ctx.strokeStyle=INK;ctx.lineWidth=o;ctx.beginPath();ctx.arc(tip[0],tip[1],hw*0.75,0,7);ctx.fill();ctx.stroke();
   const cx=(tip[0]+ex)/2+sw,cy=(tip[1]+eyy)/2;
   ctx.beginPath();ctx.moveTo(tip[0],tip[1]);ctx.quadraticCurveTo(cx,cy,ex,eyy);ctx.strokeStyle=INK;ctx.lineWidth=hw+o*2;ctx.stroke();ctx.strokeStyle='#3a3f44';ctx.lineWidth=hw;ctx.stroke();
@@ -610,7 +610,7 @@ function drawBoom(){
   for(const q of pour)q.t+=dt;pour=pour.filter(q=>q.t<0.35);
   if(on){const wob=Math.sin(now*25)*hw*0.08,sw2=hw*0.75;
     ctx.fillStyle='#9a9c9c';ctx.strokeStyle=INK;ctx.lineWidth=o;
-    ctx.beginPath();ctx.ellipse(boom.x,boom.y,cs*0.3,cs*0.2,0,0,7);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.ellipse(boom.x,boom.y,cs*0.22,cs*0.14,0,0,7);ctx.fill();ctx.stroke();
     ctx.beginPath();ctx.moveTo(ex-sw2/2,eyy);ctx.quadraticCurveTo(ex-sw2/2+wob,(eyy+boom.y)/2,boom.x-sw2*0.65,boom.y);ctx.lineTo(boom.x+sw2*0.65,boom.y);ctx.quadraticCurveTo(ex+sw2/2-wob,(eyy+boom.y)/2,ex+sw2/2,eyy);ctx.closePath();ctx.fill();ctx.stroke();
     ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(ex-sw2*0.25,eyy+2,Math.max(1.5,sw2*0.15),Math.max(0,boom.y-eyy-4))}
   for(const q of pour){const a=q.t/0.35,x=q.x+q.dx*a,y=q.y+q.dy*a-Math.sin(a*Math.PI)*cs*0.25;ctx.fillStyle='#9a9c9c';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,o*0.6);ctx.beginPath();ctx.arc(x,y,q.r,0,7);ctx.fill();ctx.stroke()}
