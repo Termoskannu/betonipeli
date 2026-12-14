@@ -551,10 +551,12 @@ function inkRect(x,y,w,h,col,lw){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);ctx.str
 function inkLine(pts,w,col,lw){ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.strokeStyle=INK;ctx.lineWidth=w+lw*2;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}
 function drawTruck(){
   const{tw,th,tx,ty}=truckG(),o=Math.max(2,tw*0.05);
-  /* tukijalat X-asennossa, jalkalevyt maassa */
-  const legs=[[0.3,-1],[0.3,1],[0.82,-1],[0.82,1]];
-  for(const[fy,sd]of legs){const x0=tx+tw/2,y0=ty+th*fy,x1=x0+sd*tw*0.62,y1=y0+(fy<0.5?-1:1)*tw*0.55;
-    inkLine([[x0,y0],[x1,y1]],tw*0.13,'#f2b41c',o*0.8);ctx.fillStyle='#8d969c';ctx.strokeStyle=INK;ctx.lineWidth=o*0.8;ctx.beginPath();ctx.arc(x1,y1,tw*0.1,0,7);ctx.fill();ctx.stroke()}
+  /* tukijalat levällään X-asennossa: etujalat vinosti eteen, takajalat sivuille. Ulompi osa on teleskooppi, jalkalevyt maassa */
+  const legs=[[0.3,-1,-1.25],[0.3,1,-1.05],[0.86,-1,0.95],[0.86,1,0.8]];
+  for(const[fy,sd,up]of legs){const x0=tx+tw/2,y0=ty+th*fy,x1=x0+sd*tw*2.1,y1=y0+up*tw,xm=x0+(x1-x0)*0.55,ym=y0+(y1-y0)*0.55,lw2=tw*0.2;
+    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(x1+4,y1+5,tw*0.22,tw*0.16,0,0,7);ctx.fill();
+    inkLine([[xm,ym],[x1,y1]],lw2*0.7,'#e9edf0',o*0.8);inkLine([[x0,y0],[xm,ym]],lw2,'#f2b41c',o*0.8);
+    inkRect(x1-tw*0.17,y1-tw*0.17,tw*0.34,tw*0.34,'#8d969c',o*0.8);ctx.fillStyle='#5f676d';ctx.fillRect(x1-tw*0.07,y1-tw*0.07,tw*0.14,tw*0.14)}
   ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(tx+4,ty+5,tw,th);
   /* ohjaamo */
   inkRect(tx+tw*0.06,ty,tw*0.88,th*0.2,'#f4f6f8',o);inkRect(tx+tw*0.16,ty+th*0.025,tw*0.68,th*0.06,'#5aa8d8',o*0.7);
