@@ -27,4 +27,4 @@ Työnjako:
 - **Planeetat:** Maa → Kuu → Mars → Europa, pysyvä tuottobonus.
 - **Tavoitteet:** päivän tehtävät, saavutukset ja porukan tasot.
 
-Tallennus on selaimen muistissa (localStorage, avain `betoni3`).
+Tallennus on selaimen muistissa (localStorage, avain `betoni3`). Keskeneräinen urakka tallentuu mukana, joten se jatkuu, kun peli avataan uudelleen. Kalusto-valikon kohdasta **Tallennus** pelin voi viedä tekstinä talteen tai toiseen laitteeseen ja tuoda takaisin.

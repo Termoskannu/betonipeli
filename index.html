@@ -147,6 +147,8 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
 .mcard table{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px}
 .mcard td{padding:5px 0;border-bottom:1px solid var(--line)}.mcard td:last-child{text-align:right;white-space:nowrap;font-weight:800}
 .good{color:var(--ok)}.badc{color:var(--bad)}
+.svt{display:block;width:100%;min-height:130px;margin:10px 0;font:12px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text;word-break:break-all;resize:vertical}
+.mrow{display:flex;gap:8px;margin-top:4px}.mrow .btn{flex:1;padding:0 10px}.btn.sec{background:transparent;border:2px solid var(--line);color:var(--ink)}
 </style>
 <div class="dock">
   <div class="money"><small id="repS">Maine</small><span id="money">0 €</span></div>
@@ -164,6 +166,9 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
   <h3>Maine avaa kohteita</h3>
   <div id="coFound"></div>
   <ul class="road" id="road"></ul>
+  <h3>Tallennus</h3>
+  <div class="sub">Ota varmuuskopio tai siirrä peli toiseen laitteeseen tekstinä.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="reset" id="expB">Vie tallennus</button><button class="reset" id="impB">Tuo tallennus</button></div>
   <button class="reset" id="resetB">Aloita alusta</button>
 </div>
 <div class="modal" id="modal" hidden><div class="mcard" id="mcard"></div></div>
@@ -233,7 +238,9 @@ const MACH=[{n:'Levityskone',role:0,cost:3000,rep:40,run:0.6,r:1.5,rate:1.5,sp:1
 let st=fresh();
 try{const v=JSON.parse(localStorage.getItem('betoni3'));if(v&&typeof v.m==='number')st=Object.assign(st,v)}catch(e){}
 if(!st.gear)st.gear=[0,0];while(st.up.length<5)st.up.push(0);while(st.crew.length<5)st.crew.push(0);
-const save=()=>{st.seen=Date.now();try{localStorage.setItem('betoni3',JSON.stringify(st))}catch(e){}};
+/* keskeneräinen urakka tallentuu st.cur-kenttään, joten se jatkuu, kun sovellus avataan uudelleen */
+let noSave=false;
+const save=()=>{if(noSave)return;st.seen=Date.now();const c=snapJob();if(c)st.cur=c;else delete st.cur;try{localStorage.setItem('betoni3',JSON.stringify(st))}catch(e){}};
 
 let N=6,NB=2,pt,hold=null,ph,prog,t0,def,chk,seed,W=300,pad,cs,dpr=1,now=0,tool=0,job=null,finishing=0;
 let splats=[],rings=[],confetti=[];
@@ -287,8 +294,22 @@ function startJob(f){
   ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);
   if(job.wx==='sade'){job.rainAt=now+job.time*(0.2+Math.random()*0.3);job.rainLen=20+Math.random()*12}
   seed=Array.from({length:L},()=>Math.random());finishing=0;
-  $('cName').textContent=f.n;$('cReq').textContent=f.size+' × '+f.size+' m · '+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %';
-  $('offers').hidden=true;layout();rebuildHelpers();save();
+  jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();save();
+}
+function jobHeader(f){$('cName').textContent=f.n;$('cReq').textContent=f.size+' × '+f.size+' m · '+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %'}
+function snapJob(){
+  if(!job)return null;const r=a=>Array.from(a,v=>Math.round(v*1000)/1000),u=a=>Array.from(a);
+  return{job,now:Math.round(now*1000)/1000,N,ph:u(ph),prog:r(prog),t0:r(t0),def:u(def),chk:u(chk),pt:u(pt),rw:u(rw),rp:r(rp),cov:u(cov),tsp:r(tsp),seed:r(seed)};
+}
+function restoreJob(c){
+  try{
+    const n=c.N,L=n*n,nb=Math.ceil(n/4),ok=(a,l)=>Array.isArray(a)&&a.length===l;
+    if(!c.job||!(n>0&&n<=64)||typeof c.now!=='number'||!['ph','prog','t0','def','chk','rw','rp','cov','tsp','seed'].every(k=>ok(c[k],L))||!ok(c.pt,nb*nb))throw 0;
+    job=c.job;now=c.now;N=n;NB=nb;ph=Uint8Array.from(c.ph);prog=Float32Array.from(c.prog);t0=Float32Array.from(c.t0);def=Uint8Array.from(c.def);chk=Uint8Array.from(c.chk);
+    pt=Uint8Array.from(c.pt);rw=Uint8Array.from(c.rw);rp=Float32Array.from(c.rp);cov=Uint8Array.from(c.cov);tsp=Float32Array.from(c.tsp);seed=c.seed.slice();
+    finishing=0;doneT=-1;hold=null;jobHeader(job);$('offers').hidden=true;layout();rebuildHelpers();checkDone();
+    addFloat(W/2,W*0.3,'Urakka jatkuu','#ffc21a');return true;
+  }catch(e){job=null;delete st.cur;return false}
 }
 function emptyField(){N=6;const L=36;rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);seed=Array.from({length:L},()=>Math.random());
   $('cName').textContent='Valitse urakka';$('cReq').textContent=''+(PI()?PL().n+' · ':'')+'Maine ratkaisee, millaisia tarjouksia saat.';layout();helpers=[];showOffers()}
@@ -974,6 +995,33 @@ const sheet=$('sheet');
 $('coFound').addEventListener('click',e=>{if(e.target.closest('#foundB'))foundCo()});
 $('openB').addEventListener('click',()=>{renderRows();sheet.classList.add('open');$('openB').setAttribute('aria-expanded','true')});
 $('closeB').addEventListener('click',()=>{sheet.classList.remove('open');$('openB').setAttribute('aria-expanded','false')});
+/* tallennuksen vienti ja tuonti tekstinä */
+const SVP='BETONI3:';
+function exportCode(){save();const b=new TextEncoder().encode(JSON.stringify(st));let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return SVP+btoa(s)}
+function parseCode(t){
+  t=(t||'').trim();let j;
+  if(t[0]==='{')j=t;else{t=t.replace(/^BETONI3:/i,'').replace(/\s+/g,'');const b=atob(t),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);j=new TextDecoder().decode(a)}
+  const v=JSON.parse(j);if(!v||typeof v!=='object'||typeof v.m!=='number'||!Array.isArray(v.up)||!Array.isArray(v.crew))throw 0;return v;
+}
+$('expB').addEventListener('click',()=>{
+  $('mcard').innerHTML='<h2>Vie tallennus</h2><div class="sub">Kopioi teksti talteen, esimerkiksi viestiin itsellesi. Tuo se samaan tai toiseen laitteeseen kohdasta Kalusto → Tuo tallennus.'+(job?' Keskeneräinen urakka tulee mukana.':'')+'</div>'+
+    '<textarea class="svt" id="svT" readonly aria-label="Tallennusteksti"></textarea><div class="mrow"><button class="btn" id="svCopy">Kopioi</button><button class="btn sec" id="mX">Sulje</button></div>';
+  $('svT').value=exportCode();$('modal').hidden=false;
+});
+$('impB').addEventListener('click',()=>{
+  $('mcard').innerHTML='<h2>Tuo tallennus</h2><div class="sub">Liitä aiemmin viety tallennusteksti. <b>Nykyinen peli korvataan</b> tuodulla.</div>'+
+    '<textarea class="svt" id="svT" aria-label="Liitä tallennusteksti" placeholder="BETONI3:…"></textarea><div class="sub badc" id="svErr" role="alert"></div><div class="mrow"><button class="btn" id="svLoad">Korvaa nykyinen peli</button><button class="btn sec" id="mX">Peruuta</button></div>';
+  $('modal').hidden=false;
+});
+$('modal').addEventListener('click',e=>{const id=e.target.id;
+  if(id==='mX')$('modal').hidden=true;
+  else if(id==='svCopy'){const ta=$('svT'),b=e.target,done=()=>{b.textContent='Kopioitu ✓'};
+    const fb=()=>{ta.focus();ta.select();try{document.execCommand('copy');done()}catch(_){b.textContent='Valitse ja kopioi itse'}};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value).then(done,fb);else fb()}
+  else if(id==='svLoad'){let v;try{v=parseCode($('svT').value)}catch(_){$('svErr').textContent='Tallennusta ei tunnistettu. Tarkista, että kopioit koko tekstin.';return}
+    v.seen=Date.now();try{localStorage.setItem('betoni3',JSON.stringify(v))}catch(_){$('svErr').textContent='Tallennus ei onnistunut tässä selaimessa.';return}
+    noSave=true;location.reload()}
+});
 let resetArm=false;
 $('resetB').addEventListener('click',()=>{
   if(!resetArm){resetArm=true;$('resetB').textContent='Varmasti? Napauta uudelleen';setTimeout(()=>{resetArm=false;$('resetB').textContent='Aloita alusta'},3000);return}
@@ -983,7 +1031,10 @@ $('resetB').addEventListener('click',()=>{
 /* poissaolon tuotto: porukka tekee pikkukeikkoja */
 const away=Math.min(4*3600,(Date.now()-(st.seen||Date.now()))/1000);
 if(st.tut<5&&!(st.offers[0]&&st.offers[0].tut))st.offers=[];
-emptyField();worker.x=W/2;worker.y=W/2;renderRows();
+if(!(st.cur&&restoreJob(st.cur)))emptyField();worker.x=W/2;worker.y=W/2;renderRows();
+/* tallenna heti, kun sovellus menee taustalle tai suljetaan */
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+window.addEventListener('pagehide',save);
 const mapInc=away>120?Math.round(simMap(away)):0;
 if(away>120&&(crewN()>0||mapInc>0)){
   const inc=Math.round(crewN()*(away/60)*1.5*(1+st.rep/50));st.m+=inc;save();
