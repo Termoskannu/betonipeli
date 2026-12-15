@@ -162,7 +162,7 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
   <h3>Työporukka</h3>
   <div class="sub" id="crewInfo"></div>
   <div id="crew"></div>
-  <div class="sub" style="margin-top:6px">Jokainen työmies maksaa palkkaa urakan ajalta. Suoruusluokka määräytyy sen mukaan, kuinka suuri osa ruuduista liipattiin oikein asetetun korkopisteen alueella: B vähintään 50 %, A vähintään 90 %, A1 lähes kaikki (vaatii laser-tason 2).</div>
+  <div class="sub" style="margin-top:6px">Jokainen mukana oleva työmies maksaa palkkaa urakan ajalta. Suoruusluokka määräytyy sen mukaan, kuinka suuri osa ruuduista liipattiin oikein asetetun korkopisteen alueella: B vähintään 50 %, A vähintään 90 %, A1 lähes kaikki (vaatii laser-tason 2).</div>
   <h3>Maine avaa kohteita</h3>
   <div id="coFound"></div>
   <ul class="road" id="road"></ul>
@@ -278,10 +278,10 @@ const SFX={
   click:()=>beep(650,0.03,'sine',0.05),
   wet:()=>beep(240,0.06,'sine',0.05,0,180)};
 document.addEventListener('pointerdown',audioInit,{passive:true});
-const fresh=()=>({m:150,rep:5,up:[0,0,0,0,0],ret:0,crew:[0,0,0,0,0],free:0,offers:[],jobs:0,tut:0,own:[0,0],use:[0,0],gear:[0,0],seen:Date.now()});
+const fresh=()=>({m:150,rep:5,up:[0,0,0,0,0],ret:0,crew:[0,0,0,0,0],hired:[0,0,0,0,0],wl:[0,0,0,0,0],crewV:1,free:0,offers:[],jobs:0,tut:0,own:[0,0],use:[0,0],gear:[0,0],seen:Date.now()});
 const MACH=[{n:'Levityskone',role:0,cost:3000,rep:40,run:0.6,r:1.5,rate:1.5,sp:1.6,d:'Levittää 3 ruudun kaistan kerrallaan rintamana vasemmalta oikealle. Polttoaine 0,6 €/s'},{n:'Robottihiertokone',role:4,cost:5000,rep:55,run:0.3,r:1.3,rate:1.4,sp:2,d:'Hiertää kypsät pinnat itsenäisesti. Sähkö 0,3 €/s, vain hiertopintaurakoissa'}];
-let st=fresh();
-try{const v=JSON.parse(localStorage.getItem('betoni3'));if(v&&typeof v.m==='number')st=Object.assign(st,v)}catch(e){}
+let st=fresh(),oldCrew=false;
+try{const v=JSON.parse(localStorage.getItem('betoni3'));if(v&&typeof v.m==='number'){oldCrew=!v.crewV;st=Object.assign(st,v)}}catch(e){}
 if(!st.gear)st.gear=[0,0];while(st.up.length<5)st.up.push(0);while(st.crew.length<5)st.crew.push(0);
 /* keskeneräinen urakka tallentuu st.cur-kenttään, joten se jatkuu, kun sovellus avataan uudelleen */
 let noSave=false;
@@ -305,6 +305,18 @@ let wetMsgT=0;
 const fmt=v=>{const s=v<0?'−':'';v=Math.abs(v);return s+(v>=1e6?(v/1e6).toFixed(1)+' M€':v>=1e4?Math.round(v/1e3)+' k€':Math.round(v)+' €')};
 const R=t=>TOOLS[t].base+st.up[t]*0.4;
 const crewN=()=>st.crew.reduce((a,b)=>a+b,0);
+/* yksi työmies per tehtävä: palkataan kerran, koulutetaan tehokkaammaksi */
+if(oldCrew){st.crewV=1;st.hired=[0,0,0,0,0];st.wl=[0,0,0,0,0];
+  for(let i=0;i<5;i++){const c=st.crew[i]||0;if(c>0){st.hired[i]=1;st.wl[i]=c-1}}
+  let f=st.free||0;for(let i=0;f>0&&i<5;i++){if(!st.hired[i]){st.hired[i]=1;f--}}
+  for(let i=0;i<5;i++)st.crew[i]=st.hired[i]?Math.min(1,st.crew[i]||1):0;st.free=0}
+function fixCrew(){if(!st.hired)st.hired=[0,0,0,0,0];if(!st.wl)st.wl=[0,0,0,0,0]}
+const WL=r=>(st.wl&&st.wl[r])||0;
+const wSpeed=r=>1+0.6*WL(r);          /* työnopeus */
+const wReach=r=>0.45+0.35*WL(r);      /* työskentelyalue ruutuina */
+const wWage=r=>WAGE*(1+0.3*WL(r));    /* parempi ammattilainen maksaa enemmän */
+const hireCostR=()=>{fixCrew();return Math.round(70*1.8**st.hired.reduce((a,b)=>a+b,0))};
+const trainCost=r=>Math.round(150*2.05**WL(r));
 const clsOf=f=>f>=0.98&&st.up[3]>=2?3:f>=0.9?2:f>=0.5?1:0;
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
@@ -488,7 +500,7 @@ function updHelpers(dt){
   updDone();
   for(const h of helpers){
     if(h.gone)continue;
-    if(h.mach)job.mc+=dt*MACH[h.mach-1].run;else job.wg+=dt*WAGE;
+    if(h.mach)job.mc+=dt*MACH[h.mach-1].run;else job.wg+=dt*wWage(h.role);
     if(doneR[h.role]){
       if(!h.leaving){h.leaving=1;addFloat(pad+h.x*cs,pad+h.y*cs-16,h.mach?'Kone parkkiin':'Kaljalle!',h.mach?'#e6e6e6':'#ffd27a');if(!h.mach)SFX.beer()}
       const dy=N+2.5-h.y;if(dy<=0.05){h.gone=1;continue}
@@ -503,7 +515,10 @@ function updHelpers(dt){
       else for(let j=Math.floor(h.y-M.r);j<=Math.ceil(h.y+M.r);j++)for(let i=Math.floor(h.x-M.r);i<=Math.ceil(h.x+M.r);i++){if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i;if(h.role===4&&now-t0[k]<RIPE())continue;if(Math.hypot(i+.5-h.x,j+.5-h.y)<M.r)act(k,h.role,dt*M.rate)}
       continue}
     if(d>0.15){const sp=Math.min(d,dt*2.2);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);h.phs+=sp*6}
-    else{h.phs+=dt*10;const bph=ph[h.t];act(h.t,h.role,dt*TOOLS[h.role].rate*(1+st.up[h.role]*0.25)*lvlMul(h.role));if(ph[h.t]!==bph)gainXp(h.role);
+    else{h.phs+=dt*10;const rate=dt*TOOLS[h.role].rate*(1+st.up[h.role]*0.25)*lvlMul(h.role)*wSpeed(h.role),rr=wReach(h.role),S0=SET(),wt=h.role===1&&(st.crew[3]>0||job.cls>0);
+      for(let j=Math.floor(h.y-rr);j<=Math.ceil(h.y+rr);j++)for(let i=Math.floor(h.x-rr);i<=Math.ceil(h.x+rr);i++){if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i;
+        if(k!==h.t&&(Math.hypot(i+.5-h.x,j+.5-h.y)>rr||!valid(h,k)||(wt&&pt[pointOf(k)]!==1&&now-t0[k]<S0*0.6)))continue;
+        const bph=ph[k];act(k,h.role,rate);if(ph[k]!==bph)gainXp(h.role)}
       if(h.role===2&&Math.random()<0.3)mist.push({x:pad+h.x*cs+(Math.random()-.5)*cs,y:pad+h.y*cs+(Math.random()-.5)*cs,t:0})}
   }
 }
@@ -513,8 +528,8 @@ function korkomies(h,dt){
   if(h.t<0){h.phs+=dt*2;return}
   const[tx,ty]=pPos(h.t),dx=tx-h.x,dy=ty+0.6-h.y,d=Math.hypot(dx,dy);
   if(d>0.15){const sp=Math.min(d,dt*2.2);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);h.phs+=sp*6;return}
-  h.a=-Math.PI/2;h.w=(h.w||0)+dt*(1+st.up[3]*0.35)*lvlMul(3);
-  if(h.w>=2.5){h.w=0;setPoint(h.t,Math.random()<0.7+0.07*st.up[3])}
+  h.a=-Math.PI/2;h.w=(h.w||0)+dt*(1+st.up[3]*0.35)*lvlMul(3)*wSpeed(3);
+  if(h.w>=2.5){h.w=0;setPoint(h.t,Math.random()<Math.min(0.97,0.7+0.07*st.up[3]+0.05*WL(3)))}
 }
 function person(x,y,a,phs,s,helmet,t){
   const c=Math.cos(a),n=Math.sin(a),bx=x-c*s*0.9,by=y-n*s*0.9,sw=Math.sin(phs)*s*0.25;
@@ -1149,7 +1164,7 @@ const TUT=[
  {t:'3. Liippaa pinta',x:'Valitse Liippaa ja pyyhi koko laatta tasaiseksi. Kun korot on otettu oikein, laatasta tulee parempi suoruusluokka ja tilaaja maksaa enemmän.',el:'.tool[data-t="1"]',done:()=>job&&stats().b===N*N},
  {t:'4. Ruiskuta jälkihoitoaine',x:'Valitse Ruiskuta ja käy koko laatta läpi. Jälkihoitoaine estää pintaa halkeilemasta.',el:'.tool[data-t="2"]',done:()=>st.tut>=5},
  {t:'Oikeissa urakoissa on kiire',x:'Harjoituksessa betoni ei kovettunut. Oikeassa urakassa märkä betoni kovettuu noin 35 sekunnissa, ja liipattu pinta halkeilee, jos jälkihoito myöhästyy. Punainen ja oranssi hehku kertovat kiireestä. Älä siis levitä liikaa kerralla.',el:null,btn:'Selvä'},
- {t:'Maine ja porukka',x:'Onnistuneet urakat nostavat mainetta, ja maine avaa isompia kohteita. Kun rahat riittävät, palkkaa Kalustosta työmies ja anna hänelle tehtävä. Muista, että palkka juoksee urakan ajan. ?-napista löydät ohjeet myöhemmin.',el:'#openB',btn:'Aloitetaan!'}];
+ {t:'Maine ja porukka',x:'Onnistuneet urakat nostavat mainetta, ja maine avaa isompia kohteita. Kun rahat riittävät, palkkaa Kalustosta ammattilaisia (yksi kuhunkin tehtävään) ja kouluta heitä tehokkaammiksi. Muista, että palkka juoksee urakan ajan. ?-napista löydät ohjeet myöhemmin.',el:'#openB',btn:'Aloitetaan!'}];
 let pulsed=null;
 function coachTick(){
   const c=$('coach');
@@ -1183,7 +1198,7 @@ const UP=[
  {id:'ret',name:'Hidastin-lisäaine',desc:'Betoni pysyy työstettävänä 25 % pidempään',cost:()=>st.ret<3?Math.round(150*3**st.ret):Infinity,lvl:()=>st.ret,buy:()=>st.ret++},
  {id:'g0',name:'Suojapeitteet',desc:'Sateella voit peittää laatan: peitetty pinta ei kastu, mutta sitä ei voi työstää sateen aikana',cost:()=>st.gear[0]?Infinity:250,lvl:null,buy:()=>{st.gear[0]=1}},
  {id:'g1',name:'Talvivalukalusto',desc:'Lämmitys estää jäätymisen pakkasella. Käyttö 0,3 €/s pakkasurakoissa',cost:()=>st.gear[1]?Infinity:600,lvl:null,buy:()=>{st.gear[1]=1}},
- {id:'hire',name:'Palkkaa työmies',desc:'Palkka '+WAGE+' €/s urakan aikana. Määrää tehtävä alla',cost:hireCost,lvl:null,buy:()=>{st.free++}}];
+];
 function renderMach(){
   $('mach').innerHTML=MACH.map((M,i)=>{const lock=st.rep<M.rep,c=Math.round(M.cost*1.8**st.own[i]);
     return '<div class="row"><div><b>'+M.n+(st.own[i]?' · omistat '+st.own[i]:'')+'</b><span>'+(lock?'Avautuu maineella '+M.rep+'. ':'')+M.d+'</span></div>'+
@@ -1199,7 +1214,10 @@ $('mach').addEventListener('click',e=>{
 function renderRows(){
   renderMach();
   $('rows').innerHTML=UP.map(u=>'<div class="row"><div><b>'+u.name+(u.lvl?' · taso '+u.lvl():'')+'</b><span>'+u.desc+'</span></div><button class="buy" id="b'+u.id+'" data-u="'+u.id+'"></button></div>').join('');
-  $('crew').innerHTML=TOOLS.map((t,i)=>'<div class="row"><div><b>'+t.n+' · taso '+lvlOf(i).l+'</b><span>'+CREWD[i]+'</span></div><div class="ctr"><button class="pm" data-r="'+i+'" data-d="-1" aria-label="Vähennä">−</button><span id="cr'+i+'">'+st.crew[i]+'</span><button class="pm" data-r="'+i+'" data-d="1" aria-label="Lisää">+</button></div></div>').join('');
+  fixCrew();$('crew').innerHTML=TOOLS.map((t,i)=>{const L=WL(i),h=st.hired[i];
+    const fx=v=>v.toFixed(1).replace('.',','),stt=h?'<div class="sub" style="flex-basis:100%;margin-top:-4px">Nopeus ×'+fx(wSpeed(i))+' · työalue '+(wReach(i)<0.8?'1 ruutu':fx(wReach(i))+' ruutua')+' · palkka '+wWage(i).toFixed(2).replace('.',',')+' €/s · kokemustaso '+lvlOf(i).l+'</div>':'';
+    return '<div class="row" style="flex-wrap:wrap"><div style="flex:1"><b>'+t.n+(h?' · koulutus '+L:'')+'</b><span>'+CREWD[i]+'</span></div>'+
+    (h?'<div style="display:flex;flex-direction:column;gap:6px;align-items:end"><button class="buy" data-tr="'+i+'" style="line-height:1.1"><small style="display:block;font-size:11px;font-weight:700">Kouluta</small>'+fmt(trainCost(i))+'</button><button class="reset" style="margin:0;min-height:36px;padding:0 10px" data-on="'+i+'">'+(st.crew[i]?'Mukana':'Penkillä')+'</button></div>':'<button class="buy" data-hi="'+i+'" style="line-height:1.1"><small style="display:block;font-size:11px;font-weight:700">Palkkaa</small>'+fmt(hireCostR())+'</button>')+stt+'</div>'}).join('');
   const seen=new Set();
   $('road').innerHTML=TPL.filter(t=>!seen.has(t.rep)&&seen.add(t.rep)).map(t=>'<li class="'+(t.rep<=st.rep?'on':'')+'"><span>'+(t.rep<=st.rep?'✓ ':'')+TPL.filter(x=>x.rep===t.rep).map(x=>x.n).join(', ')+'</span><span>maine '+t.rep+'</span></li>').join('')+
     LATER.map(n=>'<li><span>'+n+(n==='Maapallo'?' (tavoite)':'')+'</span><span>tulossa</span></li>').join('');
@@ -1219,8 +1237,8 @@ function ui(){
   else{$('clock').textContent='–';$('clock').classList.remove('late');$('quality').textContent='';[1,2,3,4].forEach(i=>{$('c'+i).textContent=i===4?'–':'0 %';$('p'+i).style.width='0'})}
   document.querySelectorAll('#mach [data-mb]').forEach(b=>{const i=+b.dataset.mb,c=Math.round(MACH[i].cost*1.8**st.own[i]);b.disabled=st.rep<MACH[i].rep||st.own[i]>=2||st.m<c});
   for(const u of UP){const bt=$('b'+u.id);if(!bt)continue;const co=u.cost();bt.textContent=co===Infinity?'–':fmt(co);bt.disabled=st.m<co}
-  $('crewInfo').textContent=st.free?'Vapaana '+st.free+' työmies'+(st.free>1?'tä':'')+': määrää tehtävä +-napilla.':crewN()?'Kaikki työmiehet ovat töissä.':'Ei vielä työmiehiä. Palkkaa yllä.';
-  document.querySelectorAll('.pm').forEach(p=>{const r=+p.dataset.r;p.disabled=p.dataset.d==='1'?st.free<1:st.crew[r]<1});
+  $('crewInfo').textContent='Jokaiseen tehtävään yksi ammattilainen. Koulutus tekee hänestä nopeamman ja laajentaa työaluetta, mutta nostaa palkkaa. Penkillä oleva ei tule urakkaan eikä maksa palkkaa.';
+  document.querySelectorAll('#crew [data-tr]').forEach(b=>{b.disabled=st.m<trainCost(+b.dataset.tr)});document.querySelectorAll('#crew [data-hi]').forEach(b=>{b.disabled=st.m<hireCostR()});
   if(view==='map'){mapHeader();coBtns()}
   {const f=$('coFound');if(f&&!co().on){f.innerHTML='<div class="row"><div><b>Perusta valuyhtiö</b><span>Avaa kartan: kaupunginosa, kaupunki, maakunta, manner ja lopulta maapallo. Vaatii maineen '+CO_REP+'.</span></div><button class="buy" id="foundB"'+(st.rep<CO_REP||st.m<CO_COST?' disabled':'')+'>'+fmt(CO_COST)+'</button></div>'}else if(f)f.innerHTML='<div class="sub">Valuyhtiö perustettu: '+SC[co().sc].n+'.</div>'}
   $('refB').textContent=st.m<20?'Pyydä uudet tarjoukset (ilmainen, kassa tyhjä)':'Pyydä uudet tarjoukset (20 €)';
@@ -1230,9 +1248,12 @@ $('rows').addEventListener('click',e=>{
   if(st.m<c)return;st.m-=c;u.buy();SFX.buy();save();renderRows();if(!job)showOffers();
 });
 $('crew').addEventListener('click',e=>{
-  const b=e.target.closest('.pm');if(!b||b.disabled)return;const r=+b.dataset.r,d=+b.dataset.d;
-  st.crew[r]+=d;st.free-=d;if(job){const keep=helpers;rebuildHelpers();helpers.forEach((h,i)=>{const o=keep.find(k=>k.role===h.role&&!k.used);if(o){o.used=1;h.x=o.x;h.y=o.y}})}
-  save();$('cr'+r).textContent=st.crew[r];ui();
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  fixCrew();if(b.dataset.hi!=null){const r=+b.dataset.hi,c=hireCostR();if(st.m<c||st.hired[r])return;st.m-=c;st.hired[r]=1;st.crew[r]=1;SFX.buy()}
+  else if(b.dataset.tr!=null){const r=+b.dataset.tr,c=trainCost(r);if(st.m<c)return;st.m-=c;st.wl[r]=WL(r)+1;SFX.buy();if(job)addFloat(W/2,W*0.3,TOOLS[r].n+' koulutettu!','#ffc21a')}
+  else if(b.dataset.on!=null){const r=+b.dataset.on;st.crew[r]=st.crew[r]?0:1;SFX.click()}
+  if(job){const keep=helpers;rebuildHelpers();helpers.forEach(h=>{const o=keep.find(k=>k.role===h.role&&!k.mach&&!k.used);if(o){o.used=1;h.x=o.x;h.y=o.y;h.gone=o.gone;h.leaving=o.leaving}})}
+  save();renderRows();
 });
 const sheet=$('sheet');
 $('coFound').addEventListener('click',e=>{if(e.target.closest('#foundB'))foundCo()});
