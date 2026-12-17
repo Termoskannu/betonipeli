@@ -360,7 +360,7 @@ function slipTick(dt){
   for(let j=0;j<N;j++)for(let i=N-4;i<N;i++){const k=j*N+i;seed[k]=Math.random();if(i>=N-4+add){vd[k]=1;ph[k]=4}}
   job.slipLeft-=add;
   for(let by=0;by<NB;by++){for(let bx=0;bx<NB-1;bx++)pt[by*NB+bx]=pt[by*NB+bx+1];pt[by*NB+NB-1]=0}
-  for(const h of helpers){h.x-=4;h.t=-1}worker.x-=4*cs;hold=null;
+  for(const h of helpers){h.x=Math.max(0.5,h.x-4);h.t=-1;h.w=0;if(h.gone||h.leaving){h.gone=0;h.leaving=0;h.y=Math.min(h.y,N-0.5)}}worker.x=Math.max(pad+cs*0.5,worker.x-4*cs);hold=null;
   if(job.fps)job.fps=job.fps.map(q=>({...q,x:q.x-4})).filter(q=>q.x>=0);
   for(const f of floats)f.x-=4*cs;
   job.sh=4*cs;doneT=-1;SFX.buy();addFloat(W*0.75,W*0.3,'Liukuvalu etenee +4 m','#ffc21a');
@@ -607,6 +607,7 @@ function updDone(){
   if(doneT>=0&&now-doneT<0.5)return;doneT=now;let c0=0,c1=0,c2=0,kpn=0;
   for(let k=0;k<N*N;k++){if(ph[k]<=0)c0++;if(ph[k]<=1)c1++;if(ph[k]<=2)c2++}
   for(let p=0;p<NB*NB;p++)if(pt[p]!==1&&ph[pCell(p)]<=1)kpn++;
+  if(job.slip&&job.slipLeft>0){doneR=[0,0,0,0,0];return}
   doneR=[c0===0,c1===0,false,kpn===0,job.tr?c2===0&&!rw.some(v=>v):(job.wx==='sade'&&!job.rainDone?false:!rw.some(v=>v))];
 }
 function updHelpers(dt){
