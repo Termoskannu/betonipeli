@@ -536,12 +536,12 @@ function korkomies(h,dt){
   if(h.w>=2.5){h.w=0;setPoint(h.t,Math.random()<Math.min(0.97,0.7+0.07*st.up[3]+0.05*WL(3)))}
 }
 /* ===== Easter egg: ohikulkija oikaisee tuoreen valun yli =====
-   Joskus siviili (mies tai nainen) kävelee laatan poikki ja jättää jalanjäljet.
+   Puolessa urakoista siviili (mies tai nainen) kävelee laatan poikki ja jättää jalanjäljet.
    Pelaaja korjaa ne sen työvaiheen työkalulla, jossa ruutu on: liipattu pinta
    liipataan uudelleen, hierretty hierretään uudelleen. Märässä betonissa jäljet
    lähtevät tavallisessa liippauksessa. Jäljillä olevaa ruutua ei voi ruiskuttaa.
    Testaus: lisää osoitteen perään #ohikulkija, niin ohikulkija tulee joka urakassa. */
-const EGG_P=()=>/ohikulkija/.test(location.hash)?1:0.1;
+const EGG_P=()=>/ohikulkija/.test(location.hash)?1:0.5;
 const PSG_SAY=[['Oikotie!','Ai tää on märkää?','Kato, betonia!'],['Hups, märkää!','Ei näkyny kylttiä!','Anteeks, mä vaan oikasen!']];
 const PSG_CURSE=['🤬💢','#@%!🤬','💢⚡💀','😤#$%!','🤬⚡#@!','💩💢😠','⚡🤬⚡'];
 const PSG_YELL=['HEI! Märkää betonia!','Ei sieltä!','Kierrä, kierrä!'];
