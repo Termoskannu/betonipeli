@@ -216,6 +216,18 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
 .tool:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
 @media (prefers-reduced-motion:reduce){.btn,.help,.buy,.pm,.tool{transition:none}}
 </style>
+<style>
+.hvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px;margin:12px 0}
+.hvc{border:3px solid;border-radius:14px;padding:10px 6px;text-align:center;background:#262c31;display:flex;flex-direction:column;align-items:center;gap:3px;animation:hvin .6s both}
+.hvc b{font-size:14px;line-height:1.15}.hvc span{font-size:12px;font-weight:700}
+.hvnew{font-style:normal;background:#ffc21a;color:#1b1f22;font-weight:900;font-size:12px;padding:2px 8px;border-radius:999px}
+@keyframes hvin{0%{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.08) rotate(3deg);opacity:1}100%{transform:none}}
+.hvleg{background:#3a2f10;border:2px solid #ffc21a;border-radius:12px;padding:10px;margin-top:8px}.hvleg b{display:block;color:#ffc21a}.hvleg span{font-size:14px}
+.hvshelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0;background:#2a2118;padding:8px;border-radius:10px}
+.hvs{border:2px solid;border-radius:8px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:end;padding:4px;text-align:center;background:#1f2428}
+.hvs span{font-size:10.5px;line-height:1.1;margin-top:2px}.hvq{border-color:#3a4147;border-style:dashed}.hvq b{font-size:28px;color:#4a535a;margin:auto}
+@media (prefers-reduced-motion:reduce){.hvc{animation:none}}
+</style>
 <div class="modal" id="modal" hidden><div class="mcard" id="mcard"></div></div>
 
 <script>
@@ -312,7 +324,7 @@ if(oldCrew){st.crewV=1;st.hired=[0,0,0,0,0];st.wl=[0,0,0,0,0];
   for(let i=0;i<5;i++)st.crew[i]=st.hired[i]?Math.min(1,st.crew[i]||1):0;st.free=0}
 function fixCrew(){if(!st.hired)st.hired=[0,0,0,0,0];if(!st.wl)st.wl=[0,0,0,0,0]}
 const WL=r=>(st.wl&&st.wl[r])||0;
-const wSpeed=r=>1+0.6*WL(r);          /* työnopeus */
+const wSpeed=r=>(1+0.6*WL(r))*(typeof legendMul==='function'?legendMul(r):1);          /* työnopeus */
 const wReach=r=>0.45+0.35*WL(r);      /* työskentelyalue ruutuina */
 const wWage=r=>WAGE*(1+0.3*WL(r));    /* parempi ammattilainen maksaa enemmän */
 const hireCostR=()=>{fixCrew();return Math.round(70*1.8**st.hired.reduce((a,b)=>a+b,0))};
@@ -383,6 +395,52 @@ function cellXY(k){return[pad+(k%N+.5)*cs,pad+(((k/N)|0)+.5)*cs]}
 const runCost=el=>st.use.reduce((a,c,i)=>a+(MACH[i].role===4&&!(job&&job.tr)?0:c*MACH[i].run*el),0);
 function stats(){const L=N*N;let a=0,b=0,c=0,h=0,bad=0,ck=0;for(let k=0;k<L;k++){if(ph[k]>=1)a++;if(ph[k]>=2){b++;if(chk[k])ck++}if(ph[k]>=3)h++;if(ph[k]===4)c++;if(def[k])bad++}return{L,a,b,c,h,bad,ck}}
 function checkDone(){if(!job||finishing)return;const s=stats();if(s.c===s.L)finishing=0.001}
+/* ===== Hiivalaatikko: yllätyslöytö laatan reunalta ja keräiltävät pullot =====
+   Onnistuneen urakan jälkeen laatan reunalle voi ilmestyä hiivalaatikko.
+   Pullot kerätään hyllyyn (Tavoitteet-ikkuna). Sarjan kokoaminen avaa legendaarisen äijän.
+   Laatikoita saa vain pelaamalla, ei rahalla.
+   Testaus: #hiiva osoitteen perässä antaa laatikon jokaisesta onnistuneesta urakasta. */
+const RAR=[{n:'Tavallinen',c:'#b9c0c6',w:60,dup:40},{n:'Harvinainen',c:'#4aa3ff',w:28,dup:120},{n:'Eeppinen',c:'#b07cff',w:10,dup:400},{n:'Legendaarinen',c:'#ffc21a',w:2,dup:1500}];
+const BOTTLES=[
+ {id:'b1',n:'Kuraportteri',r:0,g:'#3a2414',l:'#c9a24a'},{id:'b2',n:'Valumiehen Vaalea',r:0,g:'#6a4a1a',l:'#f2e6c0'},
+ {id:'b3',n:'Liippari Lager',r:0,g:'#2f5a2a',l:'#e0d89a'},{id:'b4',n:'Hiertäjän Hiiva',r:0,g:'#5a3a1e',l:'#d9b07a'},
+ {id:'b5',n:'Raudoittajan Ruskea',r:0,g:'#4a2a18',l:'#c0784a'},
+ {id:'b6',n:'Pakkasrapsakka',r:1,g:'#2a4a6a',l:'#d8f0ff'},{id:'b7',n:'Sadepäivän Sahti',r:1,g:'#33303a',l:'#9cc4ff'},
+ {id:'b8',n:'Korkomiehen Kuohu',r:1,g:'#2a5a3a',l:'#9cf0a8'},{id:'b9',n:'Pumppuauton Pils',r:1,g:'#6a4a10',l:'#ffb84a'},
+ {id:'b10',n:'Hidastin IPA',r:2,g:'#5a2a5a',l:'#e0b0ff'},{id:'b11',n:'Kultapinta',r:2,g:'#6a5010',l:'#ffe27a'},
+ {id:'b12',n:'SBL Legenda',r:3,g:'#1b1f22',l:'#ffc21a'}];
+const LEGENDS=[
+ {id:'kalevi',n:'Kalevi',role:1,need:r=>BOTTLES.filter(b=>b.r===0).every(b=>(hv().c[b.id]||0)>0),d:'Legendaarinen liippaaja: liippaa 30 % nopeammin.',how:'Kerää kaikki 5 tavallista pulloa'},
+ {id:'raimo',n:'Raimo',role:0,need:r=>BOTTLES.filter(b=>b.r===1).every(b=>(hv().c[b.id]||0)>0),d:'Pumppumestari: levittää 30 % nopeammin.',how:'Kerää kaikki 4 harvinaista pulloa'}];
+function hv(){if(!st.hv)st.hv={c:{},u:{}};return st.hv}
+const legendOf=role=>LEGENDS.find(L=>L.role===role&&hv().u[L.id]);
+const legendMul=role=>legendOf(role)?1.3:1;
+let box=null,pendingModal=null;
+function rollBottle(){let r=Math.random()*100,k=0;for(;k<RAR.length;k++){r-=RAR[k].w;if(r<=0)break}k=Math.min(k,3);const pool=BOTTLES.filter(b=>b.r===k);return pool[Math.floor(Math.random()*pool.length)]}
+function boxChance(q,earlyFrac,special){if(special||/hiiva/.test(location.hash))return 1;return Math.min(0.85,0.3+(q>=100?0.2:0)+(earlyFrac>=0.3?0.15:0))}
+function bottleSVG(b,s){return '<svg viewBox="0 0 40 90" width="'+(s*0.45)+'" height="'+s+'" aria-hidden="true"><path d="M15 4h10v18c0 4 9 8 9 18v42c0 3-2 5-5 5H11c-3 0-5-2-5-5V40c0-10 9-14 9-18z" fill="'+b.g+'" stroke="#141414" stroke-width="2.5"/><rect x="14" y="2" width="12" height="6" rx="1.5" fill="#c9ced3" stroke="#141414" stroke-width="2"/><rect x="8" y="46" width="24" height="26" rx="3" fill="'+b.l+'" stroke="#141414" stroke-width="2"/><path d="M11 30c2-3 4-5 4-8" stroke="rgba(255,255,255,.45)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'}
+function openBox(){
+  if(!box||box.open)return;box.open=1;SFX.buy();const got=[];const n=box.n;const before=LEGENDS.filter(L=>hv().u[L.id]).length;
+  for(let i=0;i<n;i++){const b=rollBottle(),isNew=!(hv().c[b.id]>0);hv().c[b.id]=(hv().c[b.id]||0)+1;let dup=0;if(!isNew){dup=Math.round(RAR[b.r].dup*presMul());st.m+=dup}got.push({b,isNew,dup})}
+  const newLeg=[];for(const L of LEGENDS)if(!hv().u[L.id]&&L.need()){hv().u[L.id]=1;newLeg.push(L)}
+  inc('boxes');save();
+  $('mcard').innerHTML='<h2>Hiivalaatikko!</h2><div class="sub">Laatan reunalta löytyi '+n+' pulloa.</div><div class="hvgrid">'+got.map((g,i)=>'<div class="hvc" style="animation-delay:'+(i*0.35)+'s;border-color:'+RAR[g.b.r].c+'">'+bottleSVG(g.b,86)+'<b>'+g.b.n+'</b><span style="color:'+RAR[g.b.r].c+'">'+RAR[g.b.r].n+'</span>'+(g.isNew?'<i class="hvnew">UUSI!</i>':'<span class="sub">Tupla → +'+fmt(g.dup)+'</span>')+'</div>').join('')+'</div>'+
+    newLeg.map(L=>'<div class="hvleg"><b>'+L.n+' liittyi porukkaan!</b><span>'+L.d+'</span></div>').join('')+
+    '<button class="btn" id="hvGo" style="width:100%;margin-top:12px">Jatka</button>';
+  $('modal').hidden=false;if(newLeg.length)setTimeout(()=>SFX.win(),n*350+300);
+  $('hvGo').onclick=()=>{box=null;if(pendingModal){$('mcard').innerHTML=pendingModal;pendingModal=null}else $('modal').hidden=true};
+}
+function boxPos(){return[pad+N*cs-cs*0.55,pad+N*cs+cs*0.1]}
+function drawBox(g,x,y,s){
+  const b=Math.abs(Math.sin(now*4+performance.now()/250))*s*0.25;y-=b;
+  g.fillStyle='rgba(255,210,60,.35)';g.beginPath();g.ellipse(x,y+b+s*0.05,s*1.1,s*0.35,0,0,7);g.fill();
+  g.lineWidth=2;g.strokeStyle='#141414';
+  g.fillStyle='#f2b81c';g.beginPath();g.roundRect(x-s*0.8,y-s*0.9,s*1.6,s*0.9,4);g.fill();g.stroke();
+  g.fillStyle='#d8960e';g.fillRect(x-s*0.8,y-s*0.55,s*1.6,s*0.12);
+  for(let i=0;i<4;i++){g.fillStyle='#6a4a1a';g.beginPath();g.roundRect(x-s*0.62+i*s*0.36,y-s*1.25,s*0.2,s*0.45,3);g.fill();g.stroke();g.fillStyle='#c9ced3';g.fillRect(x-s*0.6+i*s*0.36,y-s*1.3,s*0.16,s*0.08)}
+  g.fillStyle='#141414';g.font='900 '+Math.round(s*0.32)+'px system-ui';g.textAlign='center';g.fillText('HIIVA',x,y-s*0.2);g.textAlign='start';
+}
+
 function endJob(){
   finishing=0;if(!job)return;
   const s=stats(),q=Math.round((1-s.bad/s.L)*100),cl=clsOf(s.ck/s.L),el=now-job.start,late=el>job.time;
@@ -407,7 +465,10 @@ function endJob(){
     '<tr><td>Maine</td><td class="'+(rd>=0?'good':'badc')+'">'+old+' → '+st.rep+'</td></tr>'+(job.special!=null?'<tr><td>Erikoiskohde kartalla</td><td class="'+(spDone?'good':'badc')+'">'+(spDone?'valmis ✓':'yritä uudelleen')+'</td></tr>':'')+'</table>'+
     '<div class="sub">'+(ok?'Hyvä maine tuo isompia ja paremmin maksavia tarjouksia.':'Huono työ laskee mainetta, ja tarjoukset pienenevät.')+'</div>'+
     '<button class="btn" id="mOk" style="width:100%;margin-top:12px">Katso uudet tarjoukset</button>';
-  $('modal').hidden=false;job=null;genOffers();save();
+  const bxp=ok&&!job.tut&&Math.random()<boxChance(q,1-el/job.time,job.special!=null);
+  if(bxp){const[bx,by]=boxPos();box={x:bx,y:by,n:job.special!=null?3:(q>=100?2:1)+(Math.random()<0.25?1:0),t:0};pendingModal=$('mcard').innerHTML;SFX.buy()}
+  else $('modal').hidden=false;
+  job=null;genOffers();save();
 }
 function act(k,t,a,me){
   const rs=rainState();
@@ -445,7 +506,7 @@ function applyAt(x,y){
 }
 const pos=e=>{const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.clientY-r.top;return tiltOn()?tUnproj(sx,sy):{x:sx,y:sy}};
 const gauge=()=>0.5-0.5*Math.cos(hold.t*Math.PI*2*(1.1-0.1*st.up[3]));
-cv.addEventListener('pointerdown',e=>{down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
+cv.addEventListener('pointerdown',e=>{if(box&&!box.open&&view==='site'){openBox();return}down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(view==='map'){mDown={moved:0};mapSwipe(last.x,last.y);return}
   if(tool===3){if(!job||finishing)return;let best=-1,bd=Math.max(cs*1.4,30);for(let p=0;p<NB*NB;p++){if(!canSet(p))continue;const[gx,gy]=pPos(p),d=Math.hypot(pad+gx*cs-last.x,pad+gy*cs-last.y);if(d<bd){bd=d;best=p}}
     if(best>=0){hold={p:best,t:0};const[gx,gy]=pPos(best);worker.x=pad+gx*cs;worker.y=pad+gy*cs;worker.a=-Math.PI/2}return}
@@ -913,6 +974,8 @@ function tiltSprites(g){
 function drawTilt(){
   tiltLayout();const m=ctx;ctx=fctx;fctx.setTransform(dpr,0,0,dpr,0,0);PF=true;try{drawSite()}finally{PF=false;ctx=m}
   ctx.clearRect(0,0,W,W);tiltBackground(ctx);tiltWarp(ctx);tiltSprites(ctx);
+  if(box&&!box.open){const[bx,by,k]=tProj(box.x,box.y);drawBox(ctx,bx,by,Math.max(24,cs*0.9)*k);
+    const w=W*0.86,x0=(W-w)/2;ctx.fillStyle='rgba(20,24,28,.88)';ctx.fillRect(x0,8,w,30);ctx.fillStyle='#ffc21a';ctx.font='800 14px Archivo';ctx.textAlign='center';ctx.fillText('Laatan reunalla on hiivalaatikko! Napauta',W/2,28);ctx.textAlign='start'}
   if(hold){const v=gauge(),z=zone(),gw=W*0.8,gh=Math.max(26,W*0.075),x=(W-gw)/2,y=8;
     ctx.fillStyle='rgba(20,24,28,.88)';ctx.fillRect(x-8,y-6,gw+16,gh+30);ctx.fillStyle='#555d63';ctx.fillRect(x,y,gw,gh);ctx.fillStyle='#3fb950';ctx.fillRect(x+gw*(0.5-z),y,gw*z*2,gh);
     const inz=Math.abs(v-0.5)<z;ctx.fillStyle=inz?'#fff':'#ffc21a';ctx.fillRect(x+gw*v-3,y-4,6,gh+8);
@@ -1151,7 +1214,7 @@ $('coPanel').addEventListener('click',e=>{
   save();renderCo();
 });
 function newPlanet(){
-  const old=PL().n,p=(st.pres||0)+1,keep={snd:st.snd,stats:st.stats,ach:st.ach,xp:st.xp,daily:st.daily};st=fresh();Object.assign(st,keep);st.pres=p;st.tut=TUT.length;st.m=500;job=null;inc('planets');applyPlanet();save();
+  const old=PL().n,p=(st.pres||0)+1,keep={snd:st.snd,stats:st.stats,ach:st.ach,xp:st.xp,daily:st.daily,hv:st.hv};st=fresh();Object.assign(st,keep);st.pres=p;st.tut=TUT.length;st.m=500;job=null;inc('planets');applyPlanet();save();
   $('mcard').innerHTML='<h2>'+old+' on valettu umpeen!</h2><div class="sub">Koko taivaankappale on nyt yhtä betonilaattaa.</div><table><tr><td>Seuraava kohde</td><td>'+PL().n+'</td></tr><tr><td>Pysyvä tuottobonus</td><td class="good">+'+Math.round((presMul()-1)*100)+' %</td></tr></table><div class="sub">'+PL().d+' Porukan tasot ja saavutukset säilyvät.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Aloita: '+PL().n+'</button>';
   $('modal').hidden=false;setView('site');tabsUI();renderRows();
 }
@@ -1231,7 +1294,11 @@ function gainXp(r){const before=lvlOf(r).l;st.xp[r]=(st.xp[r]||0)+1;if(lvlOf(r).
 function claimable(){const d=daily();return d.tasks.some(t=>!t.cl&&dProg(t)>=t.t)||ACH.some(a=>!st.ach[a.id]&&(st.stats[a.k]||0)>=a.t)}
 function goalsHTML(){
   const d=daily(),row=(n,dd,prog,tgt,btn)=>'<div class="row"><div><b>'+n+'</b><span>'+dd+'</span><i class="gbar"><u style="width:'+Math.round(Math.min(1,prog/tgt)*100)+'%"></u></i></div>'+btn+'</div>';
-  let h='<h2>Tavoitteet</h2><h3 style="margin:10px 0 0;font-size:16px">Päivän tehtävät</h3><div class="sub">Uudet tehtävät joka päivä. Palkkio '+fmt(dReward())+' ja +1 maine.</div>';
+  const hc=hv().c,owned=BOTTLES.filter(b=>hc[b.id]>0).length;
+  let h='<h2>Tavoitteet</h2><h3 style="margin:10px 0 0;font-size:16px">Hiivahylly · '+owned+' / '+BOTTLES.length+'</h3><div class="sub">Hiivalaatikoita löytyy laatan reunalta onnistuneiden urakoiden jälkeen. Täydellinen laatu ja nopeus lisäävät mahdollisuutta.</div><div class="hvshelf">'+
+   BOTTLES.map(b=>hc[b.id]>0?'<div class="hvs" style="border-color:'+RAR[b.r].c+'">'+bottleSVG(b,54)+'<span>'+b.n+(hc[b.id]>1?' ×'+hc[b.id]:'')+'</span></div>':'<div class="hvs hvq"><b>?</b><span style="color:'+RAR[b.r].c+'">'+RAR[b.r].n+'</span></div>').join('')+'</div>'+
+   LEGENDS.map(L=>'<div class="row"><div><b>'+L.n+(hv().u[L.id]?' ✓':'')+'</b><span>'+L.d+' '+(hv().u[L.id]?'Mukana porukassa, kun '+TOOLS[L.role].n.toLowerCase()+' on palkattu.':L.how+'.')+'</span></div></div>').join('')+'';
+  h+='<h3 style="margin:10px 0 0;font-size:16px">Päivän tehtävät</h3><div class="sub">Uudet tehtävät joka päivä. Palkkio '+fmt(dReward())+' ja +1 maine.</div>';
   h+=d.tasks.map((t,i)=>{const p=dProg(t);return row(t.n,p+' / '+t.t,p,t.t,t.cl?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-cd="'+i+'"'+(p<t.t?' disabled':'')+'>Lunasta</button>')}).join('');
   h+='<h3 style="margin:14px 0 0;font-size:16px">Saavutukset</h3>';
   h+=ACH.map(a=>{const p=Math.min(a.t,st.stats[a.k]||0),done=st.ach[a.id];return row(a.n,a.d+(a.r?' · palkkio '+fmt(a.r*presMul()):''),p,a.t,done?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-ca="'+a.id+'"'+(p<a.t?' disabled':'')+'>'+(p<a.t?p+' / '+a.t:'Lunasta')+'</button>')}).join('');
@@ -1329,7 +1396,7 @@ function renderRows(){
   $('rows').innerHTML=UP.map(u=>'<div class="row"><div><b>'+u.name+(u.lvl?' · taso '+u.lvl():'')+'</b><span>'+u.desc+'</span></div><button class="buy" id="b'+u.id+'" data-u="'+u.id+'"></button></div>').join('');
   fixCrew();$('crew').innerHTML=TOOLS.map((t,i)=>{const L=WL(i),h=st.hired[i];
     const fx=v=>v.toFixed(1).replace('.',','),stt=h?'<div class="sub" style="flex-basis:100%;margin-top:-4px">Nopeus ×'+fx(wSpeed(i))+' · työalue '+(wReach(i)<0.8?'1 ruutu':fx(wReach(i))+' ruutua')+' · palkka '+wWage(i).toFixed(2).replace('.',',')+' €/s · kokemustaso '+lvlOf(i).l+'</div>':'';
-    return '<div class="row" style="flex-wrap:wrap"><div style="flex:1"><b>'+t.n+(h?' · koulutus '+L:'')+'</b><span>'+CREWD[i]+'</span></div>'+
+    return '<div class="row" style="flex-wrap:wrap"><div style="flex:1"><b>'+t.n+(h&&legendOf(i)?' '+legendOf(i).n+' ★':'')+(h?' · koulutus '+L:'')+'</b><span>'+CREWD[i]+'</span></div>'+
     (h?'<div style="display:flex;flex-direction:column;gap:6px;align-items:end"><button class="buy" data-tr="'+i+'" style="line-height:1.1"><small style="display:block;font-size:11px;font-weight:700">Kouluta</small>'+fmt(trainCost(i))+'</button><button class="reset" style="margin:0;min-height:36px;padding:0 10px" data-on="'+i+'">'+(st.crew[i]?'Mukana':'Penkillä')+'</button></div>':'<button class="buy" data-hi="'+i+'" style="line-height:1.1"><small style="display:block;font-size:11px;font-weight:700">Palkkaa</small>'+fmt(hireCostR())+'</button>')+stt+'</div>'}).join('');
   const seen=new Set();
   $('road').innerHTML=TPL.filter(t=>!seen.has(t.rep)&&seen.add(t.rep)).map(t=>'<li class="'+(t.rep<=st.rep?'on':'')+'"><span>'+(t.rep<=st.rep?'✓ ':'')+TPL.filter(x=>x.rep===t.rep).map(x=>x.n).join(', ')+'</span><span>maine '+t.rep+'</span></li>').join('')+
