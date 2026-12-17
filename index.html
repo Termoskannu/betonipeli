@@ -332,14 +332,56 @@ const trainCost=r=>Math.round(150*2.05**WL(r));
 const clsOf=f=>f>=0.98&&st.up[3]>=2?3:f>=0.9?2:f>=0.5?1:0;
 const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
+/* ===== Valun muodot ja liukuvalu =====
+   vd = tyhjä ruutu (muodon ulkopuolella), ei kuulu laattaan.
+   Liukuvalu: valmistuneet sarakkeet liukuvat kuvan ulkopuolelle ja uutta soraa tulee perään. */
+let vd=new Uint8Array(36);
+const SHAPES={rect:{n:'Suorakaide',f:()=>true},L:{n:'L-malli',f:(i,j,n)=>!(i>=Math.ceil(n*0.55)&&j<Math.floor(n*0.45))},
+ U:{n:'U-malli',f:(i,j,n)=>!(i>=Math.floor(n*0.34)&&i<Math.ceil(n*0.66)&&j<Math.floor(n*0.5))},
+ T:{n:'T-malli',f:(i,j,n)=>j<Math.ceil(n*0.4)||(i>=Math.floor(n*0.3)&&i<Math.ceil(n*0.7))},
+ X:{n:'Risti',f:(i,j,n)=>(i>=Math.floor(n*0.3)&&i<Math.ceil(n*0.7))||(j>=Math.floor(n*0.3)&&j<Math.ceil(n*0.7))},
+ O:{n:'Pyöreä',f:(i,j,n)=>Math.hypot(i+.5-n/2,j+.5-n/2)<=n/2+0.15}};
+function pickShape(size){if(size<8)return Math.random()<0.3?'L':'rect';const k=['rect','rect','L','U','T','X','O'];return k[Math.floor(Math.random()*k.length)]}
+function shapeFill(sh,n){if(!sh||sh==='rect')return 1;let c=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(SHAPES[sh].f(i,j,n))c++;return c/(n*n)}
+function shapeIcon(sh){const n=8,s=3;let r='';for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(SHAPES[sh||'rect'].f(i,j,n))r+='<rect x="'+i*s+'" y="'+j*s+'" width="'+s+'" height="'+s+'"/>';
+  return '<svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-5px;margin-right:4px" fill="#9aa1a7" aria-hidden="true">'+r+'</svg>'}
+function applyShape(sh){vd=new Uint8Array(N*N);if(!sh||sh==='rect')return;for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(!SHAPES[sh].f(i,j,N)){const k=j*N+i;vd[k]=1;ph[k]=4}}
+/* liukuvalu: siirrä 4 saraketta vasemmalle, kun ne ovat valmiit */
+function slipTick(dt){
+  if(!job||!job.slip||finishing)return;
+  if(job.sh>0){job.sh=Math.max(0,job.sh-dt*cs*7);return}
+  if(job.slipLeft<=0)return;
+  for(let j=0;j<N;j++)for(let i=0;i<4;i++)if(ph[j*N+i]!==4)return;
+  let ob=0,oc=0,ol=0;for(let j=0;j<N;j++)for(let i=0;i<4;i++){const k=j*N+i;if(vd[k])continue;ol++;if(def[k])ob++;if(chk[k])oc++}
+  job.ol=(job.ol||0)+ol;job.ob=(job.ob||0)+ob;job.oc=(job.oc||0)+oc;
+  const arrs=[ph,prog,t0,def,chk,rw,rp,cov,tsp,fp,seed,vd];
+  for(const A of arrs)for(let j=0;j<N;j++){for(let i=0;i<N-4;i++)A[j*N+i]=A[j*N+i+4];for(let i=N-4;i<N;i++)A[j*N+i]=0}
+  const add=Math.min(4,job.slipLeft);
+  for(let j=0;j<N;j++)for(let i=N-4;i<N;i++){const k=j*N+i;seed[k]=Math.random();if(i>=N-4+add){vd[k]=1;ph[k]=4}}
+  job.slipLeft-=add;
+  for(let by=0;by<NB;by++){for(let bx=0;bx<NB-1;bx++)pt[by*NB+bx]=pt[by*NB+bx+1];pt[by*NB+NB-1]=0}
+  for(const h of helpers){h.x-=4;h.t=-1}worker.x-=4*cs;hold=null;
+  if(job.fps)job.fps=job.fps.map(q=>({...q,x:q.x-4})).filter(q=>q.x>=0);
+  for(const f of floats)f.x-=4*cs;
+  job.sh=4*cs;doneT=-1;SFX.buy();addFloat(W*0.75,W*0.3,'Liukuvalu etenee +4 m','#ffc21a');
+}
+function slipDone(){return job&&job.slip?Math.round(((job.ol||0)+stats0().c)/N):0}
+function shapeEdges(){
+  if(!vd.some(v=>v))return;const o=Math.max(3,cs*0.16);ctx.strokeStyle='#8a5a2b';ctx.lineWidth=o;ctx.lineCap='square';ctx.beginPath();
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(vd[k])continue;const x=pad+i*cs,y=pad+j*cs;
+    if(i>0&&vd[k-1]){ctx.moveTo(x,y);ctx.lineTo(x,y+cs)}if(i<N-1&&vd[k+1]){ctx.moveTo(x+cs,y);ctx.lineTo(x+cs,y+cs)}
+    if(j>0&&vd[k-N]){ctx.moveTo(x,y);ctx.lineTo(x+cs,y)}if(j<N-1&&vd[k+N]){ctx.moveTo(x,y+cs);ctx.lineTo(x+cs,y+cs)}}
+  ctx.stroke();ctx.strokeStyle='#141414';ctx.lineWidth=1.2;ctx.stroke();
+}
+
 function genOffers(){
   if(st.tut<5){st.offers=[{n:'Harjoituslaatta',size:6,g:'#5d8a3a',cls:1,minQ:80,pay:160,time:900,tut:1}];return}
   const av=TPL.filter(t=>t.rep<=st.rep),maxC=st.rep>=70?3:st.rep>=45?2:st.rep>=18?1:0,o=[];
   for(let i=0;i<3;i++){
     const t=av[Math.max(0,av.length-1-Math.floor(Math.random()**1.6*av.length))];
-    const c=Math.floor(Math.random()*(maxC+1)),cells=t.size*t.size;
+    const c=Math.floor(Math.random()*(maxC+1)),shp=pickShape(t.size),cells=Math.round(t.size*t.size*shapeFill(shp,t.size));
     const tr=st.rep>=12&&Math.random()<0.4,wx=st.rep>=8?pickWx():'norm';
-    o.push({n:t.n,size:t.size,g:t.g,tier:t.rep,cls:c,minQ:MINQ[c],tr,wx,
+    o.push({n:t.n,size:t.size,shape:shp,g:t.g,tier:t.rep,cls:c,minQ:MINQ[c],tr,wx,
       pay:Math.round(cells*4*CM[c]*(tr?1.35:1)*WX[wx].pay*(0.9+Math.random()*0.3)*(1+st.rep/150)*presMul()),
       time:Math.round((25+cells*0.6)*(tr?1.25:1)*(0.9+Math.random()*0.2)+(wx==='sade'?30:0))});
   }
@@ -350,8 +392,8 @@ const repMul=f=>Math.max(0.1,1-Math.max(0,st.rep-(f.tier||0)-15)/40);
 const repGain=f=>Math.round((3+Math.round(f.size/4)+(f.tr?1:0)+f.cls)*repMul(f));
 function showOffers(){
   if(!st.offers.length)genOffers();
-  $('offList').innerHTML=st.offers.map((f,i)=>{const mat=f.size*f.size*MAT;
-    return '<div class="off"><b>'+f.n+'</b><div class="pay">'+fmt(f.pay)+'</div><div class="sub">'+f.size+' × '+f.size+' m · aikaa '+mmss(f.time)+'</div><div class="sub">Sää: <b style="color:'+WX[f.wx||'norm'].c+'">'+WX[f.wx||'norm'].n+'</b>'+(f.wx==='sade'?' (sade alkaa kesken valun)':'')+'</div><div class="sub">Luokka '+CO[f.cls]+(f.tr?' · <b>hiertopinta</b>':'')+' · laatu ≥ '+f.minQ+' % · betoni '+fmt(mat)+' · maine +'+repGain(f)+'</div><button class="buy" data-o="'+i+'"'+'>'+(st.m<mat?'Ota, betoni laskulle':'Ota urakka')+'</button></div>'}).join('');
+  $('offList').innerHTML=st.offers.map((f,i)=>{const mat=Math.round(f.size*(f.len||f.size)*shapeFill(f.shape,f.size)*MAT);
+    return '<div class="off"><b>'+f.n+'</b><div class="pay">'+fmt(f.pay)+'</div><div class="sub">'+shapeIcon(f.shape)+(f.slip?'Liukuvalu '+f.size+' × '+f.len+' m':SHAPES[f.shape||'rect'].n+', '+f.size+' × '+f.size+' m')+' · aikaa '+mmss(f.time)+'</div><div class="sub">Sää: <b style="color:'+WX[f.wx||'norm'].c+'">'+WX[f.wx||'norm'].n+'</b>'+(f.wx==='sade'?' (sade alkaa kesken valun)':'')+'</div><div class="sub">Luokka '+CO[f.cls]+(f.tr?' · <b>hiertopinta</b>':'')+' · laatu ≥ '+f.minQ+' % · betoni '+fmt(mat)+' · maine +'+repGain(f)+'</div><button class="buy" data-o="'+i+'"'+'>'+(st.m<mat?'Ota, betoni laskulle':'Ota urakka')+'</button></div>'}).join('');
   $('offers').hidden=false;
 }
 function rebuildHelpers(){
@@ -359,29 +401,30 @@ function rebuildHelpers(){
   st.use.forEach((c,i)=>{for(let j=0;j<c;j++)helpers.push({role:MACH[i].role,mach:i+1,x:MACH[i].role===0?-0.8:N*(0.3+0.4*j),y:MACH[i].role===0?N*(0.3+0.4*j):N+0.8,t:-1,a:-Math.PI/2,phs:0})});
 }
 function startJob(f){
-  const mat=f.size*f.size*MAT,debt=st.m<mat?Math.round(mat*1.1):0;if(!debt)st.m-=mat;job=Object.assign({},f,{start:now,wg:0,mc:0,debt});doneT=-1;N=f.size;const L=N*N;
+  const mat=Math.round(f.size*(f.len||f.size)*shapeFill(f.shape,f.size)*MAT),debt=st.m<mat?Math.round(mat*1.1):0;if(!debt)st.m-=mat;job=Object.assign({},f,{start:now,wg:0,mc:0,debt});doneT=-1;N=f.size;const L=N*N;
   ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);fp=new Float32Array(L);
+  applyShape(f.shape);if(f.slip){job.slipLeft=f.len-N;job.ol=0;job.ob=0;job.oc=0;job.sh=0}
   job.egg=!f.tut&&Math.random()<EGG_P()?1:0;
   if(job.wx==='sade'){job.rainAt=now+job.time*(0.2+Math.random()*0.3);job.rainLen=20+Math.random()*12}
   seed=Array.from({length:L},()=>Math.random());finishing=0;
   jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();save();
 }
-function jobHeader(f){$('cName').textContent=f.n;$('cReq').textContent=f.size+' × '+f.size+' m · '+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %'}
+function jobHeader(f){$('cName').textContent=f.n;$('cReq').textContent=(f.slip?'Liukuvalu '+f.size+' × '+f.len+' m · ':(f.shape&&f.shape!=='rect'?SHAPES[f.shape].n+' ':'')+f.size+' × '+f.size+' m · ')+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %'}
 function snapJob(){
   if(!job)return null;const r=a=>Array.from(a,v=>Math.round(v*1000)/1000),u=a=>Array.from(a);
-  return{job,now:Math.round(now*1000)/1000,N,ph:u(ph),prog:r(prog),t0:r(t0),def:u(def),chk:u(chk),pt:u(pt),rw:u(rw),rp:r(rp),cov:u(cov),tsp:r(tsp),fp:r(fp),seed:r(seed)};
+  return{job,now:Math.round(now*1000)/1000,N,ph:u(ph),prog:r(prog),t0:r(t0),def:u(def),chk:u(chk),pt:u(pt),rw:u(rw),rp:r(rp),cov:u(cov),tsp:r(tsp),fp:r(fp),vd:u(vd),seed:r(seed)};
 }
 function restoreJob(c){
   try{
     const n=c.N,L=n*n,nb=Math.ceil(n/4),ok=(a,l)=>Array.isArray(a)&&a.length===l;
     if(!c.job||!(n>0&&n<=64)||typeof c.now!=='number'||!['ph','prog','t0','def','chk','rw','rp','cov','tsp','seed'].every(k=>ok(c[k],L))||!ok(c.pt,nb*nb))throw 0;
     job=c.job;now=c.now;N=n;NB=nb;ph=Uint8Array.from(c.ph);prog=Float32Array.from(c.prog);t0=Float32Array.from(c.t0);def=Uint8Array.from(c.def);chk=Uint8Array.from(c.chk);
-    pt=Uint8Array.from(c.pt);rw=Uint8Array.from(c.rw);rp=Float32Array.from(c.rp);cov=Uint8Array.from(c.cov);tsp=Float32Array.from(c.tsp);fp=ok(c.fp,L)?Float32Array.from(c.fp):new Float32Array(L);seed=c.seed.slice();
+    pt=Uint8Array.from(c.pt);rw=Uint8Array.from(c.rw);rp=Float32Array.from(c.rp);cov=Uint8Array.from(c.cov);tsp=Float32Array.from(c.tsp);fp=ok(c.fp,L)?Float32Array.from(c.fp):new Float32Array(L);vd=ok(c.vd,L)?Uint8Array.from(c.vd):new Uint8Array(L);seed=c.seed.slice();
     finishing=0;doneT=-1;hold=null;jobHeader(job);$('offers').hidden=true;layout();rebuildHelpers();checkDone();
     addFloat(W/2,W*0.3,'Urakka jatkuu','#ffc21a');return true;
   }catch(e){job=null;delete st.cur;return false}
 }
-function emptyField(){N=6;const L=36;rw=new Uint8Array(L);fp=new Float32Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);seed=Array.from({length:L},()=>Math.random());
+function emptyField(){N=6;const L=36;vd=new Uint8Array(L);rw=new Uint8Array(L);fp=new Float32Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);seed=Array.from({length:L},()=>Math.random());
   $('cName').textContent='Valitse urakka';$('cReq').textContent=''+(PI()?PL().n+' · ':'')+'Maine ratkaisee, millaisia tarjouksia saat.';layout();helpers=[];showOffers()}
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth||300;
@@ -393,7 +436,10 @@ const ro=new ResizeObserver(layout);ro.observe(cv);
 function addFloat(x,y,s,col){if(floats.length<14)floats.push({x,y,t:0,s,col})}
 function cellXY(k){return[pad+(k%N+.5)*cs,pad+(((k/N)|0)+.5)*cs]}
 const runCost=el=>st.use.reduce((a,c,i)=>a+(MACH[i].role===4&&!(job&&job.tr)?0:c*MACH[i].run*el),0);
-function stats(){const L=N*N;let a=0,b=0,c=0,h=0,bad=0,ck=0;for(let k=0;k<L;k++){if(ph[k]>=1)a++;if(ph[k]>=2){b++;if(chk[k])ck++}if(ph[k]>=3)h++;if(ph[k]===4)c++;if(def[k])bad++}return{L,a,b,c,h,bad,ck}}
+function stats0(){let c=0;for(let k=0;k<N*N;k++)if(!vd[k]&&ph[k]===4)c++;return{c}}
+function stats(){let L=0;let a=0,b=0,c=0,h=0,bad=0,ck=0;for(let k=0;k<N*N;k++){if(vd[k])continue;L++;if(ph[k]>=1)a++;if(ph[k]>=2){b++;if(chk[k])ck++}if(ph[k]>=3)h++;if(ph[k]===4)c++;if(def[k])bad++}
+  if(job&&job.slip){const o=job.ol||0;L+=o;a+=o;b+=o;h+=o;c+=o;bad+=job.ob||0;ck+=job.oc||0;if(job.slipLeft>0)L+=job.slipLeft*N}
+  return{L,a,b,c,h,bad,ck}}
 function checkDone(){if(!job||finishing)return;const s=stats();if(s.c===s.L)finishing=0.001}
 /* ===== Hiivalaatikko: yllätyslöytö laatan reunalta ja keräiltävät pullot =====
    Onnistuneen urakan jälkeen laatan reunalle voi ilmestyä hiivalaatikko.
@@ -488,8 +534,10 @@ function act(k,t,a,me){
   prog[k]=0;ph[k]=t===2?4:sp+1;t0[k]=now;if(t===0)tsp[k]=now;if(me){SFX.cell(t===4?3:t===2?4:t);inc('cellsMe')}if(t===1){chk[k]=pt[pointOf(k)]===1?1:0;if(fp[k]){fp[k]=0;cleanFps()}}if(t===2)checkDone();
 }
 const pointOf=k=>Math.floor(((k/N)|0)/4)*NB+Math.floor((k%N)/4);
-function pPos(p){const bx=p%NB,by=(p/NB)|0,x0=bx*4,y0=by*4;return[x0+Math.min(4,N-x0)/2,y0+Math.min(4,N-y0)/2]}
-function pCell(p){const[x,y]=pPos(p);return Math.min(N-1,Math.floor(y))*N+Math.min(N-1,Math.floor(x))}
+function pPos0(p){const bx=p%NB,by=(p/NB)|0,x0=bx*4,y0=by*4;return[x0+Math.min(4,N-x0)/2,y0+Math.min(4,N-y0)/2]}
+function pPos(p){const c=pPos0(p);if(!vd||!vd.some(v=>v))return c;const k=pCell(p);return vd[k]?c:[k%N+.5,((k/N)|0)+.5]}
+function pCell(p){const[x,y]=pPos0(p);const k0=Math.min(N-1,Math.floor(y))*N+Math.min(N-1,Math.floor(x));if(!vd||!vd[k0])return k0;
+  const bx=p%NB,by=(p/NB)|0;let best=k0,bd=1e9;for(let j=by*4;j<Math.min(N,by*4+4);j++)for(let i=bx*4;i<Math.min(N,bx*4+4);i++){const k=j*N+i;if(vd[k])continue;const d=Math.hypot(i+.5-x,j+.5-y);if(d<bd){bd=d;best=k}}return best}
 const canSet=p=>ph[pCell(p)]===1&&pt[p]!==1;
 const zone=()=>0.08+0.025*st.up[3];
 function setPoint(p,ok,me){pt[p]=ok?1:2;const[x,y]=pPos(p);if(me&&ok)inc('korkoOk');if(!me)gainXp(3);if(me){ok?SFX.korkoOk():SFX.korkoBad();if(ok)rings.push({x:pad+x*cs,y:pad+y*cs,t:0})}else SFX.korkoBot(ok);addFloat(pad+x*cs,pad+y*cs-14,ok?'Korko oikein!':'Ohi korosta',ok?'#9cf0a8':'#ff8a8a')}
@@ -998,9 +1046,10 @@ function drawSite(){
   ctx.fillStyle=PL().ground||(job?job.g:'#5d8a3a');ctx.fillRect(0,0,W,W);
   if(job)siteDeco();
   toonFrame();
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++)cellDraw(j*N+i,pad+i*cs,pad+j*cs);
-  toonEdges();
-  if(job)for(let p=0;p<NB*NB;p++){const[gx,gy]=pPos(p),x=pad+gx*cs,y=pad+gy*cs,r=Math.max(5,cs*0.22),c=canSet(p);
+  ctx.save();if(job&&job.sh){ctx.beginPath();ctx.rect(pad,0,W-2*pad,W);ctx.clip();ctx.translate(job.sh,0)}
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(vd[k]){const x=pad+i*cs,y=pad+j*cs;ctx.fillStyle=PL().ground||(job?job.g:'#5d8a3a');ctx.fillRect(x-.5,y-.5,cs+1,cs+1);ctx.fillStyle='rgba(0,0,0,.08)';if(seed[k]>0.5)ctx.fillRect(x+cs*seed[k]*0.6,y+cs*0.4,3,3);continue}cellDraw(k,pad+i*cs,pad+j*cs)}
+  toonEdges();shapeEdges();ctx.restore();
+  if(job)for(let p=0;p<NB*NB;p++){if(vd[pCell(p)])continue;const[gx,gy]=pPos(p),x=pad+gx*cs,y=pad+gy*cs,r=Math.max(5,cs*0.22),c=canSet(p);
     ctx.fillStyle=pt[p]===1?'#3fb950':pt[p]===2?'#e0352b':c?'rgba(255,214,60,'+(0.6+0.4*Math.sin(now*6))+')':'rgba(255,255,255,.35)';
     ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1.5;ctx.stroke();
     ctx.beginPath();ctx.moveTo(x-r*0.6,y);ctx.lineTo(x+r*0.6,y);ctx.moveTo(x,y-r*0.6);ctx.lineTo(x,y+r*0.6);ctx.stroke()}
@@ -1152,15 +1201,15 @@ function mapTap(x,y){
   const s=specials().find(s=>s.k===k);if(s){specialDialog(s);return}
   const t=terr(i,j);if(!c.done[k])addFloat(x,y,!techOK(t)?TER[t].n+': tarvitaan '+TECH[TER[t].tech].n:!covered(i,j)?'Ei aseman kantamalla':TER[t].n,'#fff');
 }
-function specialOffer(s){const c=co(),size=12+c.sc*2,cells=size*size;
-  return{n:s.n,size,g:'#6f7273',tier:100,cls:Math.min(3,1+Math.floor(c.sc/2)),minQ:85+c.sc*2,tr:c.sc>=1,special:s.k,sc:c.sc,
+function specialOffer(s){const c=co(),size=12,len=24+8*c.sc,cells=size*len;
+  return{n:s.n,size,len,slip:1,g:'#6f7273',tier:100,cls:Math.min(3,1+Math.floor(c.sc/2)),minQ:85+c.sc*2,tr:c.sc>=1,special:s.k,sc:c.sc,
     pay:Math.round(lotPay()*12),time:Math.round((25+cells*0.6)*1.45)}}
 function specialDialog(s){
   const c=co();
   if(c.done[s.k]){$('mcard').innerHTML='<h2>'+s.n+'</h2><div class="sub">Tämä erikoiskohde on valmis.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';$('modal').hidden=false;return}
   const f=specialOffer(s),busy=!!job;
-  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">Tämän kohteen valat itse työmaalla omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
-   '<tr><td>Koko</td><td>'+f.size+' × '+f.size+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
+  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">Liukuvalu: laatta valetaan pitkänä kaistana. Kun etureunan sarakkeet ovat valmiit, valmis lattia liukuu kuvan ulkopuolelle ja uutta soraa tulee perään. Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
+   '<tr><td>Koko</td><td>Liukuvalu '+f.size+' × '+f.len+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
    (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
    '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
   $('modal').hidden=false;
@@ -1317,7 +1366,7 @@ $('mcard').addEventListener('click',e=>{
 let prev=performance.now(),uiT=0,saveT=0;
 function loop(t){
   const dt=Math.min(0.05,(t-prev)/1000);prev=t;
-  simMap(dt);
+  simMap(dt);slipTick(dt);
   if(job&&!finishing&&view==='site'){now+=dt;ageCells(dt);updHelpers(dt);passerby(dt);if(hold){hold.t+=dt;if(!canSet(hold.p))hold=null}}
   for(const f of floats)f.t+=dt*1.2;floats=floats.filter(f=>f.t<1);
   for(const m of mist)m.t+=dt*2;mist=mist.filter(m=>m.t<1);
