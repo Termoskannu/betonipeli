@@ -297,7 +297,7 @@ const WX={norm:{n:'Pouta',set:1,spray:1,ripe:1,hard:1,pay:1,c:'#7fb3e0'},viil:{n
 const wxf=k=>job&&job.wx?WX[job.wx][k]:1;
 const SET=()=>35*(1+0.25*st.ret)*wxf('set'),SPRAY=()=>30*(1+0.25*st.ret)*wxf('spray'),RIPE=()=>7*(1+0.25*st.ret)*wxf('ripe'),HARD=()=>30*(1+0.25*st.ret)*wxf('hard');
 const DRY=5,WIN=8,FREEZE=45;
-let rw,rp,cov,tsp;
+let rw,rp,cov,tsp,fp;
 function rainState(){if(!job||job.wx!=='sade')return'none';const e=job.rainAt+job.rainLen;return now<job.rainAt?'before':now<e?'rain':now<e+DRY?'dry':now<e+DRY+WIN?'win':'over'}
 let pickWx=function(){const r=Math.random();return r<0.4?'norm':r<0.55?'viil':r<0.75?'helle':r<0.9?'sade':'pakk'}
 const src=t=>t===0?0:t===1?1:t===4?2:(job&&job.tr?3:2);
@@ -348,7 +348,8 @@ function rebuildHelpers(){
 }
 function startJob(f){
   const mat=f.size*f.size*MAT,debt=st.m<mat?Math.round(mat*1.1):0;if(!debt)st.m-=mat;job=Object.assign({},f,{start:now,wg:0,mc:0,debt});doneT=-1;N=f.size;const L=N*N;
-  ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);
+  ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);fp=new Float32Array(L);
+  job.egg=!f.tut&&Math.random()<EGG_P()?1:0;
   if(job.wx==='sade'){job.rainAt=now+job.time*(0.2+Math.random()*0.3);job.rainLen=20+Math.random()*12}
   seed=Array.from({length:L},()=>Math.random());finishing=0;
   jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();save();
@@ -356,19 +357,19 @@ function startJob(f){
 function jobHeader(f){$('cName').textContent=f.n;$('cReq').textContent=f.size+' × '+f.size+' m · '+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %'}
 function snapJob(){
   if(!job)return null;const r=a=>Array.from(a,v=>Math.round(v*1000)/1000),u=a=>Array.from(a);
-  return{job,now:Math.round(now*1000)/1000,N,ph:u(ph),prog:r(prog),t0:r(t0),def:u(def),chk:u(chk),pt:u(pt),rw:u(rw),rp:r(rp),cov:u(cov),tsp:r(tsp),seed:r(seed)};
+  return{job,now:Math.round(now*1000)/1000,N,ph:u(ph),prog:r(prog),t0:r(t0),def:u(def),chk:u(chk),pt:u(pt),rw:u(rw),rp:r(rp),cov:u(cov),tsp:r(tsp),fp:r(fp),seed:r(seed)};
 }
 function restoreJob(c){
   try{
     const n=c.N,L=n*n,nb=Math.ceil(n/4),ok=(a,l)=>Array.isArray(a)&&a.length===l;
     if(!c.job||!(n>0&&n<=64)||typeof c.now!=='number'||!['ph','prog','t0','def','chk','rw','rp','cov','tsp','seed'].every(k=>ok(c[k],L))||!ok(c.pt,nb*nb))throw 0;
     job=c.job;now=c.now;N=n;NB=nb;ph=Uint8Array.from(c.ph);prog=Float32Array.from(c.prog);t0=Float32Array.from(c.t0);def=Uint8Array.from(c.def);chk=Uint8Array.from(c.chk);
-    pt=Uint8Array.from(c.pt);rw=Uint8Array.from(c.rw);rp=Float32Array.from(c.rp);cov=Uint8Array.from(c.cov);tsp=Float32Array.from(c.tsp);seed=c.seed.slice();
+    pt=Uint8Array.from(c.pt);rw=Uint8Array.from(c.rw);rp=Float32Array.from(c.rp);cov=Uint8Array.from(c.cov);tsp=Float32Array.from(c.tsp);fp=ok(c.fp,L)?Float32Array.from(c.fp):new Float32Array(L);seed=c.seed.slice();
     finishing=0;doneT=-1;hold=null;jobHeader(job);$('offers').hidden=true;layout();rebuildHelpers();checkDone();
     addFloat(W/2,W*0.3,'Urakka jatkuu','#ffc21a');return true;
   }catch(e){job=null;delete st.cur;return false}
 }
-function emptyField(){N=6;const L=36;rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);seed=Array.from({length:L},()=>Math.random());
+function emptyField(){N=6;const L=36;rw=new Uint8Array(L);fp=new Float32Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);seed=Array.from({length:L},()=>Math.random());
   $('cName').textContent='Valitse urakka';$('cReq').textContent=''+(PI()?PL().n+' · ':'')+'Maine ratkaisee, millaisia tarjouksia saat.';layout();helpers=[];showOffers()}
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth||300;
@@ -415,12 +416,15 @@ function act(k,t,a,me){
     if(rs==='win'){rp[k]+=a*(me?3:1.8);if(rp[k]>=1){rw[k]=0;rp[k]=0;const[x,y]=cellXY(k);addFloat(x,y,'Korjattu','#9cf0a8');if(me)SFX.cell(3)}}
     else if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,rs==='rain'?'Sataa vielä':'Vielä märkä','#cfd8ff');SFX.wet()}
     return}
+  if(fp[k]>0&&ph[k]>=2&&ph[k]<=3){const fix=ph[k]===3?4:1;
+    if(t===fix){if(me){fp[k]-=a*3;if(fp[k]<=0){fp[k]=0;cleanFps();const[x,y]=cellXY(k);addFloat(x,y,'Korjattu','#9cf0a8');SFX.cell(fix===4?3:1)}}return}
+    if(t===2||t===4){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,fix===4?'Hierrä jäljet ensin':'Liippaa jäljet ensin','#ffd27a');SFX.wet()}return}}
   if(t===4&&!(job&&job.tr)){if(me&&now-wetMsgT>1.5){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Hiertoa ei vaadita','#cfd8ff')}return}
   if(t===2&&rs==='rain'){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Sateella ei voi ruiskuttaa','#cfd8ff');SFX.wet()}return}
   const sp=src(t);if(ph[k]!==sp)return;
   if(t===4&&now-t0[k]<RIPE()){if(now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Liian märkä','#cfd8ff');if(me)SFX.wet()}return}
   prog[k]+=a;if(prog[k]<1)return;
-  prog[k]=0;ph[k]=t===2?4:sp+1;t0[k]=now;if(t===0)tsp[k]=now;if(me){SFX.cell(t===4?3:t===2?4:t);inc('cellsMe')}if(t===1)chk[k]=pt[pointOf(k)]===1?1:0;if(t===2)checkDone();
+  prog[k]=0;ph[k]=t===2?4:sp+1;t0[k]=now;if(t===0)tsp[k]=now;if(me){SFX.cell(t===4?3:t===2?4:t);inc('cellsMe')}if(t===1){chk[k]=pt[pointOf(k)]===1?1:0;if(fp[k]){fp[k]=0;cleanFps()}}if(t===2)checkDone();
 }
 const pointOf=k=>Math.floor(((k/N)|0)/4)*NB+Math.floor((k%N)/4);
 function pPos(p){const bx=p%NB,by=(p/NB)|0,x0=bx*4,y0=by*4;return[x0+Math.min(4,N-x0)/2,y0+Math.min(4,N-y0)/2]}
@@ -428,7 +432,7 @@ function pCell(p){const[x,y]=pPos(p);return Math.min(N-1,Math.floor(y))*N+Math.m
 const canSet=p=>ph[pCell(p)]===1&&pt[p]!==1;
 const zone=()=>0.08+0.025*st.up[3];
 function setPoint(p,ok,me){pt[p]=ok?1:2;const[x,y]=pPos(p);if(me&&ok)inc('korkoOk');if(!me)gainXp(3);if(me){ok?SFX.korkoOk():SFX.korkoBad();if(ok)rings.push({x:pad+x*cs,y:pad+y*cs,t:0})}else SFX.korkoBot(ok);addFloat(pad+x*cs,pad+y*cs-14,ok?'Korko oikein!':'Ohi korosta',ok?'#9cf0a8':'#ff8a8a')}
-const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
+const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(fp[k]>0&&(h.role===2||h.role===4))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
 function applyAt(x,y){
   if(!job||finishing||tool===3)return;
   const gx=(x-pad)/cs,gy=(y-pad)/cs,r=R(tool),amt=TOOLS[tool].amt*(1+st.up[tool]*0.25);let early=-1;
@@ -530,6 +534,50 @@ function korkomies(h,dt){
   if(d>0.15){const sp=Math.min(d,dt*2.2);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);h.phs+=sp*6;return}
   h.a=-Math.PI/2;h.w=(h.w||0)+dt*(1+st.up[3]*0.35)*lvlMul(3)*wSpeed(3);
   if(h.w>=2.5){h.w=0;setPoint(h.t,Math.random()<Math.min(0.97,0.7+0.07*st.up[3]+0.05*WL(3)))}
+}
+/* ===== Easter egg: ohikulkija oikaisee tuoreen valun yli =====
+   Joskus siviili (mies tai nainen) kävelee laatan poikki ja jättää jalanjäljet.
+   Pelaaja korjaa ne sen työvaiheen työkalulla, jossa ruutu on: liipattu pinta
+   liipataan uudelleen, hierretty hierretään uudelleen. Märässä betonissa jäljet
+   lähtevät tavallisessa liippauksessa. Jäljillä olevaa ruutua ei voi ruiskuttaa.
+   Testaus: lisää osoitteen perään #ohikulkija, niin ohikulkija tulee joka urakassa. */
+const EGG_P=()=>/ohikulkija/.test(location.hash)?1:0.1;
+const PSG_SAY=[['Oikotie!','Ai tää on märkää?','Kato, betonia!'],['Hups, märkää!','Ei näkyny kylttiä!','Anteeks, mä vaan oikasen!']];
+const PSG_YELL=['HEI! Märkää betonia!','Ei sieltä!','Kierrä, kierrä!'];
+let eggT=0;
+const cleanFps=()=>{if(job&&job.fps)job.fps=job.fps.filter(q=>fp[(q.y|0)*N+(q.x|0)]>0)};
+/* 0 = ei jälkiä, 1 = liippaus, 2 = hierto, 3 = molemmat */
+function fpTodo(){if(!job||!fp)return 0;let r=0;for(let k=0;k<N*N;k++)if(fp[k]>0)r|=ph[k]===3?2:1;return r}
+function passerby(dt){
+  if(!job||!job.egg)return;
+  if(job.egg===1){eggT+=dt;if(eggT<0.5)return;eggT=0;let f=0;for(let k=0;k<N*N;k++)if(ph[k]>=1&&ph[k]<=3)f++;
+    if(f<N*N*0.3)return;
+    const lt=Math.random()<0.5,y=N*(0.25+Math.random()*0.5),ty=Math.max(0.6,Math.min(N-0.6,y+(Math.random()-.5)*N*0.35));
+    job.psg={x:lt?-1.5:N+1.5,y,tx:lt?N+1.5:-1.5,ty,w:Math.random()<0.5?1:0,v:Math.floor(Math.random()*3),phs:0,d:0,side:1,wait:-1,said:0,yell:0};
+    job.fps=job.fps||[];job.egg=2;return}
+  const p=job.psg;if(!p)return;
+  if(p.wait>0){p.wait-=dt;if(p.wait<=0)p.wait=0;return}
+  const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);
+  if(d<0.1){delete job.psg;return}
+  const sp=Math.min(d,dt*(p.wait===0?1.6:1.1)*Math.max(1,N/10)),ux=dx/d,uy=dy/d;
+  p.x+=ux*sp;p.y+=uy*sp;p.phs+=sp*9;p.d+=sp;
+  /* keskellä laattaa pysähtyy hetkeksi ihmettelemään */
+  if(p.wait<0&&p.x>N*0.4&&p.x<N*0.6){p.wait=1.4;const L=PSG_SAY[p.w];addFloat(pad+p.x*cs,pad+p.y*cs-cs*0.6,L[Math.floor(Math.random()*L.length)],'#ffffff')}
+  if(p.d>=0.36){p.d=0;p.side=-p.side;const fx=p.x-uy*0.1*p.side,fy=p.y+ux*0.1*p.side;
+    if(fx>=0&&fy>=0&&fx<N&&fy<N){const k=(fy|0)*N+(fx|0);
+      if(ph[k]>=1&&ph[k]<=3&&!cov[k]){fp[k]=1;if(job.fps.length<600)job.fps.push({x:fx,y:fy,a:Math.atan2(uy,ux),s:p.side});
+        if(thr('step',260))SFX.wet();
+        if(!p.yell){p.yell=1;addFloat(worker.x,worker.y-cs*0.5,PSG_YELL[Math.floor(Math.random()*PSG_YELL.length)],'#ffd27a')}}}}
+}
+/* jalanjäljet tasoon: kengänpohja ja korko, haalistuvat korjauksen edetessä */
+function drawFps(){
+  if(!job.fps||!job.fps.length)return;const L=cs*0.27,Wd=cs*0.1;
+  for(const q of job.fps){const k=(q.y|0)*N+(q.x|0),v=fp[k];if(!(v>0))continue;
+    ctx.save();ctx.translate(pad+q.x*cs,pad+q.y*cs);ctx.rotate(q.a);ctx.fillStyle='rgba(48,50,54,'+(0.6*Math.min(1,v))+')';
+    ctx.beginPath();ctx.ellipse(L*0.18,0,L*0.32,Wd*0.55,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(-L*0.33,0,L*0.17,Wd*0.45,0,0,7);ctx.fill();ctx.restore()}
+  /* kiirehehku jälkiruuduille */
+  const a=0.45+0.35*Math.sin(now*7);ctx.strokeStyle='rgba(255,200,60,'+a+')';ctx.lineWidth=Math.max(1.5,cs*0.06);
+  for(let k=0;k<N*N;k++)if(fp[k]>0){const[x,y]=cellXY(k);ctx.strokeRect(x-cs/2+1.5,y-cs/2+1.5,cs-3,cs-3)}
 }
 function person(x,y,a,phs,s,helmet,t){
   const c=Math.cos(a),n=Math.sin(a),bx=x-c*s*0.9,by=y-n*s*0.9,sw=Math.sin(phs)*s*0.25;
@@ -693,6 +741,7 @@ function drawWx(){
   else if(rs==='before'&&job.rainAt-now<10)banner(WX.sade.n+' alkaa '+mmss(job.rainAt-now)+(st.gear[0]&&!job.covered?' · peitä laatta':''),'#9cc4ff');
   else if(rs==='dry'&&rw.some(v=>v))banner('Pinta kuivuu · '+mmss(job.rainAt+job.rainLen+DRY-now),'#cfd8ff');
   else if(rs==='win'&&rw.some(v=>v))banner('Hierrä vaurioituneet ruudut nyt! '+mmss(job.rainAt+job.rainLen+DRY+WIN-now),'#c9a8ff');
+  else{const f=fpTodo();if(f)banner('Jalanjälkiä laatassa! '+(f===3?'Liippaa ja hierrä':f===2?'Hierrä':'Liippaa')+' uudelleen','#ffd27a')}
 }
 /* sarjakuvatyyli: muottilaudat, ääriviivat työvaiheiden rajoille ja ruohotupsut */
 function toonFrame(){
@@ -790,12 +839,62 @@ function comicWorker(g,cx,cy,s,t,helmet,flip,look,step,leaving){
   cInk(g,cP2(p=>p.ellipse(s*.55,-s*1.1,s*.09,s*.08,0,0,7)),'#2e2a26',lw*.8);
   g.restore();
 }
+/* siviili ohikulkija: sama sarjakuvaviiva kuin äijillä, mutta arkivaatteet, ei kypärää eikä huomiotakkia.
+   w = 1 nainen, 0 mies; v = vaatevaihtoehto */
+function comicCivilian(g,cx,cy,s,w,step,flip,v){
+  const lw=Math.max(1.2,s*.05);g.save();g.translate(cx,cy);if(flip)g.scale(-1,1);
+  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,0,s*.48,s*.12,0,0,7);g.fill();
+  const lo=Math.sin(step)*s*.09;
+  if(w){
+    const coat=['#4f7fa8','#8e4b5e','#b9873a'][v],hair=['#6b4a2e','#d1a85a','#2a211c'][v];
+    /* hiukset pään takana */
+    cInk(g,cP2(p=>{p.moveTo(-s*.24,-s*2.18);p.quadraticCurveTo(-s*.34,-s*1.85,-s*.28,-s*1.6);p.lineTo(s*.28,-s*1.6);p.quadraticCurveTo(s*.34,-s*1.85,s*.24,-s*2.18);p.closePath()}),hair,lw);
+    cInk(g,crp(-s*.28,-s*.12+lo,s*.22,s*.13,3),'#2a2420',lw);cInk(g,crp(s*.06,-s*.12-lo,s*.22,s*.13,3),'#2a2420',lw);
+    cInk(g,crp(-s*.24,-s*.75,s*.15,s*.66+lo,3),'#4a3c3a',lw);cInk(g,crp(s*.09,-s*.75,s*.15,s*.66-lo,3),'#4a3c3a',lw);
+    const ct=cP2(p=>{p.moveTo(-s*.42,-s*1.74);p.quadraticCurveTo(-s*.5,-s*1.4,-s*.46,-s*.66);p.lineTo(s*.46,-s*.66);p.quadraticCurveTo(s*.5,-s*1.4,s*.42,-s*1.74);p.quadraticCurveTo(0,-s*1.84,-s*.42,-s*1.74);p.closePath()});
+    cInk(g,ct,coat,lw);cHatch(g,ct,0,-s*1.8,s*.5,s*1.15,4,.2);
+    g.fillStyle='rgba(20,20,20,.55)';g.fillRect(-s*.44,-s*1.2,s*.88,s*.07);
+    g.strokeStyle=CINK;g.lineWidth=lw*.6;g.beginPath();g.moveTo(0,-s*1.78);g.lineTo(0,-s*.67);g.stroke();
+    cInk(g,cP2(p=>{p.moveTo(-s*.4,-s*1.7);p.quadraticCurveTo(-s*.6,-s*1.4,-s*.52,-s*1.05);p.lineTo(-s*.38,-s*1.07);p.quadraticCurveTo(-s*.42,-s*1.4,-s*.28,-s*1.62);p.closePath()}),coat,lw);
+    cInk(g,cP2(p=>p.ellipse(-s*.46,-s*1.02,s*.07,s*.07,0,0,7)),cSKIN,lw*.8);
+    /* käsilaukku olalla */
+    g.strokeStyle=CINK;g.lineWidth=lw*.8;g.beginPath();g.moveTo(s*.34,-s*1.7);g.lineTo(s*.56,-s*1.12);g.stroke();
+    cInk(g,crp(s*.42,-s*1.16,s*.3,s*.26,4),'#7a4a2a',lw*.8);
+  }else{
+    const jk=['#a8553f','#5b6e4c','#6f767e'][v];
+    cInk(g,crp(-s*.33,-s*.14+lo,s*.27,s*.15,3),'#5a3a24',lw);cInk(g,crp(s*.06,-s*.14-lo,s*.27,s*.15,3),'#5a3a24',lw);
+    const jn=cP2(p=>{p.roundRect(-s*.3,-s*1.0,s*.27,s*.88+lo,4);p.roundRect(s*.03,-s*1.0,s*.27,s*.88-lo,4)});cInk(g,jn,'#3d5a80',lw);cHatch(g,jn,-s*.3,-s*1.0,s*.6,s*.9,5,.18);
+    const bd=cP2(p=>{p.moveTo(-s*.46,-s*1.76);p.quadraticCurveTo(-s*.54,-s*1.45,-s*.42,-s*.95);p.lineTo(s*.42,-s*.95);p.quadraticCurveTo(s*.54,-s*1.45,s*.46,-s*1.76);p.quadraticCurveTo(0,-s*1.86,-s*.46,-s*1.76);p.closePath()});
+    cInk(g,bd,jk,lw);cHatch(g,bd,0,-s*1.82,s*.5,s*.88,4,.2);
+    g.strokeStyle=CINK;g.lineWidth=lw*.6;g.beginPath();g.moveTo(s*.02,-s*1.8);g.lineTo(s*.02,-s*.96);g.stroke();
+    cInk(g,cP2(p=>{p.moveTo(-s*.44,-s*1.7);p.quadraticCurveTo(-s*.64,-s*1.4,-s*.55,-s*1.1);p.lineTo(-s*.4,-s*1.12);p.quadraticCurveTo(-s*.45,-s*1.4,-s*.32,-s*1.62);p.closePath()}),jk,lw);
+    cInk(g,cP2(p=>p.ellipse(-s*.49,-s*1.06,s*.08,s*.075,0,0,7)),cSKIN,lw*.8);
+  }
+  const hd=cP2(p=>{p.moveTo(-s*.19,-s*2.15);p.quadraticCurveTo(-s*.23,-s*1.86,-s*.13,-s*1.78);p.quadraticCurveTo(0,-s*1.73,s*.13,-s*1.78);p.quadraticCurveTo(s*.23,-s*1.86,s*.19,-s*2.15);p.quadraticCurveTo(0,-s*2.3,-s*.19,-s*2.15);p.closePath()});
+  cInk(g,hd,cSKIN,lw);
+  g.save();g.clip(hd);
+  if(w){g.fillStyle=['#6b4a2e','#d1a85a','#2a211c'][v];g.beginPath();g.moveTo(-s*.26,-s*1.98);g.quadraticCurveTo(-s*.1,-s*2.1,s*.04,-s*2.02);g.quadraticCurveTo(s*.16,-s*2.12,s*.26,-s*1.98);g.lineTo(s*.26,-s*2.4);g.lineTo(-s*.26,-s*2.4);g.fill()}
+  else{g.fillStyle='rgba(70,50,35,.8)';g.beginPath();g.moveTo(-s*.24,-s*1.96);g.quadraticCurveTo(-s*.22,-s*1.75,0,-s*1.73);g.quadraticCurveTo(s*.22,-s*1.75,s*.24,-s*1.96);g.quadraticCurveTo(s*.1,-s*1.88,0,-s*1.9);g.quadraticCurveTo(-s*.1,-s*1.88,-s*.24,-s*1.96);g.fill();
+    g.fillStyle=v===2?'#2f4f7a':'#4a3626';g.fillRect(-s*.3,-s*2.4,s*.6,v===2?s*.3:s*.25)}
+  g.restore();
+  if(!w&&v===2){cInk(g,crp(-s*.22,-s*2.15,s*.44,s*.07,2),'#2f4f7a',lw*.8);cInk(g,cP2(p=>p.arc(0,-s*2.36,s*.05,0,7)),'#e9e2cf',lw*.6)}
+  g.strokeStyle=CINK;g.lineCap='round';g.lineWidth=lw*(w?.6:.9);g.beginPath();g.moveTo(-s*.15,-s*2.06);g.lineTo(-s*.04,-s*2.04);g.moveTo(s*.15,-s*2.06);g.lineTo(s*.04,-s*2.04);g.stroke();
+  if(s>14){g.lineWidth=lw*.8;g.beginPath();g.moveTo(-s*.12,-s*2.0);g.lineTo(-s*.06,-s*2.0);g.moveTo(s*.12,-s*2.0);g.lineTo(s*.06,-s*2.0);g.stroke()}
+  if(!w){/* oikea käsi pitää puhelinta: katse ruudussa, ei betonissa */
+    cInk(g,cP2(p=>{p.moveTo(s*.44,-s*1.7);p.quadraticCurveTo(s*.62,-s*1.45,s*.4,-s*1.3);p.lineTo(s*.3,-s*1.42);p.quadraticCurveTo(s*.42,-s*1.5,s*.32,-s*1.62);p.closePath()}),['#a8553f','#5b6e4c','#6f767e'][v],lw);
+    cInk(g,crp(s*.2,-s*1.56,s*.13,s*.2,2),'#22262a',lw*.7);g.fillStyle='#9fd8ff';g.fillRect(s*.225,-s*1.535,s*.08,s*.13);
+    cInk(g,cP2(p=>p.ellipse(s*.31,-s*1.36,s*.07,s*.065,0,0,7)),cSKIN,lw*.8)}
+  else{cInk(g,cP2(p=>{p.moveTo(s*.4,-s*1.7);p.quadraticCurveTo(s*.6,-s*1.4,s*.52,-s*1.05);p.lineTo(s*.38,-s*1.07);p.quadraticCurveTo(s*.42,-s*1.4,s*.28,-s*1.62);p.closePath()}),['#4f7fa8','#8e4b5e','#b9873a'][v],lw);
+    cInk(g,cP2(p=>p.ellipse(s*.46,-s*1.02,s*.07,s*.07,0,0,7)),cSKIN,lw*.8)}
+  g.restore();
+}
 const cTOOLOF=[0,2,4,1,3];/* rooli -> työkalu: levittäjä lapio, liippaaja lauta, jälkihoitaja ruisku, korkomies keppi, hiertäjä kone */
 function tiltSprites(g){
   const HC=['#f07a22','#f2f0ea','#3e8fe0','#3fae4a','#8a62e0'];const base=Math.max(13,Math.min(30,cs*0.58));const list=[];
   helpers.forEach((h,i)=>{if(h.gone||h.mach)return;const[x,y,k]=tProj(pad+h.x*cs,pad+h.y*cs);list.push({y,f:()=>comicWorker(g,x,y,base*k,cTOOLOF[h.role],HC[h.role],Math.cos(h.a)<0,i%3,h.phs,h.leaving)})});
   const pump=typeof pumping==='function'&&tool===0&&pumping();
   if(job&&!pump){const[x,y,k]=tProj(worker.x,worker.y);list.push({y,f:()=>comicWorker(g,x,y,base*1.08*k,[0,2,4,1,3][[0,1,2,3,4].indexOf(tool)]===undefined?0:{0:0,1:2,2:4,3:1,4:3}[tool],'#ffc21a',Math.cos(worker.a)<0,0,worker.phs,false)})}
+  const p=job&&job.psg;if(p){const[x,y,k]=tProj(pad+p.x*cs,pad+p.y*cs);list.push({y,f:()=>comicCivilian(g,x,y,base*k,p.w,p.phs,p.tx<p.x,p.v)})}
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
 }
 function drawTilt(){
@@ -829,6 +928,7 @@ function drawSite(){
     ctx.fillStyle=pt[p]===1?'#3fb950':pt[p]===2?'#e0352b':c?'rgba(255,214,60,'+(0.6+0.4*Math.sin(now*6))+')':'rgba(255,255,255,.35)';
     ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1.5;ctx.stroke();
     ctx.beginPath();ctx.moveTo(x-r*0.6,y);ctx.lineTo(x+r*0.6,y);ctx.moveTo(x,y-r*0.6);ctx.lineTo(x,y+r*0.6);ctx.stroke()}
+  if(job)drawFps();
   if(hold&&!PF){const v=gauge(),z=zone(),gw=W*0.8,gh=Math.max(26,W*0.075),x=(W-gw)/2,y=Math.max(8,pad*0.25);
     ctx.fillStyle='rgba(20,24,28,.88)';ctx.fillRect(x-8,y-6,gw+16,gh+30);
     ctx.fillStyle='#555d63';ctx.fillRect(x,y,gw,gh);ctx.fillStyle='#3fb950';ctx.fillRect(x+gw*(0.5-z),y,gw*z*2,gh);
@@ -1138,7 +1238,7 @@ let prev=performance.now(),uiT=0,saveT=0;
 function loop(t){
   const dt=Math.min(0.05,(t-prev)/1000);prev=t;
   simMap(dt);
-  if(job&&!finishing&&view==='site'){now+=dt;ageCells(dt);updHelpers(dt);if(hold){hold.t+=dt;if(!canSet(hold.p))hold=null}}
+  if(job&&!finishing&&view==='site'){now+=dt;ageCells(dt);updHelpers(dt);passerby(dt);if(hold){hold.t+=dt;if(!canSet(hold.p))hold=null}}
   for(const f of floats)f.t+=dt*1.2;floats=floats.filter(f=>f.t<1);
   for(const m of mist)m.t+=dt*2;mist=mist.filter(m=>m.t<1);
   for(const q of splats){q.t+=dt*2.5;q.x+=q.vx*dt;q.y+=q.vy*dt}splats=splats.filter(q=>q.t<1);
