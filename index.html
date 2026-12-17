@@ -543,6 +543,7 @@ function korkomies(h,dt){
    Testaus: lisää osoitteen perään #ohikulkija, niin ohikulkija tulee joka urakassa. */
 const EGG_P=()=>/ohikulkija/.test(location.hash)?1:0.1;
 const PSG_SAY=[['Oikotie!','Ai tää on märkää?','Kato, betonia!'],['Hups, märkää!','Ei näkyny kylttiä!','Anteeks, mä vaan oikasen!']];
+const PSG_CURSE=['🤬💢','#@%!🤬','💢⚡💀','😤#$%!','🤬⚡#@!','💩💢😠','⚡🤬⚡'];
 const PSG_YELL=['HEI! Märkää betonia!','Ei sieltä!','Kierrä, kierrä!'];
 let eggT=0;
 const cleanFps=()=>{if(job&&job.fps)job.fps=job.fps.filter(q=>fp[(q.y|0)*N+(q.x|0)]>0)};
@@ -562,11 +563,13 @@ function passerby(dt){
   const sp=Math.min(d,dt*(p.wait===0?1.6:1.1)*Math.max(1,N/10)),ux=dx/d,uy=dy/d;
   p.x+=ux*sp;p.y+=uy*sp;p.phs+=sp*9;p.d+=sp;
   /* keskellä laattaa pysähtyy hetkeksi ihmettelemään */
-  if(p.wait<0&&p.x>N*0.4&&p.x<N*0.6){p.wait=1.4;const L=PSG_SAY[p.w];addFloat(pad+p.x*cs,pad+p.y*cs-cs*0.6,L[Math.floor(Math.random()*L.length)],'#ffffff')}
+  if(p.wait<0&&p.x>N*0.4&&p.x<N*0.6){p.wait=1.4;const L=PSG_SAY[p.w];p.bub=L[Math.floor(Math.random()*L.length)]+' 🤬';p.bt=now}
   if(p.d>=0.36){p.d=0;p.side=-p.side;const fx=p.x-uy*0.1*p.side,fy=p.y+ux*0.1*p.side;
     if(fx>=0&&fy>=0&&fx<N&&fy<N){const k=(fy|0)*N+(fx|0);
       if(ph[k]>=1&&ph[k]<=3&&!cov[k]){fp[k]=1;if(job.fps.length<600)job.fps.push({x:fx,y:fy,a:Math.atan2(uy,ux),s:p.side});
         if(thr('step',260))SFX.wet();
+        /* märkä kenkä ärsyttää: kiroilua emojeina */
+        if(!(p.bt>now-1.6)){p.bub=PSG_CURSE[Math.floor(Math.random()*PSG_CURSE.length)];p.bt=now}
         if(!p.yell){p.yell=1;addFloat(worker.x,worker.y-cs*0.5,PSG_YELL[Math.floor(Math.random()*PSG_YELL.length)],'#ffd27a')}}}}
 }
 /* jalanjäljet tasoon: kengänpohja ja korko, haalistuvat korjauksen edetessä */
@@ -839,9 +842,18 @@ function comicWorker(g,cx,cy,s,t,helmet,flip,look,step,leaving){
   cInk(g,cP2(p=>p.ellipse(s*.55,-s*1.1,s*.09,s*.08,0,0,7)),'#2e2a26',lw*.8);
   g.restore();
 }
+/* sarjakuvan puhekupla: valkoinen, tussireuna ja häntä alas puhujaan. a = ikä sekunteina, pomppaa esiin */
+function speech(g,x,y,txt,a){
+  const fs=Math.max(12,Math.min(20,W*0.042)),pop=Math.min(1,a*6),sc=0.6+0.4*pop+0.08*Math.sin(Math.min(1,a*6)*Math.PI);
+  g.save();g.translate(x,y);g.scale(sc,sc);g.font='800 '+fs+'px Archivo,system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  const tw=g.measureText(txt).width,bw=tw+fs*0.9,bh=fs*1.6,lx=-bw/2,ty=-bh-fs*0.5;
+  const b=cP2(p=>{p.roundRect(lx,ty,bw,bh,fs*0.6)}),tl=cP2(p=>{p.moveTo(-fs*0.35,-fs*0.55);p.lineTo(fs*0.05,0);p.lineTo(fs*0.3,-fs*0.55);p.closePath()});
+  g.lineJoin='round';g.lineWidth=Math.max(1.5,fs*0.12);g.strokeStyle=CINK;g.stroke(b);g.stroke(tl);g.fillStyle='#fff';g.fill(b);g.fill(tl);
+  g.fillStyle=CINK;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,0,ty+bh/2+1);g.restore();
+}
 /* siviili ohikulkija: sama sarjakuvaviiva kuin äijillä, mutta arkivaatteet, ei kypärää eikä huomiotakkia.
    w = 1 nainen, 0 mies; v = vaatevaihtoehto */
-function comicCivilian(g,cx,cy,s,w,step,flip,v){
+function comicCivilian(g,cx,cy,s,w,step,flip,v,mad){
   const lw=Math.max(1.2,s*.05);g.save();g.translate(cx,cy);if(flip)g.scale(-1,1);
   g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,0,s*.48,s*.12,0,0,7);g.fill();
   const lo=Math.sin(step)*s*.09;
@@ -878,7 +890,7 @@ function comicCivilian(g,cx,cy,s,w,step,flip,v){
     g.fillStyle=v===2?'#2f4f7a':'#4a3626';g.fillRect(-s*.3,-s*2.4,s*.6,v===2?s*.3:s*.25)}
   g.restore();
   if(!w&&v===2){cInk(g,crp(-s*.22,-s*2.15,s*.44,s*.07,2),'#2f4f7a',lw*.8);cInk(g,cP2(p=>p.arc(0,-s*2.36,s*.05,0,7)),'#e9e2cf',lw*.6)}
-  g.strokeStyle=CINK;g.lineCap='round';g.lineWidth=lw*(w?.6:.9);g.beginPath();g.moveTo(-s*.15,-s*2.06);g.lineTo(-s*.04,-s*2.04);g.moveTo(s*.15,-s*2.06);g.lineTo(s*.04,-s*2.04);g.stroke();
+  g.strokeStyle=CINK;g.lineCap='round';g.lineWidth=lw*(w?.6:.9)*(mad?1.4:1);g.beginPath();const bi=mad?s*.04:0;g.moveTo(-s*.15,-s*2.07-bi*.5);g.lineTo(-s*.04,-s*2.04+bi);g.moveTo(s*.15,-s*2.07-bi*.5);g.lineTo(s*.04,-s*2.04+bi);g.stroke();
   if(s>14){g.lineWidth=lw*.8;g.beginPath();g.moveTo(-s*.12,-s*2.0);g.lineTo(-s*.06,-s*2.0);g.moveTo(s*.12,-s*2.0);g.lineTo(s*.06,-s*2.0);g.stroke()}
   if(!w){/* oikea käsi pitää puhelinta: katse ruudussa, ei betonissa */
     cInk(g,cP2(p=>{p.moveTo(s*.44,-s*1.7);p.quadraticCurveTo(s*.62,-s*1.45,s*.4,-s*1.3);p.lineTo(s*.3,-s*1.42);p.quadraticCurveTo(s*.42,-s*1.5,s*.32,-s*1.62);p.closePath()}),['#a8553f','#5b6e4c','#6f767e'][v],lw);
@@ -894,8 +906,9 @@ function tiltSprites(g){
   helpers.forEach((h,i)=>{if(h.gone||h.mach)return;const[x,y,k]=tProj(pad+h.x*cs,pad+h.y*cs);list.push({y,f:()=>comicWorker(g,x,y,base*k,cTOOLOF[h.role],HC[h.role],Math.cos(h.a)<0,i%3,h.phs,h.leaving)})});
   const pump=typeof pumping==='function'&&tool===0&&pumping();
   if(job&&!pump){const[x,y,k]=tProj(worker.x,worker.y);list.push({y,f:()=>comicWorker(g,x,y,base*1.08*k,[0,2,4,1,3][[0,1,2,3,4].indexOf(tool)]===undefined?0:{0:0,1:2,2:4,3:1,4:3}[tool],'#ffc21a',Math.cos(worker.a)<0,0,worker.phs,false)})}
-  const p=job&&job.psg;if(p){const[x,y,k]=tProj(pad+p.x*cs,pad+p.y*cs);list.push({y,f:()=>comicCivilian(g,x,y,base*k,p.w,p.phs,p.tx<p.x,p.v)})}
+  const p=job&&job.psg;if(p){const[x,y,k]=tProj(pad+p.x*cs,pad+p.y*cs);const mad=p.bt>now-1.4;list.push({y,f:()=>comicCivilian(g,x,y,base*k,p.w,p.phs,p.tx<p.x,p.v,mad)})}
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  if(p&&p.bub&&p.bt>now-1.4){const[x,y,k]=tProj(pad+p.x*cs,pad+p.y*cs);speech(g,x,y-base*k*2.55,p.bub,now-p.bt)}
 }
 function drawTilt(){
   tiltLayout();const m=ctx;ctx=fctx;fctx.setTransform(dpr,0,0,dpr,0,0);PF=true;try{drawSite()}finally{PF=false;ctx=m}

@@ -51,7 +51,7 @@ Kypärän väri kertoo tehtävän:
 ## Huumori
 
 - Työmaahuumori puhekuplissa, esim. "Kahvitauko on pyhä. Laatta kerkiää."
-- Ei kiroilua eikä tupakointia.
+- Ei kiroilua eikä tupakointia. Sarjakuvamainen merkkikiroilu puhekuplassa (esim. 🤬💢 #@%!) on sallittu, koska siinä ei ole oikeita kirosanoja.
 
 ## Kuvakulma
 
