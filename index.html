@@ -526,7 +526,7 @@ function act(k,t,a,me){
     else if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,rs==='rain'?'Sataa vielä':'Vielä märkä','#cfd8ff');SFX.wet()}
     return}
   if(fp[k]>0&&ph[k]>=2&&ph[k]<=3){const fix=ph[k]===3?4:1;
-    if(t===fix){if(me){fp[k]-=a*3;if(fp[k]<=0){fp[k]=0;cleanFps();const[x,y]=cellXY(k);addFloat(x,y,'Korjattu','#9cf0a8');SFX.cell(fix===4?3:1)}}return}
+    if(t===fix){fp[k]-=a*(me?3:1.5);if(fp[k]<=0){fp[k]=0;cleanFps();const[x,y]=cellXY(k);addFloat(x,y,'Korjattu','#9cf0a8');if(me)SFX.cell(fix===4?3:1)}return}
     if(t===2||t===4){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,fix===4?'Hierrä jäljet ensin':'Liippaa jäljet ensin','#ffd27a');SFX.wet()}return}}
   if(t===4&&!(job&&job.tr)){if(me&&now-wetMsgT>1.5){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Hiertoa ei vaadita','#cfd8ff')}return}
   if(t===2&&rs==='rain'){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Sateella ei voi ruiskuttaa','#cfd8ff');SFX.wet()}return}
@@ -545,7 +545,7 @@ function pCell(p){const[x,y]=pPos0(p);const k0=Math.min(N-1,Math.floor(y))*N+Mat
 const canSet=p=>ph[pCell(p)]===1&&pt[p]!==1;
 const zone=()=>0.08+0.025*st.up[3];
 function setPoint(p,ok,me){pt[p]=ok?1:2;const[x,y]=pPos(p);if(me&&ok)inc('korkoOk');if(!me)gainXp(3);if(me){ok?SFX.korkoOk():SFX.korkoBad();if(ok)rings.push({x:pad+x*cs,y:pad+y*cs,t:0})}else SFX.korkoBot(ok);addFloat(pad+x*cs,pad+y*cs-14,ok?'Korko oikein!':'Ohi korosta',ok?'#9cf0a8':'#ff8a8a')}
-const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(fp[k]>0&&(h.role===2||h.role===4))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
+const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(fp[k]>0&&ph[k]>=2&&ph[k]<=3)return h.role===(ph[k]===3?4:1)&&!(rs==='rain'&&cov[k]);if(fp[k]>0&&(h.role===2||h.role===4))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
 function waterAt(x,y){
   const gx=(x-pad)/cs,gy=(y-pad)/cs,r=1.2;let n=0;
   for(let j=Math.floor(gy-r);j<=Math.ceil(gy+r);j++)for(let i=Math.floor(gx-r);i<=Math.ceil(gx+r);i++){
@@ -621,7 +621,8 @@ function updDone(){
   for(let k=0;k<N*N;k++){if(ph[k]<=0)c0++;if(ph[k]<=1)c1++;if(ph[k]<=2)c2++}
   for(let p=0;p<NB*NB;p++)if(pt[p]!==1&&ph[pCell(p)]<=1)kpn++;
   if(job.slip&&job.slipLeft>0){doneR=[0,0,0,0,0];return}
-  doneR=[c0===0,c1===0,false,kpn===0,job.tr?c2===0&&!rw.some(v=>v):(job.wx==='sade'&&!job.rainDone?false:!rw.some(v=>v))];
+  const fpt=fpTodo();
+  doneR=[c0===0,c1===0&&!(fpt&1),false,kpn===0,!(fpt&2)&&(job.tr?c2===0&&!rw.some(v=>v):(job.wx==='sade'&&!job.rainDone?false:!rw.some(v=>v)))];
 }
 function updHelpers(dt){
   updDone();
@@ -634,7 +635,7 @@ function updHelpers(dt){
       const sp=Math.min(dy,dt*(h.mach?1.8:2.4));h.y+=sp;h.a=Math.PI/2;h.phs+=sp*6;continue}
     if(h.role===3){korkomies(h,dt);continue}
     if(h.role===0&&behind()){h.t=-1;h.phs+=dt*2;continue}
-    if(h.t<0||!valid(h,h.t)||((h.role<2||h.role===4)&&Math.random()<dt))h.t=pickTarget(h);
+    if((h.t<0&&!(h.nx>now))||(h.t>=0&&(!valid(h,h.t)||((h.role<2||h.role===4)&&Math.random()<dt)))){h.t=pickTarget(h);h.nx=h.t<0?now+0.3:0}
     if(h.t<0){h.phs+=dt*2;continue}
     const tx=h.t%N+.5,ty=((h.t/N)|0)+.5,dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy);
     if(h.mach){const M=MACH[h.mach-1];h.phs+=dt*8;
