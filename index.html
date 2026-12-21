@@ -425,7 +425,10 @@ try{const v=JSON.parse(localStorage.getItem('betoni3'));if(v&&typeof v.m==='numb
 if(!st.gear)st.gear=[0,0];while(st.up.length<5)st.up.push(0);while(st.crew.length<5)st.crew.push(0);
 /* keskeneräinen urakka tallentuu st.cur-kenttään, joten se jatkuu, kun sovellus avataan uudelleen */
 let noSave=false;
-const save=()=>{if(noSave)return;st.seen=Date.now();const c=snapJob();if(c)st.cur=c;else delete st.cur;try{localStorage.setItem('betoni3',JSON.stringify(st))}catch(e){}};
+/* tallennuksen sukupolvi: kun peli nollataan, muut auki olevat ikkunat (esim. kotivalikon sovellus) eivät enää saa kirjoittaa vanhaa tallennusta päälle */
+let myGen='0';try{myGen=localStorage.getItem('betoniGen')||'0'}catch(e){}
+window.addEventListener('storage',e=>{if(e.key==='betoniGen'&&e.newValue!==myGen){noSave=true;location.reload()}});
+const save=()=>{if(noSave)return;try{if((localStorage.getItem('betoniGen')||'0')!==myGen){noSave=true;location.reload();return}}catch(e){}st.seen=Date.now();const c=snapJob();if(c)st.cur=c;else delete st.cur;try{localStorage.setItem('betoni3',JSON.stringify(st))}catch(e){}};
 
 let N=6,NB=2,NX=2,pt,hold=null,ph,prog,t0,def,chk,seed,W=300,pad,cs,dpr=1,now=0,tool=0,job=null,finishing=0;
 let splats=[],rings=[],confetti=[];
@@ -1890,7 +1893,9 @@ $('modal').addEventListener('click',e=>{const id=e.target.id;
 let resetArm=false;
 $('resetB').addEventListener('click',()=>{
   if(!resetArm){resetArm=true;$('resetB').textContent='Varmasti? Napauta uudelleen';setTimeout(()=>{resetArm=false;$('resetB').textContent='Aloita alusta'},3000);return}
-  st=fresh();job=null;st.offers=[];save();sheet.classList.remove('open');emptyField();renderRows();
+  /* täysi nollaus: tallennus pois ja sivu alusta, jotta tarina, maapallo ja ensimmäinen valu alkavat puhtaalta pöydältä */
+  noSave=true;try{localStorage.setItem('betoniGen',String(Date.now()));localStorage.removeItem('betoni3');localStorage.removeItem('betoniTarina')}catch(e){}
+  location.replace(location.pathname+location.search);
 });
 
 /* poissaolon tuotto: porukka tekee pikkukeikkoja */
