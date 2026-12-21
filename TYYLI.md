@@ -1,59 +1,84 @@
 # Pelin tyyliopas
 
-Valittu suunta: **kirkas sarjakuva**. Viitekuva: [docs/tyyliluonnos.png](docs/tyyliluonnos.png).
+Valittu suunta: **lämmin, yksityiskohtainen pikselityömaa ylhäältä päin** (oma tyyli, henkenä rento farmipeli, ei kopio mistään pelistä). Viitekuva: [docs/tyyliluonnos-pikseli.png](docs/tyyliluonnos-pikseli.png).
 
-Kohderyhmä: yläasteikäisistä ylöspäin. Ilme saa olla karu ja huumori työmaamaista, mutta peli pysyy kirkkaana ja selkeänä.
+Vanha sarjakuvasuunta ([docs/tyyliluonnos.png](docs/tyyliluonnos.png)) on korvattu tällä.
+
+Kohderyhmä: yläasteikäisistä ylöspäin. Huumori on työmaamaista, mutta peli pysyy kirkkaana ja selkeänä.
 
 ## Periaate
 
-**Ympäristö on rauhallinen, pelin kannalta tärkeä on kirkas.**
+**Ympäristö on rauhallinen ja lämmin, pelin kannalta tärkeä on kirkas.**
 
-- Taivas, maa, aidat ja koneet: luonnolliset, hieman murretut sävyt.
-- Betonin työvaiheet, kultapinta, varoitushehkut (punainen kovettuminen, oranssi halkeama, violetti hierto), huomiotakit ja kypärät: kirkkaat ja selvästi erottuvat.
+- Maa, metsä, aidat, koppi ja koneet: lämpimät, hieman murretut sävyt.
+- Betonin työvaiheet, varoitukset (punainen kiire, oranssi halkeama, violetti hierto), huomiotakit ja kypärät: kirkkaat ja selvästi erottuvat.
 
-## Viiva ja varjostus
+## Pikselit
 
-- Tummat tussimaiset ääriviivat (lähes musta, `#141414`), paksuus noin 4–5 % hahmon koosta.
-- Varjot vinoviivoituksella (sarjakuvamainen hatching) kevyesti, ei täyttä mustaa.
-- Kevyt paperin rakeisuus koko kuvan päällä on sallittu, kunhan se ei sotke pelielementtejä.
+- 1 taidepikseli = 1 CSS-pikseli. Kuvan reunat pysyvät terävinä (`imageSmoothingEnabled=false`, `image-rendering:pixelated`).
+- Ruudun koko (`cs`), reunus (`pad`) ja siirrot (`OX`, `OY`) ovat kokonaislukuja, jotta pikselit eivät puuroudu.
+- Ääriviiva on värillinen (sel-out): tummempi versio kappaleen omasta väristä, ei musta.
+- Varjot ovat lämpimiä (vähän violettia ruskeaa), eivät harmaita.
+- Tausta ja laatan pinnat lasketaan kerran valmiiksi puskureihin. Hahmot ja koneet ovat välimuistissa olevia spritejä.
+
+## Laatta
+
+| Vaihe | Ulkonäkö |
+|---|---|
+| Valamaton | Valkoinen eriste, punainen lämpökaapeli ja ruskea raudoitus |
+| Märkä | Tumma, kuprulainen betoni |
+| Liipattu | Vaaleampi, vaakasuorat liippausjäljet |
+| Hierretty | Hiertokoneen kaarikuviot |
+| Jälkihoidettu | Hieman tummempi, tasainen pinta |
+
+Valmiissa laatassa ei näy ruudukkoa, vaan se on yhtä betonia. Vaihe leviää rosoisesti ruutujen yli eikä suorakaiteina.
 
 ## Värit
 
 | Käyttö | Väri |
 |---|---|
-| Huomiotakki | `#c6ee2e`, varjopuoli `#98bd1c` |
-| Heijastinraita | `#cfd2c8` |
-| Työhousut | `#3a3f47` |
+| Huomiotakki | `#c6ee2e` |
 | Iho | `#e0a988` |
-| Valmis kultabetoni | `#ecc455` |
-| Hierretty / liipattu / märkä | `#d9ae44` / `#c29638` / `#7a5e2a` |
-| Sora | `#a8987c` |
-| Taivas | `#6fa9d6` → `#d6ebf3` |
+| Käyttöliittymän muste | `#2b1d1a` |
+| Kermanvaalea nappi | `#f4e6c4` |
+| Paneelit | `#2e231e` / `#3a2a22` |
+| Korostus | `#ffc21a` |
 
 Kypärän väri kertoo tehtävän:
 
 | Tehtävä | Kypärä |
 |---|---|
-| Pelaaja | `#ffc21a` keltainen |
-| Levittäjä | `#f07a22` oranssi |
-| Korkomies | `#3fae4a` vihreä |
-| Liippaaja | `#f2f0ea` valkoinen |
-| Hiertäjä | `#8a62e0` violetti |
-| Jälkihoitaja | `#3e8fe0` sininen |
+| Pelaaja | keltainen, suojalasit |
+| Levittäjä | oranssi |
+| Liippaaja | valkoinen |
+| Jälkihoitaja | sininen |
+| Korkomies | vihreä |
+| Hiertäjä | violetti, ajaa punaista ajettavaa hiertokonetta |
+| Työnjohtaja | valkoinen, viikset ja kahvikuppi kopin ovella |
 
 ## Hahmot
 
-- Aikuisen mittasuhteet: pieni pää, leveät hartiat, pieni vatsa, lyhyehköt jalat, polvitaskulliset työhousut, turvasaappaat.
-- Keltavihreä huomiotakki kahdella heijastinraidalla (Suomen työmailla tavallinen).
-- Ilmeet tuimia: tiheät kulmakarvat, sänki tai parta. Kolme partatyyliä vaihtelee porukassa.
-- Ei pulleita naamoja, isoja silmiä tai punaisia nenänpäitä (ne tekevät pelistä lastenpelin).
+- Käsin pikselöidyt 24 × 39 -spritet: kypärä, huomiotakki heijastinraidoilla, työhousut ja saappaat.
+- Ilmeet vaihtuvat tilanteen mukaan: keskittynyt työssä, hikoilu kiireessä, "!" kun porukka on jäljessä, iloinen juhlissa.
+- Animaatiot ovat eläviä: kävely, työliike, odotellessa venyttely ja vilkuilu, urakan lopussa juhlat ja kaljalle lähtö.
+- Ei pulleita naamoja tai isoja silmiä (ne tekevät pelistä lastenpelin).
+
+## Ajoneuvot
+
+- Betoniauto seisoo pumppuauton perässä ja pudottaa betonin pumpun suppiloon. Rummussa on pyörivä kierrekuvio.
+- Pumppuauton puomi taipuu nivelistä, ja letkun pää seuraa levittäjää tai pelaajan sormea.
+
+## Kartta ja alkutarina
+
+- Kaupunkikartta on samaa pikselityyliä: tontit, talot, metsä, rannat ja valmiit laatat yhtenäisenä betonina.
+- Alkutarina on pikselihuone yöllä, ja maapallo pyörii pikselipallona.
 
 ## Huumori
 
 - Työmaahuumori puhekuplissa, esim. "Kahvitauko on pyhä. Laatta kerkiää."
-- Ei kiroilua eikä tupakointia. Sarjakuvamainen merkkikiroilu puhekuplassa (esim. 🤬💢 #@%!) on sallittu, koska siinä ei ole oikeita kirosanoja.
+- Ei kiroilua eikä tupakointia. Sarjakuvamainen merkkikiroilu puhekuplassa (esim. 🤬💢 #@%!) on sallittu.
 
 ## Kuvakulma
 
-- Viisto kuvakulma: laatta näkyy edestä yläviistosta, takana aita ja taivas.
-- (Pikseliversio kokeiltiin ja hylättiin.)
+- Suoraan ylhäältä päin, hahmot ja rakennukset näkyvät hieman edestä (farmipelien tapaan).
+- Takana metsä ja aita, edessä metsän reuna.
