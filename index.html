@@ -327,6 +327,35 @@ body.injob .coach.coach{bottom:auto;top:calc(118px + env(safe-area-inset-top))}
 .dock.dock{height:var(--dockH);padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:rgba(26,31,35,.94)}
 .dock .help{height:44px}.dock .btn{min-height:44px}
 </style>
+<style>
+/* ===== VÄHEMMÄN VALIKKOA: kassa ja napit yläkulmissa, mittarit piilossa, alhaalla vain työkalut ===== */
+.dock.dock.dock{top:calc(6px + env(safe-area-inset-top));bottom:auto;height:auto;background:none;box-shadow:none;border:0;padding:0 10px;align-items:flex-start;pointer-events:none;max-width:600px;margin:0 auto}
+.dock.dock>*{pointer-events:auto}.dock.dock::before{display:none}
+.dock .help.help,#openB{width:40px;height:40px;min-height:40px;border-radius:12px;padding:0;display:grid;place-items:center}
+#openB{font-size:0;gap:0}#openB svg{width:22px;height:22px}
+.dock .help svg{width:20px;height:20px}
+.money.money small{font-size:10.5px;line-height:1;margin-top:3px;order:2;padding-left:6px;color:#fff;text-shadow:0 1px 0 #141414,0 0 3px #141414}
+.money.money #money{order:1}
+.wrap.wrap{padding-top:calc(60px + env(safe-area-inset-top))}
+.top.top{display:flex;align-items:center;gap:8px;padding:4px 8px 8px 10px;cursor:pointer;position:relative;margin-bottom:5px}
+.top.top>div:first-child{flex:1;min-width:0}
+.top h1{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top h1::after{content:' ▾';font-size:11px;color:#ffc21a}
+body.hudOpen .top h1::after{content:' ▴'}
+.top .sub,#quality{display:none}
+body.hudOpen .top .sub,body.hudOpen #quality{display:block}
+body.hudOpen .top.top{align-items:flex-start}
+.ovb{position:absolute;left:10px;right:10px;bottom:3px;height:4px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}
+.ovb u{display:block;height:100%;width:0;background:#ffc21a;transition:width .4s}
+body:not(.hudOpen) .phases.phases{display:none}
+.tools.tools{bottom:calc(10px + env(safe-area-inset-bottom))}
+.hint.hint{bottom:calc(76px + env(safe-area-inset-bottom))}
+.coach.coach{bottom:calc(76px + env(safe-area-inset-bottom))}
+body.injob .coach.coach{top:calc(104px + env(safe-area-inset-top))}
+.copanel.copanel{bottom:calc(10px + env(safe-area-inset-bottom));max-height:36vh}
+.offers.offers{padding:calc(106px + env(safe-area-inset-top)) max(4vw,12px) calc(90px + env(safe-area-inset-bottom))}
+#covB{bottom:calc(80px + env(safe-area-inset-bottom))!important}
+</style>
 <div class="modal" id="modal" hidden><div class="mcard" id="mcard"></div></div>
 
 <script>
@@ -537,13 +566,15 @@ function restoreJob(c){
 }
 function emptyField(){N=6;const L=36;vd=new Uint8Array(L);rw=new Uint8Array(L);fp=new Float32Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);NX=job&&job.slip?NB+1:NB;pt=new Uint8Array(NX*NB);seed=Array.from({length:L},()=>Math.random());
   $('cName').textContent='Valitse urakka';$('cReq').textContent=''+(PI()?PL().n+' · ':'')+'Maine ratkaisee, millaisia tarjouksia saat.';layout();helpers=[];showOffers()}
-let VW=300,VH=300,OX=0,OY=0,layView='';
+let VW=300,VH=300,OX=0,OY=0,SY=1,layView='';
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,2);VW=cv.clientWidth||300;VH=cv.clientHeight||VW;
   /* koko ruudun pelinäkymä: neliön muotoinen työmaa keskellä, maisema jatkuu reunoille */
   let cv_='site';try{cv_=view}catch(e){}
-  if(cv_==='map'){W=Math.round(Math.min(VW-8,VH*0.42));OX=Math.round((VW-W)/2);OY=Math.round(Math.min(122,(VH-W)/2))}
-  else{W=Math.round(Math.min(VW*1.22,VH*0.68));OX=Math.round((VW-W)/2);OY=Math.round(Math.max((VH-W)*0.3,VH-W-138))}layView=cv_;
+  if(cv_==='map'){SY=1;W=Math.round(Math.min(VW-8,VH*0.45));OX=Math.round((VW-W)/2);OY=Math.round(Math.min(150,(VH-W)/2))}
+  else{/* kenttä mahdollisimman isoksi: ylä- ja alareunaan jää vain kapeat kelluvat palkit */
+    W=Math.round(Math.min(VW*1.17,VH*0.75));OX=Math.round((VW-W)/2);const bot=82,top=96,av=VH-top-bot;
+    SY=Math.max(1,Math.min(1.35,(av-W*0.2)/(W*0.725)));OY=Math.round(VH-bot-W*(0.27+0.725*SY))}layView=cv_;
   cv.width=Math.round(VW*dpr);cv.height=Math.round(VH*dpr);ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr);
   pad=W*0.12;cs=(W-2*pad)/N;
 }
@@ -1077,7 +1108,7 @@ function tiltOn(){return view==='site'}
 function tiltLayout(){
   if(!fcv){fcv=document.createElement('canvas');fctx=fcv.getContext('2d')}
   const M=tM(),w=Math.round((W+2*M.mx)*dpr),h=Math.round((W+M.my)*dpr);if(fcv.width!==w||fcv.height!==h){fcv.width=w;fcv.height=h}
-  TYT=W*0.25;TYB=W*0.975;TWT=W*0.72;TWB=W*1.0;
+  TYT=W*0.25;TYB=W*(0.25+0.725*SY);TWT=W*0.72;TWB=W*1.0;
 }
 /* tason koordinaatit -> näyttö */
 function tProj(fx,fy){const v=fy/W,w=TWT+(TWB-TWT)*v;return[W/2+(fx/W-0.5)*w,TYT+v*(TYB-TYT),w/W]}
@@ -1709,6 +1740,9 @@ function renderRows(){
   ui();
 }
 function ui(){
+  if(!$('ovb')){const i=document.createElement('i');i.className='ovb';i.id='ovb';i.innerHTML='<u></u>';document.querySelector('.top').appendChild(i);
+    document.querySelector('.top').addEventListener('click',()=>{document.body.classList.toggle('hudOpen')})}
+  {let p=0;if(job){const s=stats(),n=job.tr?4:3;p=((s.a+s.b+s.c+(job.tr?s.h:0))/(n*s.L))*100}$('ovb').firstChild.style.width=p+'%';$('ovb').hidden=!job}
   $('clock').classList.toggle('idle',!job);document.body.classList.toggle('injob',!!job&&view==='site'&&$('offers').hidden);
   coachTick();tabsUI();$('goalB').classList.toggle('glow',claimable());
   {const rs=rainState();$('covB').hidden=!(view==='site'&&job&&st.gear[0]&&!job.covered&&(rs==='rain'||(rs==='before'&&job.rainAt-now<10)))}
