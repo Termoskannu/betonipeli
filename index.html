@@ -404,14 +404,23 @@ body::before{opacity:.04}
 .copanel h3{color:#3a2418}
 .copanel .buy{background:#ffd65a;color:#3a2418;border:2px solid #4a3022!important;border-radius:4px;box-shadow:0 3px 0 #c89a1a,0 3px 0 1px #4a3022}
 .copanel .buy:disabled{background:#ead8b0;color:#8a6a4a;box-shadow:0 3px 0 #c4ad80,0 3px 0 1px #4a3022}
-.pxprog{display:block;width:100%;margin:0;padding:2px 2px 4px;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:40px}
-.pxprog .pxpt{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;color:#5a3a22}.pxprog b{color:#3a2418}
-.pxprog em{font-style:normal;background:#ffd65a;border:2px solid #4a3022;border-radius:4px;padding:1px 8px;color:#3a2418;box-shadow:0 2px 0 #c89a1a}
-.copanel.pxshut{max-height:none;overflow:visible}.copanel.pxshut>*:not(.pxprog):not(.sub[style*="--bad"]){display:none}
-.copanel.pxshut>.sub[style*="--bad"]{margin-top:2px}
-.pxprog i{display:block;height:9px;margin-top:3px;background:#d9ccaa;border:2px solid #4a3022;border-radius:2px;overflow:hidden}.pxprog u{display:block;height:100%;background:#bfc0b8;box-shadow:inset 0 1px 0 #e8e8e2}
+.pxprog{display:block;width:100%;margin:0;padding:0 0 4px;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:36px}
+.pxprog .pxpt{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:15px;color:#3a2418}
+.pxprog em{position:relative;font-style:normal;font-weight:800;font-size:13px;background:#ffd65a;border:2px solid #4a3022;border-radius:4px;padding:3px 10px;color:#3a2418;box-shadow:0 2px 0 #c89a1a}
+/* kiinni: vain pieni Ostot-nappi oikeassa alakulmassa, kartta näkyy kokonaan */
+.copanel.copanel.pxshut{left:auto;right:10px;transform:none;width:auto;max-height:none;overflow:visible;background:none;border:0;box-shadow:none;padding:0;pointer-events:none}
+.copanel.pxshut>*:not(.pxprog){display:none}
+.copanel.pxshut .pxprog{pointer-events:auto;width:auto;min-height:44px;padding:0;display:flex;align-items:center}
+.copanel.pxshut .pxprog em{font-size:15px;padding:8px 14px;border-width:3px;border-radius:6px;box-shadow:0 3px 0 #c89a1a,0 3px 0 2px #4a3022}
+.pxdot{position:absolute;top:-6px;right:-6px;width:12px;height:12px;border-radius:50%;background:#e0442c;border:2px solid #4a3022;animation:pxdot 1.2s ease-in-out infinite}
+@keyframes pxdot{50%{transform:scale(1.25)}}
+/* kartan valmiusprosentti yläpalkissa */
+.top.top>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+.top.top>div:first-child>h1{flex:0 1 auto;min-width:0}
+.pxpct{flex-shrink:0;font-size:12.5px;font-weight:800;color:#ffd65a;white-space:nowrap}.pxpct[hidden]{display:none}
+#cReq{flex-basis:100%}
 .tabs.tabs button{background:#ead8b0;color:#5a3a22;border:2px solid #4a3022}.tabs.tabs button.on{background:#ffd65a;color:#3a2418}
-@media (prefers-reduced-motion:reduce){.tool.on .pxi{animation:none}}
+@media (prefers-reduced-motion:reduce){.tool.on .pxi,.pxdot{animation:none}}
 </style>
 <div class="modal" id="modal" hidden><div class="mcard" id="mcard"></div></div>
 
@@ -1916,8 +1925,12 @@ function drawMap(){
 /* valuyhtiön paneeli: kartan valmiusaste ylimmäksi */
 /* paneeli on oletuksena kiinni, jotta kartta näkyy; avautuu otsikosta, sulkeutuu aseman sijoittamisen ajaksi */
 let pxCoOpen=false;
-function pxCoProg(){const tot=mTotal(),dn=mDoneN(),p=tot?Math.round(dn/tot*100):0;if(placing||moving>=0)pxCoOpen=false;const el=$('coPanel');if(el)el.classList.toggle('pxshut',!pxCoOpen);
-  return '<button type="button" class="pxprog" aria-expanded="'+pxCoOpen+'"><span class="pxpt"><span>Kartta valmiina <b>'+p+' %</b></span><em>'+(pxCoOpen?'Sulje ▾':'Ostot ▴')+'</em></span><i><u style="width:'+p+'%"></u></i></button>'}
+function pxCoProg(){const c=co();if(placing||moving>=0)pxCoOpen=false;const el=$('coPanel');if(el)el.classList.toggle('pxshut',!pxCoOpen);
+  const warn=!c.plants.length||(c.teams-c.act.length>0&&mTotal()-mDoneN()>0);
+  return '<button type="button" class="pxprog" aria-expanded="'+pxCoOpen+'" aria-label="'+(pxCoOpen?'Sulje ostot':'Avaa ostot')+'">'+(pxCoOpen?'<span class="pxpt"><span>Ostot</span><em>Sulje ▾</em></span>':'<em>Ostot ▴'+(warn?'<s class="pxdot"></s>':'')+'</em>')+'</button>'}
+/* kartan valmiusprosentti ylös kartan nimen viereen */
+function pxTopPct(p){let e=$('pxPct');if(!e){e=document.createElement('b');e.id='pxPct';e.className='pxpct';$('cName').after(e)}
+  e.hidden=false;e.textContent='Valmiina '+p+' %';const o=$('ovb');if(o){o.hidden=false;o.firstChild.style.width=p+'%'}}
 function mapSwipe(x,y){
   const c=co(),n=mN(),i=Math.floor((x-mPad)/mCs),j=Math.floor((y-mPad)/mCs);if(i<0||j<0||i>=n||j>=n)return;
   const a=c.act.find(a=>a.k===j*n+i);if(a){a.p=Math.min(0.999,a.p+0.012);A.tool=0;A.lv=Math.min(1,A.lv+0.3)}
@@ -1984,7 +1997,7 @@ function setView(v){
 }
 function mapHeader(){
   const c=co(),tot=mTotal(),dn=mDoneN();$('cName').textContent=SC[c.sc].n;$('cReq').textContent='Valettu '+dn+' / '+tot+' · '+fmt(lotPay())+' / tontti';
-  $('clock').textContent='+'+fmt(c.act.length*mSpeed()*lotPay()*60)+'/min';$('clock').classList.remove('late');$('quality').textContent=(st.pres?'Planeettoja '+st.pres+' · ':'')+c.act.length+'/'+c.teams+' porukkaa töissä';
+  $('clock').textContent='+'+fmt(c.act.length*mSpeed()*lotPay()*60)+'/min';$('clock').classList.remove('late');pxTopPct(tot?Math.round(dn/tot*100):0);$('quality').textContent=(st.pres?'Planeettoja '+st.pres+' · ':'')+c.act.length+'/'+c.teams+' porukkaa töissä';
 }
 let lastCoSig='';
 function coSig(){const c=co();return [c.plants.length,c.plants.join(','),c.teams,c.act.length,mDoneN(),c.tech.join(''),placing].join('|')}
@@ -2260,7 +2273,7 @@ function renderRows(){
 function ui(){
   if(!$('ovb')){const i=document.createElement('i');i.className='ovb';i.id='ovb';i.innerHTML='<u></u>';document.querySelector('.top').appendChild(i);
     document.querySelector('.top').addEventListener('click',()=>{document.body.classList.toggle('hudOpen')})}
-  {let p=0;if(job){const s=stats(),n=job.tr?4:3;p=((s.a+s.b+s.c+(job.tr?s.h:0))/(n*s.L))*100}$('ovb').firstChild.style.width=p+'%';$('ovb').hidden=!job}
+  {let p=0;if(job){const s=stats(),n=job.tr?4:3;p=((s.a+s.b+s.c+(job.tr?s.h:0))/(n*s.L))*100}$('ovb').firstChild.style.width=p+'%';$('ovb').hidden=!job;{const e=$('pxPct');if(e)e.hidden=view!=='map'}}
   $('clock').classList.toggle('idle',!job);document.body.classList.toggle('injob',!!job&&view==='site'&&$('offers').hidden);
   coachTick();tabsUI();$('goalB').classList.toggle('glow',claimable());
   {const rs=rainState();$('covB').hidden=!(view==='site'&&job&&st.gear[0]&&!job.covered&&(rs==='rain'||(rs==='before'&&job.rainAt-now<10)))}
