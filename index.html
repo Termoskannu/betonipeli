@@ -301,7 +301,7 @@ if(!st.gear)st.gear=[0,0];while(st.up.length<5)st.up.push(0);while(st.crew.lengt
 let noSave=false;
 const save=()=>{if(noSave)return;st.seen=Date.now();const c=snapJob();if(c)st.cur=c;else delete st.cur;try{localStorage.setItem('betoni3',JSON.stringify(st))}catch(e){}};
 
-let N=6,NB=2,pt,hold=null,ph,prog,t0,def,chk,seed,W=300,pad,cs,dpr=1,now=0,tool=0,job=null,finishing=0;
+let N=6,NB=2,NX=2,pt,hold=null,ph,prog,t0,def,chk,seed,W=300,pad,cs,dpr=1,now=0,tool=0,job=null,finishing=0;
 let splats=[],rings=[],confetti=[];
 let worker={x:150,y:150,a:-Math.PI/2,phs:0},down=false,last=null,floats=[],helpers=[],mist=[];
 /* sää: kertoimet ajastimiin ja palkkioon */
@@ -357,7 +357,8 @@ function slipTick(dt){
   for(let j=0;j<N;j++){const k=j*N;if(vd[k])continue;job.ol=(job.ol||0)+1;if(def[k])job.ob=(job.ob||0)+1;if(chk[k])job.oc=(job.oc||0)+1}
   for(const A of [ph,prog,t0,def,chk,rw,rp,cov,tsp,fp,seed,vd])for(let j=0;j<N;j++){for(let i=0;i<N-1;i++)A[j*N+i]=A[j*N+i+1];A[j*N+N-1]=0}
   for(let j=0;j<N;j++)seed[j*N+N-1]=Math.random();
-  job.slipLeft--;
+  job.slipLeft--;job.po=(job.po||0)+1;
+  if(job.po>=4){job.po=0;for(let by=0;by<NB;by++){for(let bx=0;bx<NX-1;bx++)pt[by*NX+bx]=pt[by*NX+bx+1];pt[by*NX+NX-1]=0}}
   for(const h of helpers){h.x=Math.max(0.5,h.x-1);h.w=0;if(h.role===3){h.t=-1;continue}h.t=h.t>=0&&h.t%N>0?h.t-1:-1;
     if((h.gone||h.leaving)&&!h.mach){h.gone=0;h.leaving=0;h.y=Math.min(h.y,N-0.5)}}
   hold=null;for(const f of floats)f.x-=cs;
@@ -411,12 +412,12 @@ function rebuildHelpers(){
 }
 function startJob(f){
   const mat=Math.round(f.size*(f.len||f.size)*shapeFill(f.shape,f.size)*MAT),debt=st.m<mat?Math.round(mat*1.1):0;if(!debt)st.m-=mat;job=Object.assign({},f,{start:now,wg:0,mc:0,debt});doneT=-1;N=f.size;const L=N*N;
-  ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);fp=new Float32Array(L);
-  applyShape(f.shape);if(f.slip){job.slipLeft=f.len-N;job.ol=0;job.ob=0;job.oc=0;job.sh=0;pt.fill(1)}
+  ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);NX=job&&job.slip?NB+1:NB;pt=new Uint8Array(NX*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);fp=new Float32Array(L);
+  applyShape(f.shape);if(f.slip){job.slipLeft=f.len-N;job.ol=0;job.ob=0;job.oc=0;job.sh=0;job.po=0}
   job.egg=!f.tut&&Math.random()<EGG_P()?1:0;
   if(job.wx==='sade'){job.rainAt=now+job.time*(0.2+Math.random()*0.3);job.rainLen=20+Math.random()*12}
   seed=Array.from({length:L},()=>Math.random());finishing=0;
-  jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();if(f.slip)helpers.forEach(h=>{if(h.role===3&&!h.mach)h.gone=1});save();
+  jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();save();
 }
 function jobHeader(f){$('cName').textContent=f.n;$('cReq').textContent=(f.slip?'Liukuvalu '+f.size+' × '+f.len+' m · ':(f.shape&&f.shape!=='rect'?SHAPES[f.shape].n+' ':'')+f.size+' × '+f.size+' m · ')+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %'}
 function snapJob(){
@@ -426,14 +427,14 @@ function snapJob(){
 function restoreJob(c){
   try{
     const n=c.N,L=n*n,nb=Math.ceil(n/4),ok=(a,l)=>Array.isArray(a)&&a.length===l;
-    if(!c.job||!(n>0&&n<=64)||typeof c.now!=='number'||!['ph','prog','t0','def','chk','rw','rp','cov','tsp','seed'].every(k=>ok(c[k],L))||!ok(c.pt,nb*nb))throw 0;
-    job=c.job;now=c.now;N=n;NB=nb;ph=Uint8Array.from(c.ph);prog=Float32Array.from(c.prog);t0=Float32Array.from(c.t0);def=Uint8Array.from(c.def);chk=Uint8Array.from(c.chk);
+    if(!c.job||!(n>0&&n<=64)||typeof c.now!=='number'||!['ph','prog','t0','def','chk','rw','rp','cov','tsp','seed'].every(k=>ok(c[k],L))||!ok(c.pt,nb*(c.job.slip?nb+1:nb)))throw 0;
+    job=c.job;now=c.now;N=n;NB=nb;NX=job.slip?NB+1:NB;ph=Uint8Array.from(c.ph);prog=Float32Array.from(c.prog);t0=Float32Array.from(c.t0);def=Uint8Array.from(c.def);chk=Uint8Array.from(c.chk);
     pt=Uint8Array.from(c.pt);rw=Uint8Array.from(c.rw);rp=Float32Array.from(c.rp);cov=Uint8Array.from(c.cov);tsp=Float32Array.from(c.tsp);fp=ok(c.fp,L)?Float32Array.from(c.fp):new Float32Array(L);vd=ok(c.vd,L)?Uint8Array.from(c.vd):new Uint8Array(L);seed=c.seed.slice();
     finishing=0;doneT=-1;hold=null;jobHeader(job);$('offers').hidden=true;layout();rebuildHelpers();checkDone();
     addFloat(W/2,W*0.3,'Urakka jatkuu','#ffc21a');return true;
   }catch(e){job=null;delete st.cur;return false}
 }
-function emptyField(){N=6;const L=36;vd=new Uint8Array(L);rw=new Uint8Array(L);fp=new Float32Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);seed=Array.from({length:L},()=>Math.random());
+function emptyField(){N=6;const L=36;vd=new Uint8Array(L);rw=new Uint8Array(L);fp=new Float32Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);NX=job&&job.slip?NB+1:NB;pt=new Uint8Array(NX*NB);seed=Array.from({length:L},()=>Math.random());
   $('cName').textContent='Valitse urakka';$('cReq').textContent=''+(PI()?PL().n+' · ':'')+'Maine ratkaisee, millaisia tarjouksia saat.';layout();helpers=[];showOffers()}
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth||300;
@@ -544,12 +545,15 @@ function act(k,t,a,me){
   if(t===4&&now-t0[k]<RIPE()){def[k]|=32;const[x,y]=cellXY(k);addFloat(x,y,'Löysänä hierretty!','#ffb0a0');SFX.hard()}
   prog[k]=0;ph[k]=t===2?4:sp+1;t0[k]=now;if(t===0)tsp[k]=now;if(me){SFX.cell(t===4?3:t===2?4:t);inc('cellsMe')}if(t===1){chk[k]=pt[pointOf(k)]===1?1:0;if(fp[k]){fp[k]=0;cleanFps()}}if(t===2)checkDone();
 }
-const pointOf=k=>Math.floor(((k/N)|0)/4)*NB+Math.floor((k%N)/4);
-function pPos0(p){const bx=p%NB,by=(p/NB)|0,x0=bx*4,y0=by*4;return[x0+Math.min(4,N-x0)/2,y0+Math.min(4,N-y0)/2]}
+const PO=()=>job&&job.slip?(job.po||0):0;
+const pointOf=k=>Math.floor(((k/N)|0)/4)*NX+Math.floor((k%N+PO())/4);
+function pCols(p){const x0=(p%NX)*4-PO();return[Math.max(0,x0),Math.min(N,x0+4)]}
+const pOk=p=>{const[a,b]=pCols(p);return b>a};
+function pPos0(p){const[a,b]=pCols(p),by=(p/NX)|0,y0=by*4;return[(a+b)/2,y0+Math.min(4,N-y0)/2]}
 function pPos(p){const c=pPos0(p);if(!vd||!vd.some(v=>v))return c;const k=pCell(p);return vd[k]?c:[k%N+.5,((k/N)|0)+.5]}
 function pCell(p){const[x,y]=pPos0(p);const k0=Math.min(N-1,Math.floor(y))*N+Math.min(N-1,Math.floor(x));if(!vd||!vd[k0])return k0;
-  const bx=p%NB,by=(p/NB)|0;let best=k0,bd=1e9;for(let j=by*4;j<Math.min(N,by*4+4);j++)for(let i=bx*4;i<Math.min(N,bx*4+4);i++){const k=j*N+i;if(vd[k])continue;const d=Math.hypot(i+.5-x,j+.5-y);if(d<bd){bd=d;best=k}}return best}
-const canSet=p=>ph[pCell(p)]===1&&pt[p]!==1;
+  const[ca,cb]=pCols(p),by=(p/NX)|0;let best=k0,bd=1e9;for(let j=by*4;j<Math.min(N,by*4+4);j++)for(let i=ca;i<cb;i++){const k=j*N+i;if(vd[k])continue;const d=Math.hypot(i+.5-x,j+.5-y);if(d<bd){bd=d;best=k}}return best}
+const canSet=p=>pOk(p)&&ph[pCell(p)]===1&&pt[p]!==1;
 const zone=()=>0.08+0.025*st.up[3];
 function setPoint(p,ok,me){pt[p]=ok?1:2;const[x,y]=pPos(p);if(me&&ok)inc('korkoOk');if(!me)gainXp(3);if(me){ok?SFX.korkoOk():SFX.korkoBad();if(ok)rings.push({x:pad+x*cs,y:pad+y*cs,t:0})}else SFX.korkoBot(ok);addFloat(pad+x*cs,pad+y*cs-14,ok?'Korko oikein!':'Ohi korosta',ok?'#9cf0a8':'#ff8a8a')}
 const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(fp[k]>0&&ph[k]>=2&&ph[k]<=3)return h.role===(ph[k]===3?4:1)&&!(rs==='rain'&&cov[k]);if(fp[k]>0&&(h.role===2||h.role===4))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
@@ -576,7 +580,7 @@ const pos=e=>{const r=cv.getBoundingClientRect(),sx=e.clientX-r.left,sy=e.client
 const gauge=()=>0.5-0.5*Math.cos(hold.t*Math.PI*2*(1.1-0.1*st.up[3]));
 cv.addEventListener('pointerdown',e=>{if(box&&!box.open&&view==='site'){openBox();return}down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(view==='map'){mDown={moved:0};mapSwipe(last.x,last.y);return}
-  if(tool===3){if(!job||finishing)return;let best=-1,bd=Math.max(cs*1.4,30);for(let p=0;p<NB*NB;p++){if(!canSet(p))continue;const[gx,gy]=pPos(p),d=Math.hypot(pad+gx*cs-last.x,pad+gy*cs-last.y);if(d<bd){bd=d;best=p}}
+  if(tool===3){if(!job||finishing)return;let best=-1,bd=Math.max(cs*1.4,30);for(let p=0;p<NX*NB;p++){if(!canSet(p))continue;const[gx,gy]=pPos(p),d=Math.hypot(pad+gx*cs-last.x,pad+gy*cs-last.y);if(d<bd){bd=d;best=p}}
     if(best>=0){hold={p:best,t:0};const[gx,gy]=pPos(best);worker.x=pad+gx*cs;worker.y=pad+gy*cs;worker.a=-Math.PI/2}return}
   worker.x=last.x;worker.y=last.y;applyAt(last.x,last.y)});
 cv.addEventListener('pointermove',e=>{
@@ -626,8 +630,8 @@ let doneT=-1,doneR=[0,0,0,0,0];
 function updDone(){
   if(doneT>=0&&now-doneT<0.5)return;doneT=now;let c0=0,c1=0,c2=0,kpn=0;
   for(let k=0;k<N*N;k++){if(ph[k]<=0)c0++;if(ph[k]<=1)c1++;if(ph[k]<=2)c2++}
-  for(let p=0;p<NB*NB;p++)if(pt[p]!==1&&ph[pCell(p)]<=1)kpn++;
-  if(job.slip&&job.slipLeft>0){doneR=[0,0,0,1,0];return}
+  for(let p=0;p<NX*NB;p++)if(pOk(p)&&pt[p]!==1&&ph[pCell(p)]<=1)kpn++;
+  if(job.slip&&job.slipLeft>0){doneR=[0,0,0,0,0];return}
   const fpt=fpTodo();
   doneR=[c0===0,c1===0&&!(fpt&1),false,kpn===0,!(fpt&2)&&(job.tr?c2===0&&!rw.some(v=>v):(job.wx==='sade'&&!job.rainDone?false:!rw.some(v=>v)))];
 }
@@ -659,7 +663,7 @@ function updHelpers(dt){
 }
 
 function korkomies(h,dt){
-  if(h.t<0||!canSet(h.t)){h.t=-1;h.w=0;let bd=Infinity;for(let p=0;p<NB*NB;p++){if(!canSet(p)||helpers.some(o=>o!==h&&o.role===3&&o.t===p))continue;const[x,y]=pPos(p),d=Math.hypot(x-h.x,y-h.y);if(d<bd){bd=d;h.t=p}}}
+  if(h.t<0||!canSet(h.t)){h.t=-1;h.w=0;let bd=Infinity;for(let p=0;p<NX*NB;p++){if(!canSet(p)||helpers.some(o=>o!==h&&o.role===3&&o.t===p))continue;const[x,y]=pPos(p),d=Math.hypot(x-h.x,y-h.y);if(d<bd){bd=d;h.t=p}}}
   if(h.t<0){h.phs+=dt*2;return}
   const[tx,ty]=pPos(h.t),dx=tx-h.x,dy=ty+0.6-h.y,d=Math.hypot(dx,dy);
   if(d>0.15){const sp=Math.min(d,dt*2.2);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);h.phs+=sp*6;return}
@@ -792,16 +796,20 @@ function siteDeco(){
 }
 /* pumppuauto laatan vasemmalla puolella levityksen aikana; iso ja osin ruudun ulkopuolella, ei laatan päällä */
 const pumping=()=>{const s0=stats();return job&&s0.a<s0.L&&pad>=18};
-function truckG(){const tw=pad*0.85,th=Math.min(W*0.42,tw*2.7);return{tw,th,tx:pad*0.5-tw,ty:W*0.4-th/2}}
+function truckG(){const tw=pad*0.85,th=Math.min(W*0.42,tw*2.7);
+  if(job&&job.slip){const tx=-tw/2,ty=-th/2;return{tw,th,tx,ty,rot:1,cx:Math.min(W-pad-th*0.3,pad+N*cs*0.66),cy:pad*0.42}}
+  return{tw,th,tx:pad*0.5-tw,ty:W*0.4-th/2}}
+/* liukuvalussa auto on poikittain valun yläpuolella: paikallinen piste ruudulle */
+function truckPt(G,x,y){if(!G.rot)return[x,y];const dx=x-(G.tx+G.tw/2),dy=y-(G.ty+G.th/2);return[G.cx+dy,G.cy-dx]}
 const INK='#1d1f22';
 /* sarjakuvatyyli: paksu tumma ääriviiva ja kirkas täyttö */
 function inkRect(x,y,w,h,col,lw){ctx.fillStyle=col;ctx.fillRect(x,y,w,h);ctx.strokeStyle=INK;ctx.lineWidth=lw;ctx.strokeRect(x,y,w,h)}
 function inkLine(pts,w,col,lw){ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.strokeStyle=INK;ctx.lineWidth=w+lw*2;ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke()}
 function drawTruck(){
-  const{tw,th,tx,ty}=truckG(),o=Math.max(2,tw*0.05);
+  const G=truckG(),{tw,th,tx,ty}=G,o=Math.max(2,tw*0.05);ctx.save();if(G.rot){ctx.translate(G.cx,G.cy);ctx.rotate(-Math.PI/2)}
   /* tukijalat levällään X-asennossa: etujalat vinosti eteen, takajalat sivuille. Ulompi osa on teleskooppi, jalkalevyt maassa */
   const legs=[[0.3,-1,-1.25],[0.3,1,-1.05],[0.86,-1,0.95],[0.86,1,0.8]];
-  for(const[fy,sd,up]of legs){const x0=tx+tw/2,y0=ty+th*fy,x1=sd>0?Math.min(x0+tw*2.1,pad-9):x0-tw*2.1,y1=y0+up*tw,xm=x0+(x1-x0)*0.55,ym=y0+(y1-y0)*0.55,lw2=tw*0.2;
+  for(const[fy,sd,up]of legs){const x0=tx+tw/2,y0=ty+th*fy,x1=G.rot?(sd>0?x0+tw*1.2:x0-tw*0.45):sd>0?Math.min(x0+tw*2.1,pad-9):x0-tw*2.1,y1=y0+up*tw,xm=x0+(x1-x0)*0.55,ym=y0+(y1-y0)*0.55,lw2=tw*0.2;
     ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(x1+4,y1+5,tw*0.22,tw*0.16,0,0,7);ctx.fill();
     inkLine([[xm,ym],[x1,y1]],lw2*0.7,'#e9edf0',o*0.8);inkLine([[x0,y0],[xm,ym]],lw2,'#f2b41c',o*0.8);
     inkRect(x1-tw*0.17,y1-tw*0.17,tw*0.34,tw*0.34,'#8d969c',o*0.8);ctx.fillStyle='#5f676d';ctx.fillRect(x1-tw*0.07,y1-tw*0.07,tw*0.14,tw*0.14)}
@@ -814,23 +822,24 @@ function drawTruck(){
   ctx.strokeStyle=INK;ctx.lineWidth=o*0.6;for(let q=1;q<4;q++){const yy=ty+th*(0.5+q*0.075);ctx.beginPath();ctx.moveTo(tx+tw*0.2,yy);ctx.lineTo(tx+tw*0.8,yy);ctx.stroke()}
   /* syöttösuppilo takana */
   inkRect(tx+tw*0.18,ty+th*0.86,tw*0.64,th*0.12,'#8d969c',o*0.8);ctx.fillStyle='#55504a';ctx.fillRect(tx+tw*0.26,ty+th*0.885,tw*0.48,th*0.06);
+  ctx.restore();
 }
 /* puomi: kärki seuraa levittäjää, päätyletkusta betoni valuu suoraan alas. Pumppari ohjaa auton vieressä kauko-ohjaimella. */
 let boom=null,pour=[];
 function boomTarget(){
   if(tool===0&&!finishing)return{x:worker.x,y:worker.y,me:1};
-  let tg=null,bd=Infinity;const{tx,tw}=truckG();
+  let tg=null,bd=Infinity;const G0=truckG(),[tx]=truckPt(G0,G0.tx,G0.ty),tw=G0.tw;
   for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=hX(h),y=pad+h.y*cs,d=Math.hypot(x-tx-tw,y-W*0.4);if(d<bd){bd=d;tg={x,y,me:0}}}
   return tg;
 }
 function drawBoom(){
   if(!pumping()){boom=null;pour=[];return}
-  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),px=G.tx+G.tw*0.7,py=G.ty+G.th*0.32,tg=boomTarget(),o=Math.max(2,cs*0.06);
+  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),[px,py]=truckPt(G,G.tx+G.tw*0.7,G.ty+G.th*0.32),tg=boomTarget(),o=Math.max(2,cs*0.06);
   if(!boom||boom.W!==W)boom={W,x:tg?tg.x:W/2,y:tg?tg.y:W/2,lt:now};
   const dt=Math.min(0.05,Math.max(0,now-boom.lt));boom.lt=now;
   if(tg){const k=1-Math.exp(-dt*5);boom.x+=(tg.x-boom.x)*k;boom.y+=(tg.y-boom.y)*k}
   /* pumppari auton vieressä katsoo puomia ja liikuttaa ohjaimen vipuja */
-  {const ps=s*0.8,bx=pad*0.45,by=G.ty+G.th+ps*2.2,a=Math.atan2(boom.y-by,boom.x-bx);person(bx+Math.cos(a)*ps*0.9,by+Math.sin(a)*ps*0.9,a,Math.sin(now*2)*0.6,ps,'#e9edf0',7)}
+  {const ps=s*0.8,[bx,by]=G.rot?[G.cx-G.th/2-ps*1.6,G.cy+ps*0.3]:[pad*0.45,G.ty+G.th+ps*2.2],a=Math.atan2(boom.y-by,boom.x-bx);person(bx+Math.cos(a)*ps*0.9,by+Math.sin(a)*ps*0.9,a,Math.sin(now*2)*0.6,ps,'#e9edf0',7)}
   const dx=boom.x-px,dy=boom.y-py,H=W*0.26,lw=Math.max(9,cs*0.3),pr=(x,y,h)=>[x,y-h*0.65];
   const J=[[0,0.15],[0.22,0.9],[0.5,1],[0.78,0.9],[1,0.7]].map(([f,h])=>({x:px+dx*f,y:py+dy*f,h:h*H}));
   ctx.lineCap='round';ctx.lineJoin='round';
@@ -1077,7 +1086,7 @@ function drawSite(){
   ctx.save();if(job&&job.sh){ctx.beginPath();ctx.rect(pad,0,W-2*pad,W);ctx.clip();ctx.translate(job.sh,0);for(let j=0;j<N;j++)cellDraw(j*N,pad-cs,pad+j*cs)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(vd[k]){const x=pad+i*cs,y=pad+j*cs;ctx.fillStyle=PL().ground||(job?job.g:'#5d8a3a');ctx.fillRect(x-.5,y-.5,cs+1,cs+1);ctx.fillStyle='rgba(0,0,0,.08)';if(seed[k]>0.5)ctx.fillRect(x+cs*seed[k]*0.6,y+cs*0.4,3,3);continue}cellDraw(k,pad+i*cs,pad+j*cs)}
   toonEdges();shapeEdges();ctx.restore();
-  if(job&&!job.slip)for(let p=0;p<NB*NB;p++){if(vd[pCell(p)])continue;const[gx,gy]=pPos(p),x=pad+gx*cs,y=pad+gy*cs,r=Math.max(5,cs*0.22),c=canSet(p);
+  if(job)for(let p=0;p<NX*NB;p++){if(!pOk(p)||vd[pCell(p)])continue;const[gx,gy]=pPos(p),x=pad+gx*cs,y=pad+gy*cs,r=Math.max(5,cs*0.22),c=canSet(p);
     ctx.fillStyle=pt[p]===1?'#3fb950':pt[p]===2?'#e0352b':c?'rgba(255,214,60,'+(0.6+0.4*Math.sin(now*6))+')':'rgba(255,255,255,.35)';
     ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1.5;ctx.stroke();
     ctx.beginPath();ctx.moveTo(x-r*0.6,y);ctx.lineTo(x+r*0.6,y);ctx.moveTo(x,y-r*0.6);ctx.lineTo(x,y+r*0.6);ctx.stroke()}
@@ -1236,7 +1245,7 @@ function specialDialog(s){
   const c=co();
   if(c.done[s.k]){$('mcard').innerHTML='<h2>'+s.n+'</h2><div class="sub">Tämä erikoiskohde on valmis.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';$('modal').hidden=false;return}
   const f=specialOffer(s),busy=!!job;
-  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">Liukuvalu: laatta valetaan pitkänä kaistana. Kone pitää koron, joten korkomiestä ei tarvita. Aina kun takareunan rivi on valmis, työmaa liukuu eteenpäin, valmis lattia jää taakse ja uutta soraa tulee perään. Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
+  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">Liukuvalu: laatta valetaan pitkänä kaistana. Aina kun takareunan rivi on valmis, työmaa liukuu eteenpäin, valmis lattia jää taakse ja uutta soraa tulee perään. Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
    '<tr><td>Koko</td><td>Liukuvalu '+f.size+' × '+f.len+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
    (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
    '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
@@ -1487,8 +1496,7 @@ function ui(){
   const r=Math.round(st.rep/20);$('repS').innerHTML='Maine '+st.rep+' <span class="stars">'+'★'.repeat(r)+'☆'.repeat(5-r)+'</span>';
   $('trB').classList.toggle('na',!(job&&(job.tr||(job.wx==='sade'&&!job.rainDone))));
   {const w=!!(job&&job.tr);if($('waB').hidden===w){$('waB').hidden=!w;$('tools').classList.toggle('six',w)}if(!w&&tool===5)document.querySelector('.tool[data-t="0"]').click()}
-  {const kb=document.querySelector('.tool[data-t="3"]'),ks=!!(job&&job.slip);if(kb&&kb.hidden!==ks){kb.hidden=ks;if(ks&&tool===3)document.querySelector('.tool[data-t="0"]').click()}
-   const nv=document.querySelectorAll('#tools .tool:not([hidden])').length,gt='repeat('+nv+',minmax(0,1fr))';if($('tools').style.gridTemplateColumns!==gt)$('tools').style.gridTemplateColumns=gt}
+  {const nv=document.querySelectorAll('#tools .tool:not([hidden])').length,gt='repeat('+nv+',minmax(0,1fr))';if($('tools').style.gridTemplateColumns!==gt)$('tools').style.gridTemplateColumns=gt}
   if(job){const s=stats();[s.a,s.b,s.c].forEach((v,i)=>{const p=Math.round(v/s.L*100);$('c'+(i+1)).textContent=p+' %';$('p'+(i+1)).style.width=p+'%'});
     if(job.tr){const p=Math.round(s.h/s.L*100);$('c4').textContent=p+' %';$('p4').style.width=p+'%'}else{$('c4').textContent='–';$('p4').style.width='0'}
     const left=job.time-(now-job.start),ck=$('clock');ck.textContent=left>=0?mmss(left):'+'+mmss(-left);ck.classList.toggle('late',left<0);
