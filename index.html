@@ -801,7 +801,7 @@ function siteDeco(){
 /* pumppuauto laatan vasemmalla puolella levityksen aikana; iso ja osin ruudun ulkopuolella, ei laatan päällä */
 const pumping=()=>{const s0=stats();return job&&s0.a<s0.L&&pad>=18};
 function truckG(){const tw=pad*0.85,th=Math.min(W*0.42,tw*2.7);
-  if(job&&job.slip){const tx=-tw/2,ty=-th/2;return{tw,th,tx,ty,rot:1,cx:Math.min(W-pad-th*0.3,pad+N*cs*0.66),cy:pad*0.42}}
+  if(job&&tiltOn()){const th2=W*0.42,tx=-tw/2,ty=-th2/2;return{tw,th:th2,tx,ty,rot:1,cx:Math.min(W-pad-th2*0.25,pad+N*cs*0.62),cy:-pad*0.2}}
   return{tw,th,tx:pad*0.5-tw,ty:W*0.4-th/2}}
 /* liukuvalussa auto on poikittain valun yläpuolella: paikallinen piste ruudulle */
 function truckPt(G,x,y){if(!G.rot)return[x,y];const dx=x-(G.tx+G.tw/2),dy=y-(G.ty+G.th/2);return[G.cx+dy,G.cy-dx]}
@@ -838,18 +838,25 @@ function boomTarget(){
 }
 function drawBoom(){
   if(!pumping()){boom=null;pour=[];return}
-  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),[px,py]=truckPt(G,G.tx+G.tw*0.7,G.ty+G.th*0.32),tg=boomTarget(),o=Math.max(2,cs*0.06);
+  const s=Math.max(14,Math.min(34,cs*0.85)),G=truckG(),[px,py]=truckPt(G,G.tx+G.tw*0.7,G.ty+G.th*0.32),tg=boomTarget(),o=Math.max(2,cs*0.06),TB=PF&&job;
   if(!boom||boom.W!==W)boom={W,x:tg?tg.x:W/2,y:tg?tg.y:W/2,lt:now};
   const dt=Math.min(0.05,Math.max(0,now-boom.lt));boom.lt=now;
   if(tg){const k=1-Math.exp(-dt*5);boom.x+=(tg.x-boom.x)*k;boom.y+=(tg.y-boom.y)*k}
   /* pumppari auton vieressä katsoo puomia ja liikuttaa ohjaimen vipuja */
-  {const ps=s*0.8,[bx,by]=G.rot?[G.cx-G.th/2-ps*1.6,G.cy+ps*0.3]:[pad*0.45,G.ty+G.th+ps*2.2],a=Math.atan2(boom.y-by,boom.x-bx);person(bx+Math.cos(a)*ps*0.9,by+Math.sin(a)*ps*0.9,a,Math.sin(now*2)*0.6,ps,'#e9edf0',7)}
+  if(!TB){const ps=s*0.8,[bx,by]=G.rot?[G.cx-G.th/2-ps*1.6,G.cy+ps*0.3]:[pad*0.45,G.ty+G.th+ps*2.2],a=Math.atan2(boom.y-by,boom.x-bx);person(bx+Math.cos(a)*ps*0.9,by+Math.sin(a)*ps*0.9,a,Math.sin(now*2)*0.6,ps,'#e9edf0',7)}
   const dx=boom.x-px,dy=boom.y-py,H=W*0.26,lw=Math.max(9,cs*0.3),pr=(x,y,h)=>[x,y-h*0.65];
   const J=[[0,0.15],[0.22,0.9],[0.5,1],[0.78,0.9],[1,0.7]].map(([f,h])=>({x:px+dx*f,y:py+dy*f,h:h*H}));
   ctx.lineCap='round';ctx.lineJoin='round';
   ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=lw;ctx.beginPath();J.forEach((j,i)=>{const x=j.x+j.h*0.3,y=j.y+j.h*0.15;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
   /* pään varjo ja betonin osumakohta maassa */
   ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(boom.x+3,boom.y+3,cs*0.22,cs*0.15,0,0,7);ctx.fill();
+  if(TB){/* viisto näkymä: puomi ja auto piirretään myöhemmin sivukuvana, tasoon vain maassa olevat */
+    boom.J=J;boom.lw=lw;boom.s=s;const on=!!(tg&&(tg.me?down&&!finishing:1));boom.on=on;
+    if(on&&dt>0&&Math.random()<0.6){const an=Math.random()*7;pour.push({x:boom.x,y:boom.y,dx:Math.cos(an)*cs*0.35,dy:Math.sin(an)*cs*0.18,t:0,r:cs*(0.05+Math.random()*0.04)})}
+    for(const q of pour)q.t+=dt;pour=pour.filter(q=>q.t<0.35);
+    if(on){ctx.fillStyle='#9a9c9c';ctx.strokeStyle=INK;ctx.lineWidth=o;ctx.beginPath();ctx.ellipse(boom.x,boom.y,cs*0.24,cs*0.16,0,0,7);ctx.fill();ctx.stroke()}
+    for(const q of pour){const a=q.t/0.35,x=q.x+q.dx*a,y=q.y+q.dy*a;ctx.fillStyle='#9a9c9c';ctx.strokeStyle=INK;ctx.lineWidth=Math.max(1,o*0.6);ctx.beginPath();ctx.arc(x,y,q.r,0,7);ctx.fill();ctx.stroke()}
+    return}
   const P=J.map(j=>pr(j.x,j.y,j.h)),COL=['#d9412b','#f2b41c','#d9412b','#f2b41c'];
   /* puomin osat vuorotellen punainen ja keltainen, sylinteri ensimmäisessä osassa ja betoniputki kyljessä */
   for(let i=0;i<4;i++){const a=P[i],b=P[i+1],w=lw*(1-i*0.13);inkLine([a,b],w,COL[i],o);
@@ -1057,13 +1064,69 @@ function comicCivilian(g,cx,cy,s,w,step,flip,v,mad){
   g.restore();
 }
 const cTOOLOF=[0,2,4,1,3];/* rooli -> työkalu: levittäjä lapio, liippaaja lauta, jälkihoitaja ruisku, korkomies keppi, hiertäjä kone */
+/* pumppuauto sivulta ja vähän yläviistosta, sama sarjakuvaviiva kuin äijillä */
+let tTur=null;
+function comicTruck(g){
+  const G=truckG(),[x0,y0,k]=tProj(G.cx,G.cy),u=G.th*k/6.2,dz=u*1.05,yb=y0+dz/2,X0=x0-3.1*u,lw=Math.max(1.3,u*0.09);
+  const box=(a,b,h,h0,side,top)=>{const xa=X0+a*u,xb=X0+b*u,y1=yb-h0*u,y2=yb-h*u;
+    cInk(g,cP2(p=>{p.moveTo(xa,y2);p.lineTo(xb,y2);p.lineTo(xb,y2-dz);p.lineTo(xa,y2-dz);p.closePath()}),top,lw);
+    cInk(g,cP2(p=>p.rect(xa,y2,xb-xa,y1-y2)),side,lw)};
+  const leg=(a,dir,near)=>{const xs=X0+a*u,ys=near?yb-0.75*u:yb-0.75*u-dz,xe=xs+dir*1.1*u,ye=near?yb+0.85*u:yb-dz-0.55*u;
+    g.lineCap='round';g.strokeStyle=CINK;g.lineWidth=u*0.32+lw*2;g.beginPath();g.moveTo(xs,ys);g.lineTo(xe,ye-u*0.25);g.stroke();
+    g.strokeStyle='#f2b41c';g.lineWidth=u*0.32;g.stroke();g.strokeStyle='#e9edf0';g.lineWidth=u*0.18;g.beginPath();g.moveTo(xs+(xe-xs)*0.55,ys+(ye-u*0.25-ys)*0.55);g.lineTo(xe,ye-u*0.25);g.stroke();
+    cInk(g,cP2(p=>p.ellipse(xe,ye,u*0.38,u*0.17,0,0,7)),'#8d969c',lw)};
+  g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x0,yb-dz*0.4,3.5*u,dz*0.9,0,0,7);g.fill();
+  leg(1.75,-1,false);leg(5.3,1,false);
+  /* pyörät */
+  for(const a of[0.95,4.3,5.35]){cInk(g,cP2(p=>p.arc(X0+a*u,yb-0.48*u,0.5*u,0,7)),'#2b3034',lw);cInk(g,cP2(p=>p.arc(X0+a*u,yb-0.48*u,0.22*u,0,7)),'#c9cfd4',lw*0.7)}
+  cInk(g,cP2(p=>p.rect(X0+0.15*u,yb-1.0*u,5.9*u,0.32*u)),'#2b3034',lw);
+  /* runko, pumppuyksikkö ja suppilo */
+  box(1.6,6.2,1.55,0.95,'#3d8a86','#5fb0aa');
+  box(4.1,5.55,2.1,1.55,'#f2b41c','#ffd45e');
+  g.strokeStyle=CINK;g.lineWidth=lw*0.6;for(let q=1;q<4;q++){const yy=yb-1.55*u-q*0.13*u;g.beginPath();g.moveTo(X0+4.25*u,yy);g.lineTo(X0+5.4*u,yy);g.stroke()}
+  cInk(g,cP2(p=>{p.moveTo(X0+5.6*u,yb-1.55*u);p.lineTo(X0+6.35*u,yb-2.0*u);p.lineTo(X0+6.35*u,yb-2.0*u-dz*0.8);p.lineTo(X0+5.75*u,yb-1.55*u-dz);p.closePath()}),'#8d969c',lw);
+  /* ohjaamo */
+  box(0,1.55,2.35,0.95,'#f4f6f8','#ffffff');
+  cInk(g,cP2(p=>p.roundRect(X0+0.18*u,yb-2.15*u,0.95*u,0.65*u,u*0.08)),'#5aa8d8',lw*0.8);
+  g.fillStyle='rgba(255,255,255,.5)';g.fillRect(X0+0.3*u,yb-2.05*u,0.25*u,0.12*u);
+  g.strokeStyle=CINK;g.lineWidth=lw*0.6;g.beginPath();g.moveTo(X0+1.25*u,yb-2.2*u);g.lineTo(X0+1.25*u,yb-1.05*u);g.stroke();
+  cInk(g,cP2(p=>p.rect(X0-0.08*u,yb-1.12*u,0.25*u,0.3*u)),'#2b3034',lw*0.7);
+  g.fillStyle='#ffc21a';g.fillRect(X0+0.5*u,yb-2.35*u-dz*0.75,0.5*u,dz*0.35);
+  /* kääntöpöytä: puomi lähtee sen päältä */
+  const tx=X0+2.05*u,ty=yb-1.55*u-dz/2;
+  cInk(g,cP2(p=>{p.ellipse(tx,ty,0.55*u,0.22*u,0,0,Math.PI);p.lineTo(tx-0.55*u,ty-0.55*u);p.ellipse(tx,ty-0.55*u,0.55*u,0.22*u,0,Math.PI,0,true);p.closePath()}),'#d9412b',lw);
+  cInk(g,cP2(p=>p.ellipse(tx,ty-0.55*u,0.55*u,0.22*u,0,0,7)),'#ef6a4f',lw);
+  tTur=[tx,ty-0.6*u,k];
+  leg(1.75,-1,true);leg(5.3,1,true);
+  /* pumppari kauko-ohjaimen kanssa auton edessä */
+  comicWorker(g,X0-0.6*u,yb+0.55*u,Math.max(13,Math.min(30,cs*0.58))*k,-1,'#e9edf0',false,1,Math.sin(now*2),false);
+  g.lineCap='butt';
+}
+function comicBoom(g){
+  if(!boom||!boom.J||!tTur||!job||!pumping())return;
+  const lw0=boom.lw,F=[0,0.22,0.5,0.78,1],[bx0]=tProj(boom.J[0].x,boom.J[0].y),[bx1]=tProj(boom.x,boom.y),side=bx1>=bx0?-1:1,
+    P=boom.J.map((j,i)=>{const[x,y,k]=tProj(j.x,j.y),bow=Math.sin(F[i]*Math.PI)*W*0.16*side*(1-Math.min(1,Math.abs(bx1-bx0)/(W*0.5)));return[x+bow*k,y-j.h*1.35*k,k]});P[0]=tTur;
+  const COL=['#d9412b','#f2b41c','#d9412b','#f2b41c'],o=Math.max(1.6,cs*0.05);
+  for(let i=0;i<4;i++){const a=P[i],b=P[i+1],w=lw0*(1-i*0.13)*b[2];g.lineCap='round';g.strokeStyle=CINK;g.lineWidth=w+o*2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();g.strokeStyle=COL[i];g.lineWidth=w;g.stroke();
+    g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=Math.max(1.2,w*0.18);g.beginPath();g.moveTo(a[0],a[1]-w*0.22);g.lineTo(b[0],b[1]-w*0.22);g.stroke()}
+  {const a=P[0],b=P[1],m=[a[0]+(b[0]-a[0])*0.55,a[1]+(b[1]-a[1])*0.55];g.strokeStyle=CINK;g.lineWidth=lw0*0.25+o*1.2;g.beginPath();g.moveTo(a[0]+lw0*0.35,a[1]+lw0*0.2);g.lineTo(m[0],m[1]);g.stroke();g.strokeStyle='#c9cfd4';g.lineWidth=lw0*0.25;g.stroke()}
+  for(let i=1;i<4;i++){const q=P[i],r=lw0*(0.55-i*0.05)*q[2];cInk(g,cP2(p=>p.arc(q[0],q[1],r,0,7)),'#2b3034',o*0.7);g.fillStyle='#c9cfd4';g.beginPath();g.arc(q[0],q[1],r*0.45,0,7);g.fill()}
+  /* letku roikkuu kärjestä maahan */
+  const tip=P[4],[gx,gy,gk]=tProj(boom.x,boom.y),ey=gy-boom.s*0.9*gk,hw=Math.max(4,cs*0.13)*gk,sw=Math.sin(now*2.5)*cs*0.15;
+  cInk(g,cP2(p=>p.arc(tip[0],tip[1],hw*0.8,0,7)),'#c9cfd4',o);
+  g.lineCap='round';g.strokeStyle=CINK;g.lineWidth=hw+o*2;g.beginPath();g.moveTo(tip[0],tip[1]);g.quadraticCurveTo((tip[0]+gx)/2+sw,(tip[1]+ey)/2,gx,ey);g.stroke();g.strokeStyle='#3a3f44';g.lineWidth=hw;g.stroke();
+  if(boom.on){g.fillStyle='#9a9c9c';g.strokeStyle=CINK;g.lineWidth=o*0.8;g.beginPath();g.moveTo(gx-hw*0.4,ey);g.lineTo(gx-hw*0.5,gy);g.lineTo(gx+hw*0.5,gy);g.lineTo(gx+hw*0.4,ey);g.closePath();g.fill();g.stroke()}
+  cInk(g,cP2(p=>p.ellipse(gx,ey,hw*0.75,hw*0.35,0,0,7)),'#c9cfd4',o);
+  g.lineCap='butt';
+}
 function tiltSprites(g){
   const HC=['#f07a22','#f2f0ea','#3e8fe0','#3fae4a','#8a62e0'];const base=Math.max(13,Math.min(30,cs*0.58));const list=[];
   helpers.forEach((h,i)=>{if(h.gone||h.mach)return;const[x,y,k]=tProj(hX(h),pad+h.y*cs);list.push({y,f:()=>comicWorker(g,x,y,base*k,cTOOLOF[h.role],HC[h.role],Math.cos(h.a)<0,i%3,h.phs,h.leaving)})});
   const pump=typeof pumping==='function'&&tool===0&&pumping();
   if(job&&!pump){const[x,y,k]=tProj(worker.x,worker.y);list.push({y,f:()=>comicWorker(g,x,y,base*1.08*k,[0,2,4,1,3,4][[0,1,2,3,4,5].indexOf(tool)]===undefined?0:{0:0,1:2,2:4,3:1,4:3,5:4}[tool],'#ffc21a',Math.cos(worker.a)<0,0,worker.phs,false)})}
   const p=job&&job.psg;if(p){const[x,y,k]=tProj(pad+p.x*cs,pad+p.y*cs);const mad=p.bt>now-1.4;list.push({y,f:()=>comicCivilian(g,x,y,base*k,p.w,p.phs,p.tx<p.x,p.v,mad)})}
-  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+  if(job&&pumping()){const G=truckG(),[,ty]=tProj(G.cx,G.cy);list.push({y:ty,f:()=>comicTruck(g)})}
+  list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());comicBoom(g);
   if(p&&p.bub&&p.bt>now-1.4){const[x,y,k]=tProj(pad+p.x*cs,pad+p.y*cs);speech(g,x,y-base*k*2.55,p.bub,now-p.bt)}
 }
 function drawTilt(){
@@ -1107,7 +1170,7 @@ function drawSite(){
     const nx=x+gw*v,inz=Math.abs(v-0.5)<z;ctx.fillStyle=inz?'#fff':'#ffc21a';ctx.fillRect(nx-3,y-4,6,gh+8);
     ctx.font='800 13px Archivo';ctx.textAlign='center';ctx.fillStyle=inz?'#9cf0a8':'#fff';ctx.fillText(inz?'Päästä nyt!':'Päästä, kun viiva on vihreällä',W/2,y+gh+18);ctx.textAlign='start';
     const[gx,gy]=pPos(hold.p),px=pad+gx*cs,py=pad+gy*cs;ctx.strokeStyle=inz?'#3fb950':'#ffc21a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,Math.max(14,cs*0.5)+Math.sin(now*12)*2,0,7);ctx.stroke()}
-  if(pumping())drawTruck();
+  if(pumping()&&!PF)drawTruck();
   for(const q of splats){ctx.fillStyle='rgba(80,86,92,'+(0.8*(1-q.t))+')';ctx.beginPath();ctx.arc(q.x,q.y,1.5+2*(1-q.t),0,7);ctx.fill()}
   if(!PF)for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);ctx.globalAlpha=1-q.t;ctx.fillStyle=q.c;ctx.fillRect(-3,-1.5,6,3);ctx.restore()}ctx.globalAlpha=1;
   for(const q of rings){ctx.strokeStyle='rgba(80,220,120,'+(1-q.t)+')';ctx.lineWidth=3;ctx.beginPath();ctx.arc(q.x,q.y,8+q.t*cs*1.6,0,7);ctx.stroke()}
