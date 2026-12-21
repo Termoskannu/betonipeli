@@ -315,7 +315,7 @@ body::before{display:none}
 .hint.hint{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 28px));bottom:calc(var(--dockH) + 72px);margin:0;font-size:13px;padding:6px 10px 6px 40px;min-height:0;transition:opacity .4s,transform .4s;z-index:3}
 .hint.hint::before{font-size:20px}
 .hint.hint::after{top:auto;bottom:-11px;border:8px solid transparent;border-top-color:var(--hink);border-bottom:0}
-.hint.hint{pointer-events:none}
+.hint.hint{pointer-events:auto;cursor:pointer}
 body.injob .coach.coach{bottom:auto;top:calc(118px + env(safe-area-inset-top))}
 .hint.gone{opacity:0;transform:translate(-50%,10px);pointer-events:none}
 .coach.coach{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 20px));bottom:calc(var(--dockH) + 72px);margin:0;z-index:4;padding:10px 12px}
@@ -2197,8 +2197,12 @@ function loop(t){
 
 $('tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;tool=+b.dataset.t;
   document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('on',x===b));showHint(HINTS[tool])});
-let hintT=0;function showHint(t){const h=$('hint');h.textContent=t;h.classList.remove('gone');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.add('gone'),4500)}
-showHint(HINTS[0]);
+/* työnjohtajan vinkki: näytetään kunkin työkalun kolmella ensimmäisellä kerralla, häviää itsestään tai napauttamalla */
+let hintT=0;function showHint(t){const h=$('hint');if(!st.hintN)st.hintN={};const i=HINTS.indexOf(t);
+  if(i>=0){st.hintN[i]=(st.hintN[i]||0)+1;if(st.hintN[i]>3){h.classList.add('gone');return}}
+  h.textContent=t;h.classList.remove('gone');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.add('gone'),5000)}
+$('hint').addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(hintT);$('hint').classList.add('gone')});
+if(!job||st.tut>=TUT.length)showHint(HINTS[0]);
 $('offList').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;startJob(st.offers[+b.dataset.o])});
 $('refB').addEventListener('click',()=>{if(st.m>=20)st.m-=20;genOffers();showOffers();save()});
 const TUT=[
