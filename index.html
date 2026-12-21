@@ -404,7 +404,11 @@ body::before{opacity:.04}
 .copanel h3{color:#3a2418}
 .copanel .buy{background:#ffd65a;color:#3a2418;border:2px solid #4a3022!important;border-radius:4px;box-shadow:0 3px 0 #c89a1a,0 3px 0 1px #4a3022}
 .copanel .buy:disabled{background:#ead8b0;color:#8a6a4a;box-shadow:0 3px 0 #c4ad80,0 3px 0 1px #4a3022}
-.pxprog{margin:0 2px 4px}.pxprog div{display:flex;justify-content:space-between;font-weight:800;font-size:13px;color:#5a3a22}.pxprog b{color:#3a2418}
+.pxprog{display:block;width:100%;margin:0;padding:2px 2px 4px;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-height:40px}
+.pxprog .pxpt{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13px;color:#5a3a22}.pxprog b{color:#3a2418}
+.pxprog em{font-style:normal;background:#ffd65a;border:2px solid #4a3022;border-radius:4px;padding:1px 8px;color:#3a2418;box-shadow:0 2px 0 #c89a1a}
+.copanel.pxshut{max-height:none;overflow:visible}.copanel.pxshut>*:not(.pxprog):not(.sub[style*="--bad"]){display:none}
+.copanel.pxshut>.sub[style*="--bad"]{margin-top:2px}
 .pxprog i{display:block;height:9px;margin-top:3px;background:#d9ccaa;border:2px solid #4a3022;border-radius:2px;overflow:hidden}.pxprog u{display:block;height:100%;background:#bfc0b8;box-shadow:inset 0 1px 0 #e8e8e2}
 .tabs.tabs button{background:#ead8b0;color:#5a3a22;border:2px solid #4a3022}.tabs.tabs button.on{background:#ffd65a;color:#3a2418}
 @media (prefers-reduced-motion:reduce){.tool.on .pxi{animation:none}}
@@ -1561,6 +1565,8 @@ pxToolIcons();
 try{document.documentElement.style.setProperty('--pxhead','url('+pxSpr('iconme',Object.assign({},PXME,{tool:null}),0,24).toDataURL()+')')}catch(e){}
 /* alkutarina käyttää samoja pikselihahmoja */
 window.__px={pxLandS,pxDesert,pxUkko,pxToCanvas,pxLib,pxSpr,pxHs,pxVn,pxH,pxLit,pxDrk,pxCanvas};
+/* valuyhtiön paneelin avaus ja sulkeminen otsikosta */
+try{document.getElementById('coPanel').addEventListener('click',e=>{if(e.target.closest('.pxprog')){pxCoOpen=!pxCoOpen;SFX.click();renderCo()}})}catch(e){}
 
 function draw(){
   if(layView!==view)layout();
@@ -1637,7 +1643,7 @@ function simMap(dt){
   st.m+=earned;return earned;
 }
 let mPad=0,mCs=10;
-function mLayout(){const n=mN();mCs=Math.max(4,Math.floor(W*0.96/n));mPad=Math.round((W-mCs*n)/2)}
+function mLayout(){const n=mN();mCs=Math.max(4,Math.min(64,Math.floor(W*0.96/n)));mPad=Math.round((W-mCs*n)/2)}
 function mXY(k){const n=mN();return[mPad+(k%n+.5)*mCs,mPad+(((k/n)|0)+.5)*mCs]}
 const GROUND=['#6fa34a','#6a9a45','#5f9a49','#a9b35e','#9fae5f','#c2a66a'];
 let terColor=function(t,sc){return t===0?GROUND[sc]:t===1?(sc?'#8f8a86':'#7f9f55'):t===2?'#335f31':t===3?'#3f7fbf':t===4?(sc===GLOBE?'#e6edf2':'#8a7f6e'):'#24589c'}
@@ -1700,12 +1706,13 @@ function pxMMan(hel,flip,z){return pxMini('mm'+hel+flip+z,()=>{const rows=["..hH
 function pxMSign(k){return pxMini('msg'+k,()=>{const L=pxLib(k,18,24);L.rr(8,10,2,13,0.4,'#8a5a2c');L.rr(1,1,16,11,2,'#ffc21a');L.poly([[9,2.5],[10.6,5.5],[14,6],[11.4,8.2],[12,11],[9,9.5],[6,11],[6.6,8.2],[4,6],[7.4,5.5]],'#fff6c8');return pxSC(L.finish(),[9*k,23*k,5*k,1.2*k])})}
 function pxHelmet(r){return pxShape('mhm'+r,()=>{const L=pxLib(1,r*2.8+2,r*1.6+2);L.ell(r*1.4+1,r+1,r,r,'#ffc21a',{clip:(u,v)=>v<=r+1.2});L.rr(1,r+0.6,r*2.8,Math.max(1.2,r*0.35),0.5,'#f0a810');L.rr(r*0.9,r*0.4,Math.max(1,r*0.3),Math.max(1,r*0.3),0.2,'#fff6c8',{flat:true});return L.finish('#3a2418')})}
 /* ---- kaupunkikartan kadut: asfaltti tonttien väliin, reunakivet, keskiviiva ja suojatiet ---- */
-const pxCity=()=>!PI()&&(co().sc===1||co().sc===2);
+const pxCity=()=>!PI()&&co().sc<=2;
 function pxRoads(P,n,k,W0,H0){
   const hw=Math.max(2,Math.round(2.5*k)),i0=Math.floor((-OX-mPad)/mCs)-1,i1=Math.ceil((W0-OX-mPad)/mCs)+1,j0=Math.floor((-OY-mPad)/mCs)-1,j1=Math.ceil((H0-OY-mPad)/mCs)+1;
   const LT=(i,j)=>{const t=(i>=0&&j>=0&&i<n&&j<n)?terr(i,j):pxTerr0(i,j);return t===0||t===1};
   /* katu vain joka toisen tonttirivin väliin: talot muodostavat 2 × 2 -kortteleita */
-  const ev=q=>((q%2)+2)%2===0,VA=(i,j)=>ev(i)&&LT(i-1,j)&&LT(i,j),HA=(i,j)=>ev(j)&&LT(i,j-1)&&LT(i,j);
+  /* pihalla katu vain korttelin ympäri */
+  const st4=co().sc===0?4:2,ev=q=>((q%st4)+st4)%st4===0,VA=(i,j)=>ev(i)&&LT(i-1,j)&&LT(i,j),HA=(i,j)=>ev(j)&&LT(i,j-1)&&LT(i,j);
   const m=new Uint8Array(W0*H0),band=(x0,y0,w,h,v)=>{for(let y=Math.max(0,y0);y<Math.min(H0,y0+h);y++)for(let x=Math.max(0,x0);x<Math.min(W0,x0+w);x++)m[y*W0+x]=v};
   const arms=[],ints=[];
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const X=OX+mPad+i*mCs,Y=OY+mPad+j*mCs;
@@ -1752,8 +1759,8 @@ function pxMLot(kind,k){return pxMini('lot'+kind+k,()=>{const L=pxLib(k,24,24);
   return pxSC(L.finish(),null)})}
 /* palauttaa true, jos tontille tuli jotain: sisäpuolella puistoja ja leikkipaikkoja, reunojen ulkopuolella myös parkkipaikkoja ja kenttiä */
 function pxMCityLot(items,i,j,x,y,k,inside){const d=pxHs(i,j,78);let kind=null;
-  if(inside)kind=d<0.18?'park':d<0.26?'play':d<0.3?'park2':null;
-  else{if(d<0.3){const h=pxHs(i,j,76);const o=h<0.5?pxMHouse(i*5+j*3,k*0.8):h<0.75?pxMRow(i*3+j,k):pxMBlock(i*7+j,k);items.push({sy:y+24*k,o,x:x+(h<0.5?4:2)*k,y:y+(h<0.5?5:2)*k});return true}
+  if(inside)kind=co().sc===0?null:d<0.18?'park':d<0.26?'play':d<0.3?'park2':null;
+  else{if(d<(co().sc===0?0.6:0.3)){const h=pxHs(i,j,76);const o=h<0.5?pxMHouse(i*5+j*3,k*0.8):h<0.75?pxMRow(i*3+j,k):pxMBlock(i*7+j,k);items.push({sy:y+24*k,o,x:x+(h<0.5?4:2)*k,y:y+(h<0.5?5:2)*k});return true}
     kind=d<0.45?'park':d<0.55?'parking':d<0.62?'field':d<0.67?'play':d<0.72?'park2':null}
   if(!kind)return false;const o=pxMLot(kind,k);items.push({sy:y,o,x:x+2*k,y:y+2*k});
   if(kind==='park'||kind==='park2')for(let q=0;q<2;q++){const tr=pxMTree(pxHs(i,j,90+q)>0.5?'birch':'spruce',11+(pxHs(i,j,92+q)*3|0),k),tx=x+(q?20:6)*k,ty=y+(q?9:21)*k+(kind==='park2'?(q?-4:0)*k:0);items.push({sy:ty,o:tr,x:tx-tr.w/2,y:ty-tr.h})}
@@ -1907,7 +1914,10 @@ function drawMap(){
   for(const f of floats){ctx.globalAlpha=Math.max(0,1-f.t);ctx.lineWidth=4;ctx.strokeStyle='#2b1d1a';ctx.strokeText(f.s,f.x,f.y-f.t*30);ctx.fillStyle=f.col;ctx.fillText(f.s,f.x,f.y-f.t*30)}
   ctx.globalAlpha=1;ctx.textAlign='start'}
 /* valuyhtiön paneeli: kartan valmiusaste ylimmäksi */
-function pxCoProg(){const tot=mTotal(),dn=mDoneN(),p=tot?Math.round(dn/tot*100):0;return '<div class="pxprog"><div><span>Kartta valmiina</span><b>'+p+' %</b></div><i><u style="width:'+p+'%"></u></i></div>'}
+/* paneeli on oletuksena kiinni, jotta kartta näkyy; avautuu otsikosta, sulkeutuu aseman sijoittamisen ajaksi */
+let pxCoOpen=false;
+function pxCoProg(){const tot=mTotal(),dn=mDoneN(),p=tot?Math.round(dn/tot*100):0;if(placing||moving>=0)pxCoOpen=false;const el=$('coPanel');if(el)el.classList.toggle('pxshut',!pxCoOpen);
+  return '<button type="button" class="pxprog" aria-expanded="'+pxCoOpen+'"><span class="pxpt"><span>Kartta valmiina <b>'+p+' %</b></span><em>'+(pxCoOpen?'Sulje ▾':'Ostot ▴')+'</em></span><i><u style="width:'+p+'%"></u></i></button>'}
 function mapSwipe(x,y){
   const c=co(),n=mN(),i=Math.floor((x-mPad)/mCs),j=Math.floor((y-mPad)/mCs);if(i<0||j<0||i>=n||j>=n)return;
   const a=c.act.find(a=>a.k===j*n+i);if(a){a.p=Math.min(0.999,a.p+0.012);A.tool=0;A.lv=Math.min(1,A.lv+0.3)}
