@@ -315,7 +315,7 @@ body::before{display:none}
 .hint.hint{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 28px));bottom:calc(var(--dockH) + 72px);margin:0;font-size:13px;padding:6px 10px 6px 40px;min-height:0;transition:opacity .4s,transform .4s;z-index:3}
 .hint.hint::before{font-size:20px}
 .hint.hint::after{top:auto;bottom:-11px;border:8px solid transparent;border-top-color:var(--hink);border-bottom:0}
-.hint.hint{pointer-events:none}
+.hint.hint{pointer-events:auto;cursor:pointer}
 body.injob .coach.coach{bottom:auto;top:calc(118px + env(safe-area-inset-top))}
 .hint.gone{opacity:0;transform:translate(-50%,10px);pointer-events:none}
 .coach.coach{position:fixed;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 20px));bottom:calc(var(--dockH) + 72px);margin:0;z-index:4;padding:10px 12px}
@@ -421,6 +421,16 @@ body::before{opacity:.04}
 #cReq{flex-basis:100%}
 .tabs.tabs button{background:#ead8b0;color:#5a3a22;border:2px solid #4a3022}.tabs.tabs button.on{background:#ffd65a;color:#3a2418}
 @media (prefers-reduced-motion:reduce){.tool.on .pxi,.pxdot{animation:none}}
+</style>
+<style>
+/* valun järjestys: numerot napeissa ja vilkkuva seuraava vaihe */
+.tool{position:relative}
+.tool[data-step]::before{content:attr(data-step);position:absolute;top:3px;left:4px;width:17px;height:17px;border-radius:50%;background:#141414;color:#ffc21a;font:900 11px/17px Archivo,system-ui,sans-serif;text-align:center;z-index:2}
+.tool.next{box-shadow:0 0 0 3px #3ecf6e,0 4px 0 #141414;animation:nextp 1s ease-in-out infinite}
+@keyframes nextp{50%{box-shadow:0 0 0 6px rgba(62,207,110,.35),0 4px 0 #141414}}
+/* laser näkyy: opastusruutu väistyy, kun korkopistettä painetaan */
+body.holding .coach{opacity:0;pointer-events:none;transition:opacity .15s}
+@media (prefers-reduced-motion:reduce){.tool.next{animation:none}}
 </style>
 <div class="modal" id="modal" hidden><div class="mcard" id="mcard"></div></div>
 
@@ -877,7 +887,8 @@ function korkomies(h,dt){
    liipataan uudelleen, hierretty hierretään uudelleen. Märässä betonissa jäljet
    lähtevät tavallisessa liippauksessa. Jäljillä olevaa ruutua ei voi ruiskuttaa.
    Testaus: lisää osoitteen perään #ohikulkija, niin ohikulkija tulee joka urakassa. */
-const EGG_P=()=>/ohikulkija/.test(location.hash)?1:0.5;
+/* ohikulkija on harvinainen yllätys: ei harjoituksessa eikä kuudessa ensimmäisessä valussa */
+const EGG_P=()=>/ohikulkija/.test(location.hash)?1:(st.jobs<6||st.tut<TUT.length?0:0.1);
 const PSG_SAY=[['Oikotie!','Ai tää on märkää?','Kato, betonia!'],['Hups, märkää!','Ei näkyny kylttiä!','Anteeks, mä vaan oikasen!']];
 const PSG_CURSE=['🤬💢','#@%!🤬','💢⚡💀','😤#$%!','🤬⚡#@!','💩💢😠','⚡🤬⚡'];
 const PSG_YELL=['HEI! Märkää betonia!','Ei sieltä!','Kierrä, kierrä!'];
@@ -917,6 +928,13 @@ function cBanner(g,txt,col,y){g.font='900 14px Archivo,system-ui,sans-serif';con
   g.fillStyle=col;g.textAlign='center';g.fillText(txt,W/2,y+20);g.textAlign='start'}
 const SVG_MAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>',
   SVG_SITE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>';
+/* mitä kannattaa tehdä seuraavaksi: aloittelijan avuksi vilkkuva nappi */
+function nextTool(){if(!job||finishing)return -1;const s=stats();
+  for(let p=0;p<NX*NB;p++)if(canSet(p))return 3;
+  if(s.a<s.L)return 0;if(s.b<s.L)return 1;if(job.tr&&s.h<s.L)return 4;return 2}
+const STEPNO={0:1,3:2,1:3,4:4,5:4,2:5};
+function stepUI(){document.querySelectorAll('.tool').forEach(b=>{const t=+b.dataset.t;if(!b.dataset.step)b.dataset.step=STEPNO[t];
+  b.classList.toggle('next',(st.jobs<12||st.tut<TUT.length)&&t===nextTool()&&t!==tool)})}
 function hudBottom(){let b=0;for(const id of['tabs','ovb']){const e=$(id);if(e&&!e.hidden&&e.offsetParent){b=Math.max(b,e.getBoundingClientRect().bottom)}}const t=document.querySelector('.top');if(t)b=Math.max(b,t.getBoundingClientRect().bottom);if(!document.querySelector('.phases').hidden&&document.body.classList.contains('hudOpen'))b=Math.max(b,document.querySelector('.phases').getBoundingClientRect().bottom);return b+10}
 function banner(txt,col){ctx.save();ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr);try{cBanner(ctx,txt,col,hudBottom()-OY+(hold?56:0))}finally{ctx.restore()}}
 function drawWx(){ctx.save();ctx.translate(-OX,-OY);ctx.scale(VW/W,VH/W);try{drawWx0()}finally{ctx.restore()}}
@@ -2692,16 +2710,20 @@ function loop(t){
 
 $('tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;tool=+b.dataset.t;
   document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('on',x===b));showHint(HINTS[tool])});
-let hintT=0;function showHint(t){const h=$('hint');h.textContent=t;h.classList.remove('gone');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.add('gone'),4500)}
-showHint(HINTS[0]);
+/* työnjohtajan vinkki: näytetään kunkin työkalun kolmella ensimmäisellä kerralla, häviää itsestään tai napauttamalla */
+let hintT=0;function showHint(t){const h=$('hint');if(!st.hintN)st.hintN={};const i=HINTS.indexOf(t);
+  if(i>=0){st.hintN[i]=(st.hintN[i]||0)+1;if(st.hintN[i]>3){h.classList.add('gone');return}}
+  h.textContent=t;h.classList.remove('gone');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.add('gone'),5000)}
+$('hint').addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(hintT);$('hint').classList.add('gone')});
+if(!job||st.tut>=TUT.length)showHint(HINTS[0]);
 $('offList').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;startJob(st.offers[+b.dataset.o])});
 $('refB').addEventListener('click',()=>{if(st.m>=20)st.m-=20;genOffers();showOffers();save()});
 const TUT=[
- {t:'Ensimmäinen valu',x:'Jumalan pihalla on muotti valmiina. Valetaan se.',el:null,done:()=>!!job},
- {t:'1. Levitä betoni',x:'Valitse Levitä ja pyyhi sormella koko muotti täyteen märkää, tummaa betonia.',el:'.tool[data-t="0"]',done:()=>job&&stats().a===N*N},
- {t:'2. Ota korot',x:'Valitse Korko. Paina keltaista pistettä pohjassa: kentän yläreunaan tulee mittari. Päästä irti, kun viiva on vihreällä alueella. Ota kaikki neljä pistettä. Hudin voi yrittää uudelleen.',el:'.tool[data-t="3"]',done:()=>job&&pt.every(v=>v===1)},
- {t:'3. Liippaa pinta',x:'Valitse Liippaa ja pyyhi koko laatta tasaiseksi. Kun korot on otettu oikein, laatasta tulee parempi suoruusluokka ja tilaaja maksaa enemmän.',el:'.tool[data-t="1"]',done:()=>job&&stats().b===N*N},
- {t:'4. Ruiskuta jälkihoitoaine',x:'Valitse Ruiskuta ja käy koko laatta läpi. Jälkihoitoaine estää pintaa halkeilemasta.',el:'.tool[data-t="2"]',done:()=>st.tut>=5},
+ {t:'Valun järjestys',x:'Lattia valetaan aina samassa järjestyksessä, ja alareunan napit on numeroitu sen mukaan: 1 Levitä märkä betoni, 2 Ota korot laserilla märkään betoniin, 3 Liippaa pinta suoraksi, 4 Hierrä (vain jos tilaaja vaatii) ja 5 Ruiskuta jälkihoitoaine. Vihreällä reunalla vilkkuva nappi kertoo aina, mitä kannattaa tehdä seuraavaksi.',el:null,btn:'Aloitetaan'},
+ {t:'1. Levitä betoni',x:'Valitse Levitä ja pyyhi sormella kentän yli: pumpun puomi valuttaa märkää, tummaa betonia sormen kohdalle. Täytä koko muotti.',el:'.tool[data-t="0"]',done:()=>job&&stats().a===N*N},
+ {t:'2. Ota korot',x:'Korot kertovat, mihin korkeuteen pinta liipataan, joten ne otetaan ennen liippausta. Valitse Korko ja paina keltaista pistettä pohjassa: ylös tulee laserin mittari. Päästä irti, kun viiva on vihreällä. Ota kaikki neljä pistettä, hudin voi yrittää uudelleen.',el:'.tool[data-t="3"]',done:()=>job&&pt.every(v=>v===1)},
+ {t:'3. Liippaa pinta',x:'Valitse Liippaa ja pyyhi koko laatta tasaiseksi korkojen mukaan. Hyvin otetuilla koroilla laatasta tulee parempi suoruusluokka, ja tilaaja maksaa enemmän.',el:'.tool[data-t="1"]',done:()=>job&&stats().b===N*N},
+ {t:'5. Ruiskuta jälkihoitoaine',x:'Hiertoa ei tässä tarvita, joten viimeisenä Ruiskuta: käy koko laatta läpi. Jälkihoitoaine estää valmista pintaa halkeilemasta.',el:'.tool[data-t="2"]',done:()=>st.tut>=5},
  {t:'Tämä on kartta',x:'Hyvä! Ensimmäinen valu näkyy nyt kartalla harmaana betonina. Jokainen ruutu on oma valunsa, ja kun koko kortteli on valettu, pääset isompaan: kaupunki ja Suomi. Sitten aukeaa koko maapallo, josta valitset itse seuraavan mantereen.',el:null,btn:'Selvä',map:1},
  {t:'Porukka valaa puolestasi',x:'Kun rahaa kertyy, sijoita kartalle betoniasema (ensimmäinen on ilmainen) ja palkkaa työmaaporukka alapaneelista. Porukka valaa aseman lähellä olevia ruutuja itsestään, myös kun peli on kiinni. ⛑️-ruudut ja tähdet valat aina itse.',el:null,btn:'Selvä',map:1},
  {t:'Seuraava valu',x:'Napauta pihalta uutta ruutua ja valitse Valan itse. Nyt on kiire: oikeassa valussa märkä betoni kovettuu noin 35 sekunnissa ja liipattu pinta halkeilee, jos jälkihoito myöhästyy.',el:null,done:()=>!!job,map:1}];
@@ -2766,6 +2788,7 @@ function renderRows(){
   ui();
 }
 function ui(){
+  stepUI();document.body.classList.toggle('holding',!!hold);
   if(!$('ovb')){const i=document.createElement('i');i.className='ovb';i.id='ovb';i.innerHTML='<u></u>';document.querySelector('.top').appendChild(i);
     document.querySelector('.top').addEventListener('click',()=>{document.body.classList.toggle('hudOpen')})}
   {let p=0;if(job){const s=stats(),n=job.tr?4:3;p=((s.a+s.b+s.c+(job.tr?s.h:0))/(n*s.L))*100}$('ovb').firstChild.style.width=p+'%';$('ovb').hidden=!job;{const e=$('pxPct');if(e)e.hidden=view!=='map'}}
