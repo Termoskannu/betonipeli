@@ -368,12 +368,16 @@ function slipTick(dt){
 function hX(h){return pad+h.x*cs+(job&&job.sh||0)}
 /* liukuvalussa kenttä jatkuu reunojen yli: valmis lattia vasemmalla, sora oikealla */
 function slipSides(){
-  if(!job||!job.slip)return;const sh=job.sh||0;
-  ctx.save();ctx.beginPath();ctx.rect(0,pad,pad,N*cs);ctx.clip();
-  for(let j=0;j<N;j++)for(let q=1;q<=Math.ceil(pad/cs)+1;q++)cellDraw(j*N,pad-q*cs+sh,pad+j*cs);
-  ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(0,pad,pad,N*cs);ctx.restore();
-  if(job.slipLeft>0){ctx.save();ctx.beginPath();ctx.rect(W-pad,pad,pad,N*cs);ctx.clip();ctx.fillStyle='#a3967f';ctx.fillRect(W-pad,pad,pad,N*cs);
-    ctx.fillStyle='rgba(90,75,55,.4)';for(let q=0;q<40;q++)ctx.fillRect(W-pad+((q*0.618+now*0)%1)*pad,pad+((q*0.377)%1)*N*cs,2,2);ctx.restore()}
+  if(!job||!job.slip)return;const sh=job.sh||0,E=W*0.3,y0=pad,y1=pad+N*cs,x0=pad-7;
+  ctx.save();ctx.beginPath();ctx.rect(-E,y0,pad+E,N*cs);ctx.clip();
+  for(let j=0;j<N;j++)for(let q=1;q<=Math.ceil((pad+E)/cs)+1;q++)cellDraw(j*N,pad-q*cs+sh,pad+j*cs);
+  ctx.fillStyle='rgba(0,0,0,.1)';ctx.fillRect(-E,y0,pad+E,N*cs);
+  ctx.strokeStyle='rgba(40,40,40,.35)';ctx.lineWidth=1;ctx.beginPath();for(let q=0;q<12;q++){const x=pad-((q*4*cs-sh)%(4*cs*12));ctx.moveTo(x,y0);ctx.lineTo(x,y1)}ctx.stroke();ctx.restore();
+  if(job.slipLeft>0){ctx.save();ctx.beginPath();ctx.rect(W-pad,y0,pad+E,N*cs);ctx.clip();ctx.fillStyle='#a3967f';ctx.fillRect(W-pad,y0,pad+E,N*cs);
+    ctx.fillStyle='rgba(90,75,55,.4)';for(let q=0;q<90;q++)ctx.fillRect(W-pad+((q*0.618)%1)*(pad+E),y0+((q*0.377)%1)*N*cs,2,2);ctx.restore()}
+  /* muottilaudat jatkuvat kaistan molemmin puolin */
+  const o=Math.max(1.5,cs*0.05);
+  for(const[a,b]of[[-E,x0],[W-pad,W+E]])for(const yy of[x0,y1]){ctx.fillStyle='#e0a95e';ctx.fillRect(a,yy,b-a,7);ctx.strokeStyle=INK;ctx.lineWidth=o;ctx.beginPath();ctx.moveTo(a,yy);ctx.lineTo(b,yy);ctx.moveTo(a,yy+7);ctx.lineTo(b,yy+7);ctx.stroke()}
 }
 function slipDone(){return job&&job.slip?Math.round(((job.ol||0)+stats0().c)/N):0}
 function shapeEdges(){
@@ -919,10 +923,12 @@ function toonEdges(){
    Työmaa piirretään ensin tasona (fcv) ja venytetään viistoon perspektiiviin.
    Hahmot piirretään pystyyn näytön koordinaateissa. */
 let fcv=null,fctx=null,TYT=60,TYB=300,TWT=200,TWB=320;
+/* tasokuvan marginaalit: sivuille jatkuva maisema ja ylös puomille tilaa */
+const tM=()=>({mx:Math.round(W*0.22),my:Math.round(W*0.4)});
 function tiltOn(){return view==='site'}
 function tiltLayout(){
   if(!fcv){fcv=document.createElement('canvas');fctx=fcv.getContext('2d')}
-  const w=Math.round(W*dpr);if(fcv.width!==w){fcv.width=w;fcv.height=w}
+  const M=tM(),w=Math.round((W+2*M.mx)*dpr),h=Math.round((W+M.my)*dpr);if(fcv.width!==w||fcv.height!==h){fcv.width=w;fcv.height=h}
   TYT=W*0.25;TYB=W*0.975;TWT=W*0.72;TWB=W*1.0;
 }
 /* tason koordinaatit -> näyttö */
@@ -943,8 +949,8 @@ function tiltBackground(g){
   g.fillStyle=CINK;g.font='900 '+Math.round(sh*.5)+'px system-ui';g.textAlign='center';g.fillText('SBL BETONI OY',W/2,sy+sh*.75);g.textAlign='start';
 }
 function tiltWarp(g){
-  const H=Math.ceil((TYB-TYT)*dpr),SW=fcv.width;g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;
-  for(let r=0;r<H;r+=2){const v=r/H,w=(TWT+(TWB-TWT)*v)*dpr;g.drawImage(fcv,0,v*SW,SW,SW/H*2+1,W*dpr/2-w/2,TYT*dpr+r,w,2.6)}
+  const M=tM(),H=Math.ceil((TYB-TYT)*dpr),SW=W*dpr,FW=fcv.width,ex=(W+2*M.mx)/W,r0=-Math.ceil(M.my/W*H);g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;
+  for(let r=r0-(r0&1);r<H;r+=2){const v=r/H,w=(TWT+(TWB-TWT)*v)*dpr*ex;if(w<=0)continue;g.drawImage(fcv,0,(M.my*dpr+v*SW),FW,SW/H*2+1,W*dpr/2-w/2,TYT*dpr+r,w,2.6)}
   g.restore();
   /* muotin etureuna paksuutena */
   g.fillStyle='#6a4a28';g.fillRect(W/2-TWB/2,TYB,TWB,W*.02);g.strokeStyle=CINK;g.lineWidth=1.5;g.strokeRect(W/2-TWB/2,TYB,TWB,W*.02);
@@ -1057,7 +1063,7 @@ function tiltSprites(g){
   if(p&&p.bub&&p.bt>now-1.4){const[x,y,k]=tProj(pad+p.x*cs,pad+p.y*cs);speech(g,x,y-base*k*2.55,p.bub,now-p.bt)}
 }
 function drawTilt(){
-  tiltLayout();const m=ctx;ctx=fctx;fctx.setTransform(dpr,0,0,dpr,0,0);PF=true;try{drawSite()}finally{PF=false;ctx=m}
+  tiltLayout();const m=ctx,TM=tM();ctx=fctx;fctx.setTransform(1,0,0,1,0,0);fctx.clearRect(0,0,fcv.width,fcv.height);fctx.setTransform(dpr,0,0,dpr,TM.mx*dpr,TM.my*dpr);PF=true;try{drawSite()}finally{PF=false;ctx=m}
   ctx.clearRect(0,0,W,W);tiltBackground(ctx);tiltWarp(ctx);tiltSprites(ctx);
   if(box&&!box.open){const[bx,by,k]=tProj(box.x,box.y);drawBox(ctx,bx,by,Math.max(24,cs*0.9)*k);
     const w=W*0.86,x0=(W-w)/2;ctx.fillStyle='rgba(20,24,28,.88)';ctx.fillRect(x0,8,w,30);ctx.fillStyle='#ffc21a';ctx.font='800 14px Archivo';ctx.textAlign='center';ctx.fillText('Laatan reunalla on hiivalaatikko! Napauta',W/2,28);ctx.textAlign='start'}
