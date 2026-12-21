@@ -62,7 +62,7 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
 .tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:10px}
 .tool{min-height:52px;padding:0 2px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:800;font-size:13px;cursor:pointer;line-height:1.1}
 .tool.na{opacity:.4}
-.tools.six{grid-template-columns:repeat(6,minmax(0,1fr))}.tools.six .tool{font-size:12px}
+.tools.six{grid-template-columns:repeat(6,minmax(0,1fr))}.tool[hidden]{display:none}.tools.six .tool{font-size:12px}
 .tool small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
 .tool.on{border-color:var(--y);background:var(--y);color:#1b1f22}.tool.on small{color:#3a3a2a}
 .tool:focus-visible,.refresh:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
@@ -351,21 +351,28 @@ function applyShape(sh){vd=new Uint8Array(N*N);if(!sh||sh==='rect')return;for(le
 /* liukuvalu: siirrä 4 saraketta vasemmalle, kun ne ovat valmiit */
 function slipTick(dt){
   if(!job||!job.slip||finishing)return;
-  if(job.sh>0){job.sh=Math.max(0,job.sh-dt*cs*7);return}
+  if(job.sh>0){job.sh=Math.max(0,job.sh-dt*cs*4);return}
   if(job.slipLeft<=0)return;
-  for(let j=0;j<N;j++)for(let i=0;i<4;i++)if(ph[j*N+i]!==4)return;
-  let ob=0,oc=0,ol=0;for(let j=0;j<N;j++)for(let i=0;i<4;i++){const k=j*N+i;if(vd[k])continue;ol++;if(def[k])ob++;if(chk[k])oc++}
-  job.ol=(job.ol||0)+ol;job.ob=(job.ob||0)+ob;job.oc=(job.oc||0)+oc;
-  const arrs=[ph,prog,t0,def,chk,rw,rp,cov,tsp,fp,seed,vd];
-  for(const A of arrs)for(let j=0;j<N;j++){for(let i=0;i<N-4;i++)A[j*N+i]=A[j*N+i+4];for(let i=N-4;i<N;i++)A[j*N+i]=0}
-  const add=Math.min(4,job.slipLeft);
-  for(let j=0;j<N;j++)for(let i=N-4;i<N;i++){const k=j*N+i;seed[k]=Math.random();if(i>=N-4+add){vd[k]=1;ph[k]=4}}
-  job.slipLeft-=add;
-  for(let by=0;by<NB;by++){for(let bx=0;bx<NB-1;bx++)pt[by*NB+bx]=pt[by*NB+bx+1];pt[by*NB+NB-1]=0}
-  for(const h of helpers){h.x=Math.max(0.5,h.x-4);h.t=-1;h.w=0;if(h.gone||h.leaving){h.gone=0;h.leaving=0;h.y=Math.min(h.y,N-0.5)}}worker.x=Math.max(pad+cs*0.5,worker.x-4*cs);hold=null;
-  if(job.fps)job.fps=job.fps.map(q=>({...q,x:q.x-4})).filter(q=>q.x>=0);
-  for(const f of floats)f.x-=4*cs;
-  job.sh=4*cs;doneT=-1;SFX.buy();addFloat(W*0.75,W*0.3,'Liukuvalu etenee +4 m','#ffc21a');
+  for(let j=0;j<N;j++){const k=j*N;if(!vd[k]&&ph[k]!==4)return}
+  for(let j=0;j<N;j++){const k=j*N;if(vd[k])continue;job.ol=(job.ol||0)+1;if(def[k])job.ob=(job.ob||0)+1;if(chk[k])job.oc=(job.oc||0)+1}
+  for(const A of [ph,prog,t0,def,chk,rw,rp,cov,tsp,fp,seed,vd])for(let j=0;j<N;j++){for(let i=0;i<N-1;i++)A[j*N+i]=A[j*N+i+1];A[j*N+N-1]=0}
+  for(let j=0;j<N;j++)seed[j*N+N-1]=Math.random();
+  job.slipLeft--;
+  for(const h of helpers){h.x=Math.max(0.5,h.x-1);h.w=0;if(h.role===3){h.t=-1;continue}h.t=h.t>=0&&h.t%N>0?h.t-1:-1;
+    if((h.gone||h.leaving)&&!h.mach){h.gone=0;h.leaving=0;h.y=Math.min(h.y,N-0.5)}}
+  hold=null;for(const f of floats)f.x-=cs;
+  job.sh=cs;doneT=-1;
+  const m=Math.round((job.ol||0)/N);if(m%4===0)addFloat(W*0.2,pad+cs,m+' m valmiina','#ffc21a');
+}
+function hX(h){return pad+h.x*cs+(job&&job.sh||0)}
+/* liukuvalussa kenttä jatkuu reunojen yli: valmis lattia vasemmalla, sora oikealla */
+function slipSides(){
+  if(!job||!job.slip)return;const sh=job.sh||0;
+  ctx.save();ctx.beginPath();ctx.rect(0,pad,pad,N*cs);ctx.clip();
+  for(let j=0;j<N;j++)for(let q=1;q<=Math.ceil(pad/cs)+1;q++)cellDraw(j*N,pad-q*cs+sh,pad+j*cs);
+  ctx.fillStyle='rgba(0,0,0,.12)';ctx.fillRect(0,pad,pad,N*cs);ctx.restore();
+  if(job.slipLeft>0){ctx.save();ctx.beginPath();ctx.rect(W-pad,pad,pad,N*cs);ctx.clip();ctx.fillStyle='#a3967f';ctx.fillRect(W-pad,pad,pad,N*cs);
+    ctx.fillStyle='rgba(90,75,55,.4)';for(let q=0;q<40;q++)ctx.fillRect(W-pad+((q*0.618+now*0)%1)*pad,pad+((q*0.377)%1)*N*cs,2,2);ctx.restore()}
 }
 function slipDone(){return job&&job.slip?Math.round(((job.ol||0)+stats0().c)/N):0}
 function shapeEdges(){
@@ -405,11 +412,11 @@ function rebuildHelpers(){
 function startJob(f){
   const mat=Math.round(f.size*(f.len||f.size)*shapeFill(f.shape,f.size)*MAT),debt=st.m<mat?Math.round(mat*1.1):0;if(!debt)st.m-=mat;job=Object.assign({},f,{start:now,wg:0,mc:0,debt});doneT=-1;N=f.size;const L=N*N;
   ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);pt=new Uint8Array(NB*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);fp=new Float32Array(L);
-  applyShape(f.shape);if(f.slip){job.slipLeft=f.len-N;job.ol=0;job.ob=0;job.oc=0;job.sh=0}
+  applyShape(f.shape);if(f.slip){job.slipLeft=f.len-N;job.ol=0;job.ob=0;job.oc=0;job.sh=0;pt.fill(1)}
   job.egg=!f.tut&&Math.random()<EGG_P()?1:0;
   if(job.wx==='sade'){job.rainAt=now+job.time*(0.2+Math.random()*0.3);job.rainLen=20+Math.random()*12}
   seed=Array.from({length:L},()=>Math.random());finishing=0;
-  jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();save();
+  jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();if(f.slip)helpers.forEach(h=>{if(h.role===3&&!h.mach)h.gone=1});save();
 }
 function jobHeader(f){$('cName').textContent=f.n;$('cReq').textContent=(f.slip?'Liukuvalu '+f.size+' × '+f.len+' m · ':(f.shape&&f.shape!=='rect'?SHAPES[f.shape].n+' ':'')+f.size+' × '+f.size+' m · ')+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %'}
 function snapJob(){
@@ -620,7 +627,7 @@ function updDone(){
   if(doneT>=0&&now-doneT<0.5)return;doneT=now;let c0=0,c1=0,c2=0,kpn=0;
   for(let k=0;k<N*N;k++){if(ph[k]<=0)c0++;if(ph[k]<=1)c1++;if(ph[k]<=2)c2++}
   for(let p=0;p<NB*NB;p++)if(pt[p]!==1&&ph[pCell(p)]<=1)kpn++;
-  if(job.slip&&job.slipLeft>0){doneR=[0,0,0,0,0];return}
+  if(job.slip&&job.slipLeft>0){doneR=[0,0,0,1,0];return}
   const fpt=fpTodo();
   doneR=[c0===0,c1===0&&!(fpt&1),false,kpn===0,!(fpt&2)&&(job.tr?c2===0&&!rw.some(v=>v):(job.wx==='sade'&&!job.rainDone?false:!rw.some(v=>v)))];
 }
@@ -630,7 +637,7 @@ function updHelpers(dt){
     if(h.gone)continue;
     if(h.mach)job.mc+=dt*MACH[h.mach-1].run;else job.wg+=dt*wWage(h.role);
     if(doneR[h.role]){
-      if(!h.leaving){h.leaving=1;addFloat(pad+h.x*cs,pad+h.y*cs-16,h.mach?'Kone parkkiin':'Kaljalle!',h.mach?'#e6e6e6':'#ffd27a');if(!h.mach)SFX.beer()}
+      if(!h.leaving){h.leaving=1;addFloat(hX(h),pad+h.y*cs-16,h.mach?'Kone parkkiin':'Kaljalle!',h.mach?'#e6e6e6':'#ffd27a');if(!h.mach)SFX.beer()}
       const dy=N+2.5-h.y;if(dy<=0.05){h.gone=1;continue}
       const sp=Math.min(dy,dt*(h.mach?1.8:2.4));h.y+=sp;h.a=Math.PI/2;h.phs+=sp*6;continue}
     if(h.role===3){korkomies(h,dt);continue}
@@ -647,7 +654,7 @@ function updHelpers(dt){
       for(let j=Math.floor(h.y-rr);j<=Math.ceil(h.y+rr);j++)for(let i=Math.floor(h.x-rr);i<=Math.ceil(h.x+rr);i++){if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i;
         if(k!==h.t&&(Math.hypot(i+.5-h.x,j+.5-h.y)>rr||!valid(h,k)||(wt&&pt[pointOf(k)]!==1&&now-t0[k]<S0*0.6)))continue;
         const bph=ph[k];act(k,h.role,rate);if(ph[k]!==bph)gainXp(h.role)}
-      if(h.role===2&&Math.random()<0.3)mist.push({x:pad+h.x*cs+(Math.random()-.5)*cs,y:pad+h.y*cs+(Math.random()-.5)*cs,t:0})}
+      if(h.role===2&&Math.random()<0.3)mist.push({x:hX(h)+(Math.random()-.5)*cs,y:pad+h.y*cs+(Math.random()-.5)*cs,t:0})}
   }
 }
 
@@ -729,7 +736,7 @@ function person(x,y,a,phs,s,helmet,t){
   ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(bx-s*0.09,by-s*0.09,s*0.1,0,7);ctx.fill();
 }
 function machine(h,s){
-  const x=pad+h.x*cs,y=pad+h.y*cs,M=MACH[h.mach-1];ctx.save();ctx.translate(x,y);ctx.rotate(h.a+Math.PI/2);
+  const x=hX(h),y=pad+h.y*cs,M=MACH[h.mach-1];ctx.save();ctx.translate(x,y);ctx.rotate(h.a+Math.PI/2);
   ctx.fillStyle='rgba(0,0,0,.25)';
   if(h.mach===1){const L=M.r*cs,bw=s*1.1,bh=s*1.5;ctx.fillRect(-bw/2+4,-bh*0.2+5,bw,bh);
     ctx.fillStyle='#8d969c';ctx.fillRect(-L,-bh*0.45,L*2,s*0.28);
@@ -813,7 +820,7 @@ let boom=null,pour=[];
 function boomTarget(){
   if(tool===0&&!finishing)return{x:worker.x,y:worker.y,me:1};
   let tg=null,bd=Infinity;const{tx,tw}=truckG();
-  for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=pad+h.x*cs,y=pad+h.y*cs,d=Math.hypot(x-tx-tw,y-W*0.4);if(d<bd){bd=d;tg={x,y,me:0}}}
+  for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=hX(h),y=pad+h.y*cs,d=Math.hypot(x-tx-tw,y-W*0.4);if(d<bd){bd=d;tg={x,y,me:0}}}
   return tg;
 }
 function drawBoom(){
@@ -1033,7 +1040,7 @@ function comicCivilian(g,cx,cy,s,w,step,flip,v,mad){
 const cTOOLOF=[0,2,4,1,3];/* rooli -> työkalu: levittäjä lapio, liippaaja lauta, jälkihoitaja ruisku, korkomies keppi, hiertäjä kone */
 function tiltSprites(g){
   const HC=['#f07a22','#f2f0ea','#3e8fe0','#3fae4a','#8a62e0'];const base=Math.max(13,Math.min(30,cs*0.58));const list=[];
-  helpers.forEach((h,i)=>{if(h.gone||h.mach)return;const[x,y,k]=tProj(pad+h.x*cs,pad+h.y*cs);list.push({y,f:()=>comicWorker(g,x,y,base*k,cTOOLOF[h.role],HC[h.role],Math.cos(h.a)<0,i%3,h.phs,h.leaving)})});
+  helpers.forEach((h,i)=>{if(h.gone||h.mach)return;const[x,y,k]=tProj(hX(h),pad+h.y*cs);list.push({y,f:()=>comicWorker(g,x,y,base*k,cTOOLOF[h.role],HC[h.role],Math.cos(h.a)<0,i%3,h.phs,h.leaving)})});
   const pump=typeof pumping==='function'&&tool===0&&pumping();
   if(job&&!pump){const[x,y,k]=tProj(worker.x,worker.y);list.push({y,f:()=>comicWorker(g,x,y,base*1.08*k,[0,2,4,1,3,4][[0,1,2,3,4,5].indexOf(tool)]===undefined?0:{0:0,1:2,2:4,3:1,4:3,5:4}[tool],'#ffc21a',Math.cos(worker.a)<0,0,worker.phs,false)})}
   const p=job&&job.psg;if(p){const[x,y,k]=tProj(pad+p.x*cs,pad+p.y*cs);const mad=p.bt>now-1.4;list.push({y,f:()=>comicCivilian(g,x,y,base*k,p.w,p.phs,p.tx<p.x,p.v,mad)})}
@@ -1066,11 +1073,11 @@ function draw(){
 function drawSite(){
   ctx.fillStyle=PL().ground||(job?job.g:'#5d8a3a');ctx.fillRect(0,0,W,W);
   if(job)siteDeco();
-  toonFrame();
-  ctx.save();if(job&&job.sh){ctx.beginPath();ctx.rect(pad,0,W-2*pad,W);ctx.clip();ctx.translate(job.sh,0)}
+  toonFrame();slipSides();
+  ctx.save();if(job&&job.sh){ctx.beginPath();ctx.rect(pad,0,W-2*pad,W);ctx.clip();ctx.translate(job.sh,0);for(let j=0;j<N;j++)cellDraw(j*N,pad-cs,pad+j*cs)}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(vd[k]){const x=pad+i*cs,y=pad+j*cs;ctx.fillStyle=PL().ground||(job?job.g:'#5d8a3a');ctx.fillRect(x-.5,y-.5,cs+1,cs+1);ctx.fillStyle='rgba(0,0,0,.08)';if(seed[k]>0.5)ctx.fillRect(x+cs*seed[k]*0.6,y+cs*0.4,3,3);continue}cellDraw(k,pad+i*cs,pad+j*cs)}
   toonEdges();shapeEdges();ctx.restore();
-  if(job)for(let p=0;p<NB*NB;p++){if(vd[pCell(p)])continue;const[gx,gy]=pPos(p),x=pad+gx*cs,y=pad+gy*cs,r=Math.max(5,cs*0.22),c=canSet(p);
+  if(job&&!job.slip)for(let p=0;p<NB*NB;p++){if(vd[pCell(p)])continue;const[gx,gy]=pPos(p),x=pad+gx*cs,y=pad+gy*cs,r=Math.max(5,cs*0.22),c=canSet(p);
     ctx.fillStyle=pt[p]===1?'#3fb950':pt[p]===2?'#e0352b':c?'rgba(255,214,60,'+(0.6+0.4*Math.sin(now*6))+')':'rgba(255,255,255,.35)';
     ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.55)';ctx.lineWidth=1.5;ctx.stroke();
     ctx.beginPath();ctx.moveTo(x-r*0.6,y);ctx.lineTo(x+r*0.6,y);ctx.moveTo(x,y-r*0.6);ctx.lineTo(x,y+r*0.6);ctx.stroke()}
@@ -1090,8 +1097,8 @@ function drawSite(){
   if(PF){const s=Math.max(14,Math.min(34,cs*0.85));for(const h of helpers)if(!h.gone&&h.mach)machine(h,s);if(job&&typeof drawBoom==='function')drawBoom();return}
   const s=Math.max(14,Math.min(34,cs*0.85)),HC=['#ff7a1a','#f0f0f0','#4aa3ff','#3fb950','#9b6bff'];
   for(const h of helpers){if(h.gone)continue;if(h.mach){machine(h,s);continue}
-    person(pad+h.x*cs,pad+h.y*cs,h.a,h.phs,s*0.8,HC[h.role],h.role);
-    if(h.leaving){const mx=pad+h.x*cs+s*0.45,my=pad+h.y*cs-s*0.75,w=s*0.32,hh=s*0.42;ctx.fillStyle='#e8a317';ctx.fillRect(mx,my,w,hh);ctx.fillStyle='#fff';ctx.fillRect(mx-1,my-3,w+2,5);ctx.strokeStyle='#e8a317';ctx.lineWidth=2;ctx.strokeRect(mx+w,my+hh*0.25,w*0.35,hh*0.45)}}
+    person(hX(h),pad+h.y*cs,h.a,h.phs,s*0.8,HC[h.role],h.role);
+    if(h.leaving){const mx=hX(h)+s*0.45,my=pad+h.y*cs-s*0.75,w=s*0.32,hh=s*0.42;ctx.fillStyle='#e8a317';ctx.fillRect(mx,my,w,hh);ctx.fillStyle='#fff';ctx.fillRect(mx-1,my-3,w+2,5);ctx.strokeStyle='#e8a317';ctx.lineWidth=2;ctx.strokeRect(mx+w,my+hh*0.25,w*0.35,hh*0.45)}}
   if(job&&!(tool===0&&pumping()))person(worker.x,worker.y,worker.a,worker.phs,s,'#ffc21a',tool);
   if(job)drawBoom();
   ctx.textAlign='center';ctx.font='800 13px Archivo';
@@ -1229,7 +1236,7 @@ function specialDialog(s){
   const c=co();
   if(c.done[s.k]){$('mcard').innerHTML='<h2>'+s.n+'</h2><div class="sub">Tämä erikoiskohde on valmis.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';$('modal').hidden=false;return}
   const f=specialOffer(s),busy=!!job;
-  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">Liukuvalu: laatta valetaan pitkänä kaistana. Kun etureunan sarakkeet ovat valmiit, valmis lattia liukuu kuvan ulkopuolelle ja uutta soraa tulee perään. Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
+  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">Liukuvalu: laatta valetaan pitkänä kaistana. Kone pitää koron, joten korkomiestä ei tarvita. Aina kun takareunan rivi on valmis, työmaa liukuu eteenpäin, valmis lattia jää taakse ja uutta soraa tulee perään. Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
    '<tr><td>Koko</td><td>Liukuvalu '+f.size+' × '+f.len+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
    (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
    '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
@@ -1480,6 +1487,8 @@ function ui(){
   const r=Math.round(st.rep/20);$('repS').innerHTML='Maine '+st.rep+' <span class="stars">'+'★'.repeat(r)+'☆'.repeat(5-r)+'</span>';
   $('trB').classList.toggle('na',!(job&&(job.tr||(job.wx==='sade'&&!job.rainDone))));
   {const w=!!(job&&job.tr);if($('waB').hidden===w){$('waB').hidden=!w;$('tools').classList.toggle('six',w)}if(!w&&tool===5)document.querySelector('.tool[data-t="0"]').click()}
+  {const kb=document.querySelector('.tool[data-t="3"]'),ks=!!(job&&job.slip);if(kb&&kb.hidden!==ks){kb.hidden=ks;if(ks&&tool===3)document.querySelector('.tool[data-t="0"]').click()}
+   const nv=document.querySelectorAll('#tools .tool:not([hidden])').length,gt='repeat('+nv+',minmax(0,1fr))';if($('tools').style.gridTemplateColumns!==gt)$('tools').style.gridTemplateColumns=gt}
   if(job){const s=stats();[s.a,s.b,s.c].forEach((v,i)=>{const p=Math.round(v/s.L*100);$('c'+(i+1)).textContent=p+' %';$('p'+(i+1)).style.width=p+'%'});
     if(job.tr){const p=Math.round(s.h/s.L*100);$('c4').textContent=p+' %';$('p4').style.width=p+'%'}else{$('c4').textContent='–';$('p4').style.width='0'}
     const left=job.time-(now-job.start),ck=$('clock');ck.textContent=left>=0?mmss(left):'+'+mmss(-left);ck.classList.toggle('late',left<0);
