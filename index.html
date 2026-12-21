@@ -1704,12 +1704,14 @@ const pxCity=()=>!PI()&&(co().sc===1||co().sc===2);
 function pxRoads(P,n,k,W0,H0){
   const hw=Math.max(2,Math.round(2.5*k)),i0=Math.floor((-OX-mPad)/mCs)-1,i1=Math.ceil((W0-OX-mPad)/mCs)+1,j0=Math.floor((-OY-mPad)/mCs)-1,j1=Math.ceil((H0-OY-mPad)/mCs)+1;
   const LT=(i,j)=>{const t=(i>=0&&j>=0&&i<n&&j<n)?terr(i,j):pxTerr0(i,j);return t===0||t===1};
+  /* katu vain joka toisen tonttirivin väliin: talot muodostavat 2 × 2 -kortteleita */
+  const ev=q=>((q%2)+2)%2===0,VA=(i,j)=>ev(i)&&LT(i-1,j)&&LT(i,j),HA=(i,j)=>ev(j)&&LT(i,j-1)&&LT(i,j);
   const m=new Uint8Array(W0*H0),band=(x0,y0,w,h,v)=>{for(let y=Math.max(0,y0);y<Math.min(H0,y0+h);y++)for(let x=Math.max(0,x0);x<Math.min(W0,x0+w);x++)m[y*W0+x]=v};
   const arms=[],ints=[];
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const X=OX+mPad+i*mCs,Y=OY+mPad+j*mCs;
-    if(LT(i-1,j)&&LT(i,j)){band(X-hw,Y,2*hw,mCs,1);arms.push({v:1,c:X,s:Y,e:Y+mCs,a:[i-1,j],b:[i,j]})}
-    if(LT(i,j-1)&&LT(i,j)){band(X,Y-hw,mCs,2*hw,2);arms.push({v:0,c:Y,s:X,e:X+mCs,a:[i,j-1],b:[i,j]})}}
-  for(let j=j0;j<=j1+1;j++)for(let i=i0;i<=i1+1;i++){const X=OX+mPad+i*mCs,Y=OY+mPad+j*mCs,up=LT(i-1,j-1)&&LT(i,j-1),dn=LT(i-1,j)&&LT(i,j),lf=LT(i-1,j-1)&&LT(i-1,j),rt=LT(i,j-1)&&LT(i,j),cnt=up+dn+lf+rt;
+    if(VA(i,j)){band(X-hw,Y,2*hw,mCs,1);arms.push({v:1,c:X,s:Y,e:Y+mCs,a:[i-1,j],b:[i,j]})}
+    if(HA(i,j)){band(X,Y-hw,mCs,2*hw,2);arms.push({v:0,c:Y,s:X,e:X+mCs,a:[i,j-1],b:[i,j]})}}
+  for(let j=j0;j<=j1+1;j++)for(let i=i0;i<=i1+1;i++){const X=OX+mPad+i*mCs,Y=OY+mPad+j*mCs,up=VA(i,j-1),dn=VA(i,j),lf=HA(i-1,j),rt=HA(i,j),cnt=up+dn+lf+rt;
     if(cnt){band(X-hw,Y-hw,2*hw,2*hw,3);if(cnt>=3)ints.push({X,Y,i,j,up,dn,lf,rt})}}
   arms.sort((a,b)=>a.v-b.v||a.c-b.c||a.s-b.s);
   const AS=['#53575b','#5b5f63','#61656a'];
