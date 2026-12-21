@@ -791,7 +791,7 @@ function cellDraw(k,x,y){
   if(def[k]&2){ctx.strokeStyle='rgba(40,40,40,.7)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x+s*cs,y);ctx.lineTo(x+cs*0.5,y+cs*0.45);ctx.lineTo(x+((s*7)%1)*cs,y+cs);ctx.stroke()}
 }
 function siteDeco(){
-  const e=pad-8;if(e<10||(job&&job.slip&&tiltOn()))return;
+  const e=pad-8;if(e<10||tiltOn())return;
   /* liikennekartiot kulmissa */
   for(const[cx,cy]of[[e*0.5,e*0.5],[W-e*0.5,e*0.5],[W-e*0.5,W-e*0.5]]){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(cx+2,cy+2,e*0.32,0,7);ctx.fill();
     ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.arc(cx,cy,e*0.32,0,7);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,e*0.18,0,7);ctx.fill();ctx.fillStyle='#ff6a1a';ctx.beginPath();ctx.arc(cx,cy,e*0.08,0,7);ctx.fill()}
@@ -947,8 +947,8 @@ function tiltBackground(g){
   const P=PI(),sky=P===1?['#151827','#3a3e52']:P===2?['#c98a5a','#ecc39a']:P===3?['#0f1a2c','#36536a']:['#6fa9d6','#d6ebf3'];
   let gr=g.createLinearGradient(0,0,0,TYT);gr.addColorStop(0,sky[0]);gr.addColorStop(1,sky[1]);g.fillStyle=gr;g.fillRect(0,0,W,TYT+4);
   if(P===0){g.fillStyle='rgba(255,255,255,.8)';for(const[a,b,w]of[[W*.2,TYT*.3,W*.22],[W*.7,TYT*.22,W*.28]]){g.beginPath();g.ellipse(a,b,w/2,W*.025,0,0,7);g.ellipse(a-w*.15,b-W*.02,w*.2,W*.025,0,0,7);g.fill()}}
-  if(job&&job.slip){/* liukuvalu: avara nurmi horisonttiin asti, ei aitaa eikä kylttiä */
-    const gc=PL().ground||job.g,hz=TYT-W*0.07;g.fillStyle=gc;g.fillRect(0,hz,W,W-hz);
+  {/* avara nurmi horisonttiin asti, ei aitaa eikä kylttiä */
+    const gc=PL().ground||(job?job.g:'#5d8a3a'),hz=TYT-W*0.07;g.fillStyle=gc;g.fillRect(0,hz,W,W-hz);
     const hg=g.createLinearGradient(0,hz,0,TYT+W*0.05);hg.addColorStop(0,'rgba(255,255,255,.28)');hg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=hg;g.fillRect(0,hz,W,TYT+W*0.05-hz);
     g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=1;g.beginPath();g.moveTo(0,hz);g.lineTo(W,hz);g.stroke();return}
   g.fillStyle=P===0?'#3f6a44':'rgba(0,0,0,.3)';g.beginPath();g.moveTo(0,TYT);for(let x=0;x<=W;x+=6)g.lineTo(x,TYT-W*.045+Math.sin(x*.05)*W*.012+Math.sin(x*.017)*W*.02);g.lineTo(W,TYT+4);g.lineTo(0,TYT+4);g.fill();
