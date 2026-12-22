@@ -1087,6 +1087,8 @@ function pxUkko(o){
     for(let y=0;y<7;y++)base[y]=HR[y].split('');
     if(C.long)for(let y=7;y<17;y++){base[y][4]='j';base[y][19]='j';if(y>7){base[y][3]='J';base[y][20]='J'}}
     if(C.cap){for(let y=1;y<6;y++)for(let x=4;x<20;x++)if(base[y][x]!=='.')base[y][x]=y<3?'H':'h';for(let x=4;x<22;x++)base[6][x]='j'}}
+  if(o.ov)Object.assign(pal,{Y:'#ffa448',y:'#f47a1e',g:'#c85a14',G:'#a84a10',c:'#f08a30'});/* jälkihoitajalla oranssi huomioliivi */
+  if(o.hvp)Object.assign(pal,{P:'#d4ec40',p:'#a8c428'});/* ajettavan hiertokoneen kuljettajalla huomiohousut */
   if(o.suit)Object.assign(pal,{X:'#ffffff',H:'#f4f6f8',h:'#e4e8ec',j:'#c8ced4',J:'#a8b0b8',Y:'#f4f6f8',y:'#dde2e6',g:'#c4cad0',G:'#c4cad0',c:'#dde2e6',Z:'#3a7ac8',L:'#d9412b',l:'#b8322a',q:'#8a2a22',P:'#e8ebee',p:'#c8cdd2',K:'#b0b6bc',C:'#8a9096',B:'#6a7076',n:'#5a6066',N:'#4a5056'});
   pt(12,19,'y');pt(12,20,'y');pt(12,21,'y');pt(14,19,'g');pt(15,19,'g');pt(16,19,'g');pt(15,20,'y');
   pt(7,31,'p');pt(7,32,'p');pt(16,31,'p');
@@ -1157,9 +1159,10 @@ function pxUkko(o){
   if(o.tool==='lii'){const bx=[-2,0,2,0][F];for(let x=-6;x<32;x++){T(x+bx,37,'#f0c27e');T(x+bx,38,'#d89c54');T(x+bx,39,'#a8723a')}for(let y=29;y<37;y++){T(21+Math.round(bx*(y-29)/8),y,'#8a5a2c')}}
   if(o.tool==='hie'){// käsihierrin
     for(const[x,y,c]of[[19,30,'#8a5a2c'],[20,30,'#a06a34'],[21,30,'#8a5a2c'],[18,31,'#c8ccd0'],[19,31,'#e4e8ea'],[20,31,'#e4e8ea'],[21,31,'#c8ccd0'],[22,31,'#c8ccd0'],[23,31,'#9aa0a6'],[17,32,'#9aa0a6'],[18,32,'#9aa0a6'],[19,32,'#9aa0a6'],[20,32,'#9aa0a6'],[21,32,'#9aa0a6'],[22,32,'#7a8086']])T(x,y,c)}
-  if(o.tool==='jal'){// selkäsäiliö näkyy olan takaa ja ruisku
-    for(let y=15;y<29;y++)for(let x=-2;x<3;x++){if(g[OY+y][OX+x])continue;T(x,y,x<0?'#5aa0e8':x<2?'#3a82d0':'#2a64aa')}
-    T(-1,14,'#2b3034');T(0,14,'#2b3034');const ty=[-2,0,2,0][F];for(let i=0;i<8;i++){T(22+i,29-Math.round(i*(8+ty)/8),'#2b3034')}T(30,21-ty,'#5e646a')}
+  if(o.tool==='jal'){// selkäsumutin: valkoinen säiliö ja oranssi moottori selässä, pitkä musta putki kädessä alas eteen
+    for(let y=11;y<30;y++)for(let x=-4;x<4;x++){if(g[OY+y][OX+x])continue;const tank=y<22;T(x,y,tank?(x<-2?'#ffffff':x<1?'#eeece4':'#c8c6be'):(y<24?'#2b3034':(x<-1?'#ff9a3a':x<2?'#f07a22':'#b85414')))}
+    T(-3,10,'#c8c6be');T(-2,10,'#eeece4');T(-1,10,'#eeece4');for(let y=24;y<30;y+=2)T(-4,y,'#2b3034');
+    const ty=[0,1,0,-1][F];for(let i=0;i<13;i++){const x=20+i,y=27+Math.round(i*(5+ty)/12);T(x,y,'#26272e');T(x,y+1,'#3a3c44')}T(33,33+ty,'#8a9096');T(33,32+ty,'#5e646a')}
   if(o.tool==='pl'){const sp=o.sip?-6:0;// kahvikuppi: oikea käsi koukussa
     for(let y=24;y<33;y++)for(let x=19;x<24;x++)g[OY+y][OX+x]=null;
     for(const[x,y]of[[19,24],[20,24],[21,24],[19,25],[20,25],[21,25]])T(x,y,'#bcdc30');T(21,24,'#93b826');T(21,25,'#93b826');
@@ -1184,15 +1187,36 @@ const PXC=new Map();
 function pxSpr(key,o,flip,rows){if((PI()===1||PI()===2)&&!o.suit)o=Object.assign({},o,{suit:1});const k=key+'|'+JSON.stringify(o)+'|'+(flip?1:0)+'|'+(rows||0);let c=PXC.get(k);
   if(!c){if(PXC.size>600)PXC.clear();const u=pxUkko(o);if(rows){u.h=rows;u.g=u.g.slice(0,rows)}c=pxToCanvas(u,flip);PXC.set(k,c)}return c}
 /* rooli: 0 levittäjä, 1 liippaaja, 2 jälkihoitaja, 3 korkomies, 4 hiertäjä (kypärän värit kuten ennen) */
-const PXCREW=[{hel:'#f07a22',look:1,tool:'lev'},{hel:'#f2f0ea',look:3,fringe:1,tool:'lii'},{hel:'#3e8fe0',look:1,tool:'jal',stache:1,wide:1},{hel:'#3fae4a',look:2,beard:true,tool:'kor',wide:1},{hel:'#8a62e0',look:1,beard:true,skin:1,tool:'hie'}];
+const PXCREW=[{hel:'#f07a22',look:1,tool:'lev'},{hel:'#f2f0ea',look:3,fringe:1,tool:'lii'},{hel:'#3e8fe0',look:1,tool:'jal',stache:1,wide:1,ov:1},{hel:'#3fae4a',look:2,beard:true,tool:'kor',wide:1},{hel:'#8a62e0',look:1,beard:true,skin:1,tool:'hie'}];
 function pxCrewLook(role,i){const b=Object.assign({},PXCREW[role]);if(i>0){b.look=(b.look+i)%4;b.beard=i%2?!b.beard:b.beard;b.skin=(i>>1)%2;b.wide=i%3===1?1:b.wide;if(i%2)b.stache=!b.stache}return b}
 const PXME={hel:'#ffc21a',look:0,glasses:1};/* pelaaja: keltainen kypärä ja aurinkolasit */
 const PXTOOL=['lev','lii','jal','kor','hie','jal'];/* työkalu -> ukon väline */
 /* muotokirjaston kuvio kankaaksi */
 function pxShape(key,f){let c=PXC.get(key);if(!c){c=pxToCanvas(f());PXC.set(key,c)}return c}
-/* ajettava hiertokone (punainen), kuljettaja piirretään päälle */
-const pxRider=()=>pxShape('rider',()=>{const L=pxLib(1,74,46);for(const cx of[19,55]){L.ell(cx,38,17,6,'#4a5560');L.ell(cx,37,13,4,'#6a7682')}
-  L.rr(10,14,54,22,3,'#d8303a');L.rr(12,22,50,2,0.5,'#f4f2ea',{flat:true});L.rr(26,26,20,6,1,'#2b3034');L.rr(50,25,9,5,1,'#f4f2ea');return L.finish()});
+/* ajettava hiertokone kuten oikeissa: keltainen runko ritiläsäleiköin, teräksiset suojarenkaat roottoreiden ympärillä,
+   musta istuin ja ohjaussauvat, valot sivuilla. Kuljettaja piirretään istuimelle ennen etupaneelia. */
+const pxRiderBack=()=>pxShape('riderB',()=>{const L=pxLib(1,84,52);
+  L.rr(24,14,36,8,2,'#d8ae10');L.rr(31,0,22,14,3,'#26272e');L.rr(33,2,18,3,1.2,'#3a3c44',{flat:true});
+  for(const ax of[24,56]){L.rr(ax-1,8,4,12,1,'#26272e');L.rr(ax-2,5,6,4,1.4,'#4a4c54');L.ell(ax+1,4,1.8,1.8,'#141418')}
+  return L.finish('#2a2a30')});
+let pxRiderC=null;
+function pxRider(){if(pxRiderC)return pxRiderC;const L=pxLib(1,84,52),Y='#f2c81a',Yd='#c89a10',Yl='#ffe25a',St='#c8ced4',Sd='#7d868e';
+  for(const cx of[20,64]){L.ell(cx,42,16,5,'#4a535c');L.ell(cx,41.4,12,3.4,'#6a747e',{flat:true})}
+  L.rr(6,22,22,16,6,Y);L.rr(56,22,22,16,6,Y);L.rr(7,22,20,3,2,Yl,{flat:true});L.rr(57,22,20,3,2,Yl,{flat:true});
+  for(const px of[22,60])L.rr(px,14,2.4,28,1,St);
+  /* kuljettajan sääret huomiohousuissa, polvisuojat ja saappaat jalkatuella */
+  for(const lx of[33,45]){L.rr(lx,11,6,8,1.4,'#d4ec40');L.rr(lx,11,6,3,1.2,'#26272e');L.rr(lx-0.5,16,7,5,1.4,'#8a9096')}
+  L.rr(24,19,36,3,1,Sd);L.rr(24,22,36,20,1.6,Y);L.rr(24,22,36,2,1,Yl,{flat:true});L.rr(24,39.6,36,2.4,1,Yd,{flat:true});
+  for(let r=0;r<4;r++)for(let q=0;q<5;q++)if(!(r<2&&q<2))L.rr(36+q*4.4,26+r*3.2,3,1.4,0.4,'#2b2b2e',{flat:true});
+  L.ell(30.5,29,4.4,4.4,'#f4f2ea');L.ell(30.5,29,3,3,'#3a4a5a',{flat:true});L.ell(30.5,29,1.6,1.6,Y,{flat:true});
+  const body=pxToCanvas(L.finish('#2a2a30')),c=pxCanvas(body.width,body.height),g=c.getContext('2d'),px=(x,y,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),1,1)};
+  /* teräksiset suojarenkaat: takakaari rungon alle, etukaari päälle */
+  const ring=(front)=>{for(const cx of[20,64])for(let a=0;a<=120;a++){const t=(front?0:Math.PI)+a/120*Math.PI,x=cx+Math.cos(t)*18.5,y=42+Math.sin(t)*6.4;
+    if(front){px(x,y,'#e8ecef');px(x,y+1,'#8a949c');if(a%30===15){px(x,y-1,'#5a646c')}}else{px(x,y,'#9aa4ac');px(x,y+1,'#6a747c')}}};
+  ring(0);g.drawImage(body,0,0);ring(1);
+  /* valot */
+  for(const lx of[10,74]){g.fillStyle='#2a2a30';g.fillRect(lx-3,27,7,7);g.fillStyle='#fff6c0';g.fillRect(lx-2,28,5,5);g.fillStyle='#ffffff';g.fillRect(lx-1,29,3,3)}
+  pxRiderC=c;return c}
 /* levityskone: oranssi telakone ja levityspalkki */
 const pxSpreader=()=>pxShape('spreader',()=>{const L=pxLib(1,44,40);L.rr(3,4,8,32,2,'#2b2f33');L.rr(33,4,8,32,2,'#2b2f33');for(let y=6;y<34;y+=4){L.rr(3,y,8,1.2,0.3,'#4a5058',{flat:true});L.rr(33,y,8,1.2,0.3,'#4a5058',{flat:true})}
   L.rr(9,6,26,28,3,'#f2a516');L.rr(13,10,18,10,2,'#2b3034');L.rr(15,12,14,6,1,'#5aa8d8');L.rr(12,24,20,7,1.5,'#d88a10');L.ell(22,4,2.4,2.4,'#ff5a1f');return L.finish()});
@@ -1416,7 +1440,7 @@ function pxLayerCols(S,x0,x1){const SW=S.SW,L=S.L,off=S.off,tr=S.tr,cw=x1-x0,V=n
     let sc;{const r=Y%6;sc=r===0?[191,192,184]:r===1?[217,218,210]:[205,206,198];if(pxHs(X,Y,2)>0.97)sc=[223,224,216];L[2].set(sc,i);L[2][i+3]=255}
     {const v=V[y*cw+x-x0];
      c=v>0.45?[232,226,207]:v>0?[216,209,188]:v>-0.45?[203,196,174]:[187,180,158];if(pxHs(X,Y,5)>0.98)c=[236,232,218];L[3].set(c,i);L[3][i+3]=255;
-     const b=tr?c:sc,q=[b[0]*0.86,b[1]*0.87,b[2]*0.9];if(pxHs(X,Y,6)>0.992)q[0]=q[1]=q[2]=245;L[4].set(q,i);L[4][i+3]=255}}}
+     /* jälkihoitoaine: märkä ja kiiltävä pinta, valo heijastuu pitkinä läikkinä */const b=tr?c:sc,sh=pxVn(X*0.45+Y*0.2,Y*1.5,18,21)*0.78+pxVn(X,Y,5,22)*0.22,f=sh>0.77?1.04:sh>0.69?0.9:0.76,q=[b[0]*f,b[1]*f*1.01,b[2]*f*1.05];if(sh>0.77&&pxHs(X,Y,6)>0.9)q[0]=q[1]=q[2]=250;else if(pxHs(X,Y,6)>0.994)q[0]=q[1]=q[2]=240;L[4].set(q,i);L[4][i+3]=255}}}
 function pxArcs(S,x0,x1){/* hiertokoneen kaaret satunnaisiin kohtiin, tiheys pinta-alan mukaan */
   const n=Math.max(6,Math.round((x1-x0)*S.SW/2100));for(let q=0;q<n;q++)S.arcs.push([x0+S.off+pxHs(q,1,x0+S.off)*(x1-x0),pxHs(q,2,x0+S.off)*S.SW,pxHs(q,3,x0+S.off)*6.28])}
 function pxSlabInit(){const J=pxJob(),SW=N*cs,tr=!!(J&&J.tr),key=[N,cs,tr].join(',');
@@ -1524,11 +1548,13 @@ function pxIdle(s,canStretch){if(s.act){s.act.t+=pxDt;if(s.act.t>s.act.d)s.act=n
 function pxWalkOp(s){const ph4=(s.walk/4.5|0)%4,op=ph4===0?{step:1,armL:2}:ph4===2?{step:2,armL:-2}:{};op.lookDir=1;return[op,ph4%2?-1:0]}
 function pxParty(s){const ph=pxT*4+s.seed;return[{pose:'cheer',eyes:'happy',mouth:'open',armUp:(ph*2|0)%2,tool:null},-Math.round(Math.abs(Math.sin(ph*1.6))*5)]}
 function pxUkkoAt(g,key,look,op,x,y,flip,bob,s){x=Math.round(x);y=Math.round(y);pxShadowE(g,x,y,bob<-2?7:9,2);g.drawImage(pxSpr(key,Object.assign({},look,op),flip),x-20,y-43+(bob||0));if(s)pxBubble(g,s,x,y-44+(bob||0))}
-/* ajettava hiertokone kuljettajineen */
-function pxRide(g,look,op,x,y,s,spin,shake){const mx=Math.round(x-37),my=Math.round(y-40)+(shake&&((pxT*12|0)%2)?1:0),sway=shake?[0,1,0,-1][(pxT*4|0)%4]:0;pxShadowE(g,x,y+5,34,5);
-  g.drawImage(pxSpr('ride',Object.assign({},look,op,{tool:null}),0,34),mx+17+sway,my-19);g.drawImage(pxRider(),mx,my);
-  for(const cx of[19,55])for(let a=0;a<4;a++){const an=spin*(cx<30?1:-1)+a*Math.PI/2;pxR(g,mx+cx+Math.cos(an)*13,my+37+Math.sin(an)*4,2,1,'#d0dae2');pxR(g,mx+cx+Math.cos(an+0.3)*12,my+37+Math.sin(an+0.3)*3.6,1,1,'#9aa6b0')}
-  if(s)pxBubble(g,s,x,my-21)}
+/* ajettava hiertokone kuljettajineen: valot heittävät kiilan betonille, terät pyörivät suojarenkaiden sisällä */
+function pxRide(g,look,op,x,y,s,spin,shake){const mx=Math.round(x-42),my=Math.round(y-44)+(shake&&((pxT*12|0)%2)?1:0),sway=shake?[0,1,0,-1][(pxT*4|0)%4]:0;pxShadowE(g,x,y+4,40,6);
+  if(shake){g.fillStyle='rgba(255,250,220,0.13)';for(const sx of[-1,1])for(let j=0;j<10;j++){const w=10+j*3;g.fillRect(Math.round(x+sx*32-w/2),Math.round(y-10+j*2),w,2)}}
+  g.drawImage(pxRiderBack(),mx,my);g.drawImage(pxSpr('ride',Object.assign({},look,op,{tool:null,hvp:1}),0,34),mx+22+sway,my-25);g.drawImage(pxRider(),mx,my);
+  for(const cx of[20,64])for(let a=0;a<4;a++){const an=spin*(cx<40?1:-1)+a*Math.PI/2,c=Math.cos(an),sn=Math.sin(an);if(sn<-0.2)continue;
+    for(let r=4;r<15;r+=2){const bx=cx+c*r,by=41.4+sn*r*0.3;if(bx>23&&bx<61&&by<42.5)continue;pxR(g,mx+bx,my+by,2,1,r>12?'#e8ecef':'#b8c0c8')}}
+  if(s)pxBubble(g,s,x,my-24)}
 /* betonilätäkkö levittäjän jalkoihin */
 function pxPuddle(g,px,py,r){r=Math.max(2,Math.min(7,r));for(const[rr,c]of[[r+1,'#8a8c86'],[r,'#b8bab4']]){g.fillStyle=c;for(let j=-rr*0.5-1;j<=rr*0.5+1;j++){const hw=Math.round(rr*Math.sqrt(Math.max(0,1-(j/(rr*0.5+1))**2)));g.fillRect(Math.round(px-hw),Math.round(py+j),hw*2+1,1)}}
   const q=(pxT*14)%r;g.fillStyle='#dcdeda';for(let a=0;a<16;a++){const an=a/16*6.283;g.fillRect(Math.round(px+Math.cos(an)*q),Math.round(py+Math.sin(an)*q*0.5),1,1)}}
@@ -1550,6 +1576,7 @@ function pxHelper(g,h,i,list){
   list.push({y,f:()=>{
     if(role===4&&!h.leaving){pxRide(g,look,party?{pose:'cheer',eyes:'happy',mouth:'open',armUp:(pxT*5|0)%2}:working?{eyes:'focus',mouth:'flat'}:op,x,y,s,working||party?pxT*16:moving?pxT*8:0,working||moving);return}
     const L=Object.assign({},look);if(role===4)L.tool=null;
+    if(working&&role===2&&Math.random()<0.7){const d=s.flip?-1:1;for(let q=0;q<2;q++)mist.push({x:x+d*(13+Math.random()*12),y:y-6+Math.random()*9,t:Math.random()*0.3})}
     if(working&&role===0)pxPuddle(g,x+(s.flip?-10:10),y+1,2+((pxT*3+s.seed)%1)*6);
     pxUkkoAt(g,'c'+role,L,op,x,y,s.flip,bob,s);if(urgent)pxSweat(g,s,x,y)}})}
 /* koneet: levityskone ja robottihiertokone */
