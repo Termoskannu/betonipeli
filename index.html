@@ -606,11 +606,48 @@ const SHAPES={rect:{n:'Suorakaide',f:()=>true},L:{n:'L-malli',f:(i,j,n)=>!(i>=Ma
  T:{n:'T-malli',f:(i,j,n)=>j<Math.ceil(n*0.4)||(i>=Math.floor(n*0.3)&&i<Math.ceil(n*0.7))},
  X:{n:'Risti',f:(i,j,n)=>(i>=Math.floor(n*0.3)&&i<Math.ceil(n*0.7))||(j>=Math.floor(n*0.3)&&j<Math.ceil(n*0.7))},
  O:{n:'Pyöreä',f:(i,j,n)=>Math.hypot(i+.5-n/2,j+.5-n/2)<=n/2+0.15}};
+/* ===== Kohteensa näköiset valut =====
+   Kohteella on oma muoto (thW: u ja v ovat 0-1 laatan alueella), oma ympäristö ja valmis ulkoasu.
+   Pelilogiikka käyttää ruutuja kuten muissakin muodoissa: ruutu kuuluu laattaan, jos muoto peittää siitä tarpeeksi. */
+const JR=.150,JX=.112-.047+.150,JY=.092-.047+.150;
+const thW={bridge:(u,v)=>u>.285&&u<.715,
+ stadium:(u,v)=>{const rr=(a,b,w,h,r)=>{const x=Math.max(Math.abs(a)-w+r,0),y=Math.max(Math.abs(b)-h+r,0);return Math.hypot(x,y)<=r};return rr(u-.5,v-.5,.43,.5,.40)&&!rr(u-.5,v-.5,.235,.30,.2)},
+ dam:(u,v)=>{const d=Math.hypot(u-.5,v-1.75);return d<1.5&&d>1.17},
+ airport:(u,v)=>{const f=(cu,cv,su,sv)=>{const a=(u-cu)*su,b=(v-cv)*sv;return a>=0&&b>=0&&a<.07&&b<.07&&Math.hypot(a-.07,b-.07)>.07};
+  return (u>.05&&u<.35)||(u>.53&&v>.42&&v<.95)||(u>=.35&&u<=.53&&((v>.47&&v<.59)||(v>.80&&v<.92)))||f(.35,.47,1,-1)||f(.35,.59,1,1)||f(.35,.80,1,-1)||f(.53,.59,-1,1)||f(.53,.80,-1,-1)},
+ harbour:(u,v)=>v<.27||(u>.27&&u<.61),
+ junction:(u,v)=>{if(Math.abs(u-.5)<.112)return true;if(Math.abs(v-.5)<.092)return false;const d=Math.hypot(Math.abs(u-.5)-JX,Math.abs(v-.5)-JY);return d<JR+.047&&d>JR-.047},
+ playground:(u,v)=>{const c=(a,b,q)=>Math.hypot(u-a,v-b)<q;return (c(.29,.36,.25)||c(.70,.35,.27)||c(.32,.70,.26)||c(.69,.70,.27)||c(.5,.52,.26)||(Math.abs(u-.5)<.10&&v<.3))&&!c(.71,.71,.135)},
+ garage:(u,v)=>(u>.30&&u<.98&&v>.14&&v<.63)||(u>.38&&u<.90&&v>=.63),
+ moonpad:(u,v)=>Math.hypot(u-.5,v-.5)<=.44||(Math.abs(u-.5)<.12&&v<.2),
+ terrace:(u,v)=>v<.36||(u<.40&&v<.97)||(u<.52&&v<.48&&(Math.hypot(u-.52,v-.48)>.12))};
+const thCell=k=>(i,j,n)=>{let c=0;for(let b=0;b<5;b++)for(let a=0;a<5;a++)if(thW[k]((i+(a+.5)/5)/n,(j+(b+.5)/5)/n))c++;return c>=11};
+for(const[k,n]of[['bridge','Silta'],['stadium','Stadion'],['dam','Pato'],['airport','Kiitotie ja asemataso'],['harbour','Laituri'],['junction','Silta ja rampit'],['moonpad','Pyöreä alusta'],['terrace','Terassi'],['playground','Leikkipuisto'],['garage','Autotalli ja ajoluiska']])SHAPES[k]={n,f:thCell(k),th:k};
+/* mikä valu näyttää miltäkin */
+const TH_OF={'Silta':'bridge','Savannin silta':'bridge','Sademetsän silta':'bridge','Kanjonisilta':'bridge','Stadion':'stadium','Pato':'dam','Lentokenttä':'airport','Outbackin lentokenttä':'airport','Satama':'harbour','Satamalaituri':'harbour',
+ 'Moottoritieliittymä':'junction','Laskeutumisalusta':'moonpad','Terassi':'terrace','Safarimajan terassi':'terrace','Leikkipaikka':'playground','Autotallin pohja':'garage'};
+let THK=null;const thDone=()=>finishing>0||!job;
+const thSet=sh=>{THK=sh&&SHAPES[sh]&&SHAPES[sh].th||null};
+/* reitti laattaa pitkin: porukka ei oikaise veden, kentän tai aukkojen yli */
+const thLive=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&!vd[(y|0)*N+(x|0)];
+function thNear(x,y){let b=-1,bd=1e9;for(let k=0;k<N*N;k++){if(vd[k])continue;const d=Math.hypot(k%N+.5-x,((k/N)|0)+.5-y);if(d<bd){bd=d;b=k}}return b}
+/* porukan tulo- ja lähtöpaikka: laatan takareuna autojen vieressä, padolla kallio vasemmalla, autotallissa ajoluiska */
+function thHome(i){const c=[];if(THK==='dam'){for(let j=0;j<N;j++)if(!vd[j*N])c.push([-.5,j+.5,-1,0])}else if(THK==='garage'){for(let q=0;q<N;q++)if(!vd[(N-1)*N+q])c.push([q+.5,N+.5,0,1])}else for(let q=0;q<N;q++)if(!vd[q])c.push([q+.5,-.4,0,-1]);
+  return c.length?c[(i*3+(c.length>>1))%c.length]:[N/2,-.4,0,-1]}
+function thStep(h,tx,ty){if(!THK)return[tx,ty];
+  if(!thLive(h.x,h.y)){const k=thNear(h.x,h.y);return[k%N+.5,((k/N)|0)+.5]}
+  const see=(X,Y)=>{const n=Math.ceil(Math.hypot(X-h.x,Y-h.y)*5);for(let q=1;q<=n;q++)if(!thLive(h.x+(X-h.x)*q/n,h.y+(Y-h.y)*q/n))return false;return true};if(see(tx,ty))return[tx,ty];
+  const a=(h.y|0)*N+(h.x|0),b=thLive(tx,ty)?(ty|0)*N+(tx|0):thNear(tx,ty);if(a===b)return[tx,ty];
+  const D0=PATHS.get(h);if(!D0||D0.b!==b||D0.j!==job){/* etäisyydet kohteesta kerran per kohde */const D=new Int16Array(N*N).fill(-1),Q=[b];D[b]=0;for(let q=0;q<Q.length;q++){const k=Q[q],i=k%N;for(const[e,ok2]of[[k-1,i>0],[k+1,i<N-1],[k-N,k>=N],[k+N,k<N*N-N]])if(ok2&&!vd[e]&&D[e]<0){D[e]=D[k]+1;Q.push(e)}}D.b=b;D.j=job;PATHS.set(h,D)}
+  const D=PATHS.get(h);if(!D||D[a]<0)return[tx,ty];let k=a,go=-1;/* seuraa reittiä niin pitkälle kuin näkyy suoraan */
+  for(let q=0;q<12&&k!==b;q++){const i=k%N;let m=k;for(const[e,ok2]of[[k-1,i>0],[k+1,i<N-1],[k-N,k>=N],[k+N,k<N*N-N]])if(ok2&&D[e]>=0&&D[e]<D[m])m=e;k=m;if(go<0||see(k%N+.5,((k/N)|0)+.5))go=k;else break}
+  k=go<0?a:go;return[k%N+.5,((k/N)|0)+.5]}
+const PATHS=new WeakMap();
 function pickShape(size){if(size<8)return Math.random()<0.3?'L':'rect';const k=['rect','rect','L','U','T','X','O'];return k[Math.floor(Math.random()*k.length)]}
 function shapeFill(sh,n){if(!sh||sh==='rect')return 1;let c=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(SHAPES[sh].f(i,j,n))c++;return c/(n*n)}
 function shapeIcon(sh){const n=8,s=3;let r='';for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(SHAPES[sh||'rect'].f(i,j,n))r+='<rect x="'+i*s+'" y="'+j*s+'" width="'+s+'" height="'+s+'"/>';
   return '<svg viewBox="0 0 24 24" width="22" height="22" style="vertical-align:-5px;margin-right:4px" fill="#9aa1a7" aria-hidden="true">'+r+'</svg>'}
-function applyShape(sh){vd=new Uint8Array(N*N);if(!sh||sh==='rect')return;for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(!SHAPES[sh].f(i,j,N)){const k=j*N+i;vd[k]=1;ph[k]=4}}
+function applyShape(sh){thSet(sh);vd=new Uint8Array(N*N);if(!sh||sh==='rect')return;for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(!SHAPES[sh].f(i,j,N)){const k=j*N+i;vd[k]=1;ph[k]=4}}
 /* liukuvalu: siirrä 4 saraketta vasemmalle, kun ne ovat valmiit */
 function slipTick(dt){
   if(!job||!job.slip||finishing)return;
@@ -657,12 +694,13 @@ function showOffersOld(){
 function rebuildHelpers(){
   helpers=[];st.crew.forEach((c,role)=>{for(let i=0;i<c;i++)helpers.push({role,x:role===0?-0.6:Math.random()*N,y:role===0?Math.random()*N:N+0.6,t:-1,a:-Math.PI/2,phs:0})});
   st.use.forEach((c,i)=>{for(let j=0;j<c;j++)helpers.push({role:MACH[i].role,mach:i+1,x:MACH[i].role===0?-0.8:N*(0.3+0.4*j),y:MACH[i].role===0?N*(0.3+0.4*j):N+0.8,t:-1,a:-Math.PI/2,phs:0})});
+  if(THK)helpers.forEach((h,i)=>{const q=thHome(i);h.x=q[0];h.y=q[1]});
 }
 function startJob(f){HD.snap();
   const mat=Math.round(f.size*(f.len||f.size)*shapeFill(f.shape,f.size)*MAT),debt=st.m<mat?Math.round(mat*1.1):0;if(!debt)st.m-=mat;job=Object.assign({},f,{start:now,wg:0,mc:0,debt});doneT=-1;N=f.size;const L=N*N;
   ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);NX=job&&job.slip?NB+1:NB;pt=new Uint8Array(NX*NB);rw=new Uint8Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);fp=new Float32Array(L);
   applyShape(f.shape);if(f.slip){job.slipLeft=f.len-N;job.ol=0;job.ob=0;job.oc=0;job.sh=0;job.po=0}
-  job.egg=!f.tut&&Math.random()<EGG_P()?1:0;
+  job.egg=!f.tut&&!THK&&Math.random()<EGG_P()?1:0;
   if(job.wx==='sade'){job.rainAt=now+job.time*(0.2+Math.random()*0.3);job.rainLen=20+Math.random()*12}
   seed=Array.from({length:L},()=>Math.random());finishing=0;
   jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();save();HD.start(f);
@@ -678,11 +716,11 @@ function restoreJob(c){
     if(!c.job||!(n>0&&n<=64)||typeof c.now!=='number'||!['ph','prog','t0','def','chk','rw','rp','cov','tsp','seed'].every(k=>ok(c[k],L))||!ok(c.pt,nb*(c.job.slip?nb+1:nb)))throw 0;
     job=c.job;now=c.now;N=n;NB=nb;NX=job.slip?NB+1:NB;ph=Uint8Array.from(c.ph);prog=Float32Array.from(c.prog);t0=Float32Array.from(c.t0);def=Uint8Array.from(c.def);chk=Uint8Array.from(c.chk);
     pt=Uint8Array.from(c.pt);rw=Uint8Array.from(c.rw);rp=Float32Array.from(c.rp);cov=Uint8Array.from(c.cov);tsp=Float32Array.from(c.tsp);fp=ok(c.fp,L)?Float32Array.from(c.fp):new Float32Array(L);vd=ok(c.vd,L)?Uint8Array.from(c.vd):new Uint8Array(L);seed=c.seed.slice();
-    finishing=0;doneT=-1;hold=null;jobHeader(job);$('offers').hidden=true;layout();rebuildHelpers();checkDone();
+    thSet(job.shape);finishing=0;doneT=-1;hold=null;jobHeader(job);$('offers').hidden=true;layout();rebuildHelpers();checkDone();
     addFloat(W/2,W*0.3,'Urakka jatkuu','#ffc21a');return true;
   }catch(e){job=null;delete st.cur;return false}
 }
-function emptyField(){HD.snap();N=6;const L=36;vd=new Uint8Array(L);rw=new Uint8Array(L);fp=new Float32Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);NX=job&&job.slip?NB+1:NB;pt=new Uint8Array(NX*NB);seed=Array.from({length:L},()=>Math.random());
+function emptyField(){HD.snap();THK=null;N=6;const L=36;vd=new Uint8Array(L);rw=new Uint8Array(L);fp=new Float32Array(L);rp=new Float32Array(L);cov=new Uint8Array(L);tsp=new Float32Array(L);ph=new Uint8Array(L);prog=new Float32Array(L);t0=new Float32Array(L);def=new Uint8Array(L);chk=new Uint8Array(L);NB=Math.ceil(N/4);NX=job&&job.slip?NB+1:NB;pt=new Uint8Array(NX*NB);seed=Array.from({length:L},()=>Math.random());
   $('cName').textContent='Valitse urakka';$('cReq').textContent=''+(PI()?PL().n+' · ':'')+'Maine ratkaisee, millaisia tarjouksia saat.';layout();helpers=[];showOffers()}
 let VW=300,VH=300,OX=0,OY=0,layView='';
 function layout(){
@@ -764,7 +802,7 @@ function openBox(){
   $('modal').hidden=false;if(newLeg.length)setTimeout(()=>SFX.win(),n*350+300);
   $('hvGo').onclick=()=>{box=null;if(pendingModal){$('mcard').innerHTML=pendingModal;pendingModal=null}else $('modal').hidden=true};
 }
-function boxPos(){return[pad+N*cs-cs*0.55,pad+N*cs+cs*0.1]}
+function boxPos(){if(THK){const k=thNear(N*.5,N*.86);return[pad+(k%N+.5)*cs,pad+(((k/N)|0)+.8)*cs]}return[pad+N*cs-cs*0.55,pad+N*cs+cs*0.1]}
 function endJob(){
   finishing=0;if(!job)return;
   const s=stats(),q=Math.round((1-s.bad/s.L)*100),cl=clsOf(s.ck/s.L),el=now-job.start,late=el>job.time;
@@ -914,6 +952,10 @@ function updHelpers(dt){
     if(h.mach)job.mc+=dt*MACH[h.mach-1].run;else job.wg+=dt*wWage(h.role);
     if(doneR[h.role]){
       if(!h.leaving){h.leaving=1;addFloat(hX(h),pad+h.y*cs-16,h.mach?'Kone parkkiin':'Kaljalle!',h.mach?'#e6e6e6':'#ffd27a');if(!h.mach)SFX.beer()}
+      if(THK){/* laattaa pitkin takaisin tulopaikalle ja siitä pois */
+        if(!h.out){const q=thHome(helpers.indexOf(h)),ix=q[0]-q[2],iy=q[1]-q[3];if(Math.hypot(ix-h.x,iy-h.y)<.2)h.out=[q[2],q[3],1.6];else{const[px,py]=thStep(h,ix,iy),ex=px-h.x,ey=py-h.y,d=Math.hypot(ex,ey)||1,sp=Math.min(d,dt*(h.mach?1.8:2.4));h.x+=ex/d*sp;h.y+=ey/d*sp;h.a=Math.atan2(ey,ex);h.phs+=sp*6}}
+        else{const sp=dt*2;h.x+=h.out[0]*sp;h.y+=h.out[1]*sp;h.phs+=sp*6;h.out[2]-=sp;if(h.out[2]<=0)h.gone=1}
+        continue}
       const dy=N+2.5-h.y;if(dy<=0.05){h.gone=1;continue}
       const sp=Math.min(dy,dt*(h.mach?1.8:2.4));h.y+=sp;h.a=Math.PI/2;h.phs+=sp*6;continue}
     if(h.role===3){korkomies(h,dt);continue}
@@ -922,10 +964,10 @@ function updHelpers(dt){
     if(h.t<0){h.phs+=dt*2;continue}
     const tx=h.t%N+.5,ty=((h.t/N)|0)+.5,dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy);
     if(h.mach){const M=MACH[h.mach-1];h.phs+=dt*8;
-      if(d>0.15){const sp=Math.min(d,dt*M.sp);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx)}
+      if(d>0.15)thGo(h,tx,ty,dt*M.sp)
       else for(let j=Math.floor(h.y-M.r);j<=Math.ceil(h.y+M.r);j++)for(let i=Math.floor(h.x-M.r);i<=Math.ceil(h.x+M.r);i++){if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i;if(h.role===4&&now-t0[k]<RIPE())continue;if(Math.hypot(i+.5-h.x,j+.5-h.y)<M.r)act(k,h.role,dt*M.rate)}
       continue}
-    if(d>0.15){const sp=Math.min(d,dt*2.2);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);h.phs+=sp*6}
+    if(d>0.15)h.phs+=thGo(h,tx,ty,dt*2.2)*6;
     else{h.phs+=dt*10;const rate=dt*TOOLS[h.role].rate*(1+st.up[h.role]*0.25)*lvlMul(h.role)*wSpeed(h.role),rr=wReach(h.role),S0=SET(),wt=h.role===1&&(st.crew[3]>0||job.cls>0);
       for(let j=Math.floor(h.y-rr);j<=Math.ceil(h.y+rr);j++)for(let i=Math.floor(h.x-rr);i<=Math.ceil(h.x+rr);i++){if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i;
         if(k!==h.t&&(Math.hypot(i+.5-h.x,j+.5-h.y)>rr||!valid(h,k)||(wt&&pt[pointOf(k)]!==1&&now-t0[k]<S0*0.6)))continue;
@@ -934,11 +976,13 @@ function updHelpers(dt){
   }
 }
 
+/* askel kohti kohdetta, palauttaa kuljetun matkan */
+function thGo(h,tx,ty,v){const[px,py]=thStep(h,tx,ty),dx=px-h.x,dy=py-h.y,d=Math.hypot(dx,dy);if(d<1e-6)return 0;const sp=Math.min(d,v);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);return sp}
 function korkomies(h,dt){
   if(h.t<0||!canSet(h.t)){h.t=-1;h.w=0;let bd=Infinity;for(let p=0;p<NX*NB;p++){if(!canSet(p)||helpers.some(o=>o!==h&&o.role===3&&o.t===p))continue;const[x,y]=pPos(p),d=Math.hypot(x-h.x,y-h.y);if(d<bd){bd=d;h.t=p}}}
   if(h.t<0){h.phs+=dt*2;return}
-  const[tx,ty]=pPos(h.t),dx=tx-h.x,dy=ty+0.6-h.y,d=Math.hypot(dx,dy);
-  if(d>0.15){const sp=Math.min(d,dt*2.2);h.x+=dx/d*sp;h.y+=dy/d*sp;h.a=Math.atan2(dy,dx);h.phs+=sp*6;return}
+  const[tx,ty0]=pPos(h.t),ty=THK&&!thLive(tx,ty0+0.6)?ty0:ty0+0.6,d=Math.hypot(tx-h.x,ty-h.y);
+  if(d>0.15){h.phs+=thGo(h,tx,ty,dt*2.2)*6;return}
   h.a=-Math.PI/2;h.w=(h.w||0)+dt*(1+st.up[3]*0.35)*lvlMul(3)*wSpeed(3);
   if(h.w>=2.5){h.w=0;setPoint(h.t,Math.random()<Math.min(0.97,0.7+0.07*st.up[3]+0.05*WL(3)))}
 }
@@ -1317,8 +1361,289 @@ function pxGround(e){
   if(e.k==='dry')return{G:pxRamp5(e.g),SA:['#b08a58','#c49c66','#d4ae76','#e2c28a'],tuft:['#b8b060','#7a6a30','#968a40']};
   if(e.k==='yard')return{G:pxRamp5(e.g),SA:['#8a8478','#9a9488','#aaa498','#bab4a8'],tuft:null};
   const G=pxRamp5(e.g);return{G,SA:[G[1],G[2],G[3],G[4]],tuft:null}}
+let THM=null;
+function thPlane(L,c){/* 78 x 86, nokka ylös */
+  L.poly([[34,30],[44,30],[76,54],[76,60],[44,49],[34,49],[2,60],[2,54]],'#c4ccd4');L.rr(18,37,6,12,2.4,'#5a6a78');L.rr(54,37,6,12,2.4,'#5a6a78');
+  L.poly([[35,68],[43,68],[56,77],[56,81],[43,78],[35,78],[22,81],[22,77]],'#c4ccd4');L.rr(33,2,12,80,6,'#f4f6f8');L.rr(35.4,7,7.2,3,1.2,'#2f4454');L.rr(33,20,12,3,0,c,{flat:true});L.rr(37.4,66,3.2,17,1.2,c);
+  for(let q=0;q<9;q++){L.rr(34.4,26+q*4.4,1.2,1.8,0,'#4a6a80',{flat:true});L.rr(42.6,26+q*4.4,1.2,1.8,0,'#4a6a80',{flat:true})}}
+/* laatan tarkka muoto pikseleinä */
+function thMask(){const SW=N*cs,k=THK+SW;if(THM&&THM.k===k)return THM.m;const m=new Uint8Array(SW*SW),f=thW[THK];for(let y=0;y<SW;y++)for(let x=0;x<SW;x++)m[y*SW+x]=f((x+.5)/SW,(y+.5)/SW)?1:0;
+  const c=pxCanvas(SW,SW),g=c.getContext('2d'),im=g.createImageData(SW,SW);for(let q=0;q<SW*SW;q++)im.data[q*4+3]=m[q]*255;g.putImageData(im,0,0);THM={k,m,cv:c};return m}
+/* rajaa piirretyn laatan muotoon, jotta varoitusvärit eivät valu veteen tai nurmelle */
+function thClip(g){thMask();g.globalCompositeOperation='destination-in';g.drawImage(THM.cv,pad,pad);g.globalCompositeOperation='source-over'}
+/* urakan lopussa porukka juhlii laatan takana, jotta valmis kohde näkyy */
+const thPartyXY=i=>[Math.round(pad+cs+i%7*(N*cs-2*cs)/6),pad-10-(i/7|0)*16];
+/* muottilauta maskin reunaa pitkin */
+function thBoards(P,sx0,sy0,steel){const SW=N*cs,m=thMask(),BW=thDone()&&['airport','junction','playground','garage'].includes(THK)?2:6,Q=BW+2,W=SW+2*Q,D=new Uint8Array(W*W).fill(99);let fr=[];
+  for(let y=0;y<SW;y++)for(let x=0;x<SW;x++)if(m[y*SW+x]){D[(y+Q)*W+x+Q]=0;fr.push([x+Q,y+Q])}
+  for(let d=1;d<=BW;d++){const nx=[];for(const[x,y]of fr)for(const[a,b]of(d%2?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]])){const X=x+a,Y=y+b;if(X<0||Y<0||X>=W||Y>=W||D[Y*W+X]<=d)continue;D[Y*W+X]=d;nx.push([X,Y])}fr=nx}
+  const bare=thDone()&&['airport','junction','playground','garage'].includes(THK);const C=bare?['#8e918c','#d6d4c8']:steel?['#4a1e18','#8a3226','#b8452f','#d2604a','#b8452f','#4a1e18']:['#5a3418','#b07a40','#d29a5a','#d29a5a','#eab878','#5a3418'];
+  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const d=D[y*W+x];if(d>0&&d<=BW)for(let q=1;q<6;q++){const X=x+q,Y=y+q;if(X<W&&Y<W&&D[Y*W+X]>BW)P.shade(sx0-Q+X,sy0-Q+Y,.93)}}
+  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const d=D[y*W+x];if(d>0&&d<=BW)P.px(sx0-Q+x,sy0-Q+y,(d>1&&d<6&&(x+y)%46===0)?'#8a5a30':C[d-1])}}
+function thPaint(P,o){const{w,h,sx0,sy0,sx1,sy1,SW,GR,wild}=o,earth=!PI(),U=u=>sx0+u*SW|0,V=v=>sy0+v*SW|0,top=sy0-20;
+  const spr=(sw,sh,x,y,f,sd,flip)=>{const L=pxLib(1,sw,sh);f(L);if(sd)P.ellShade(x+sw/2+3|0,y+sh-2|0,sd[0]|0,sd[1]|0,.72);P.blit(L.finish(),x,y,flip)};
+  const SAc=GR.SA.map(pxH),Gc=GR.G.map(pxH);
+  const grass=(x,y)=>{const n=pxVn(x,y,9,5)*.6+pxVn(x,y,3,6)*.4;return Gc[Math.max(0,Math.min(4,n*5.2-.3|0))]};
+  const sand=(x,y)=>{const n=pxVn(x,y,7,1)*.7+pxVn(x,y,2.5,2)*.3;return SAc[Math.min(3,n*4.2|0)]};
+  const WT=['#2a6a9c','#3480b0','#4496c2','#5cacd0','#a8dcec'].map(pxH);
+  const water=(x,y,fl)=>{const n=fl?pxVn(x*1.6,y*.45,8,31)*.6+pxVn(x*1.3,y*.5,3,32)*.4:pxVn(x*.5,y*1.5,8,31)*.6+pxVn(x*.45,y*1.7,3,32)*.4;return n>.80?WT[4]:WT[Math.max(0,Math.min(3,(n*5.4-.8)|0))]};
+  const asph=(x,y)=>{const n=pxHs(x,y,7);return n>.93?[126,128,134]:n<.06?[82,84,92]:[100,102,110]};
+  const rock=(x,y)=>{const n=pxVn(x,y,11,51)*.6+pxVn(x,y,4,52)*.4,g=pxVn(x-2,y-2,8,51)-pxVn(x+2,y+2,8,51);return pxH(g>.09?'#c2b8a8':g>-.05?(n>.5?'#a09686':'#948a7c'):g>-.13?'#7a7068':'#5e5654')};
+  const fill=(f)=>{for(let y=top-14|0;y<h;y++)for(let x=0;x<w;x++){const c=f(x,y);if(c)P.px(x,y,c)}};
+  /* rantaviiva: d>0 maata */
+  const canyon=(d,x,y)=>{const q=-d+(pxVn(x,y,9,81)-.5)*14,i=Math.max(0,Math.min(5,q/11|0));const c=pxH(['#a0583a','#8a4630','#6e3628','#542822','#3c1c1c','#2a1418'][i]);return(q%11)<1.6&&i<5?pxH('#c4744e'):pxHs(x,y,5)>.96?[c[0]+14,c[1]+9,c[2]+7]:c};
+  const shore=(d,x,y,L,fl)=>!earth&&d<=1?canyon(d,x,y):d>9?L(x,y):d>1?(d<3?pxH('#9a7a50'):sand(x,y)):d>-1.6?pxH('#e8f6f8'):d>-6?pxH('#74bcd4'):water(x,y,fl);
+  const tree=(x,y,s,k)=>wild?wild(x,y,s,k):spr(s*1.2,s*1.7,x-s*.6|0,y-s*1.7|0,L=>{const a=s*1.2,b=s*1.7;L.rr(a/2-2,b*.55,4,b*.45-1,1,'#6a4428');if(k){for(let t=0;t<4;t++){const ty=b*.12+t*b*.17,ww=a*(.2+t*.09);L.poly([[a/2,ty-b*.1],[a/2+ww,ty+b*.2],[a/2-ww,ty+b*.2]],'#3e7a46')}}else for(const[p,q,r]of[[0,0,.36],[-.22,.1,.24],[.22,.08,.24],[0,-.14,.28]])L.ell(a/2+p*a,b*.36+q*a,r*a,r*a*.9,q<0?'#66b04c':'#4f9a3e')},[s*.5,s*.15]);
+  const bush=(x,y,r,c)=>spr(r*2.6,r*1.9,x,y,L=>{L.ell(r*.8,r,r*.75,r*.7,c||'#5aa444');L.ell(r*1.7,r*1.05,r*.8,r*.72,c||'#5aa444');L.ell(r*1.25,r*.7,r*.8,r*.62,'#6cb852')},[r*1.2,3]);
+  const car=(x,y,c,vert,flip)=>spr(vert?18:32,vert?32:18,x,y,L=>{if(vert){L.rr(1,1,16,30,4,c);L.rr(3,8,12,6,2,'#2f4454');L.rr(3,22,12,4,1.5,'#2f4454');L.rr(3.5,14.5,11,7,1,pxLit(c,.2));L.rr(3,1.4,3,2,.5,'#fff6c8',{flat:true});L.rr(12,1.4,3,2,.5,'#fff6c8',{flat:true})}else{L.rr(1,1,30,16,4,c);L.rr(18,3,6,12,2,'#2f4454');L.rr(6,3,4,12,1.5,'#2f4454');L.rr(10.5,3.5,7,11,1,pxLit(c,.2))}},null,flip);
+  P.th={spr,U,V,car,tree,bush};
+  if(THK==='bridge'){
+    const b1=x=>sy0+18+(pxVn(x,3,34,61)-.5)*26+Math.abs(x-w/2)*.05,b2=x=>sy1-34+(pxVn(x,9,30,62)-.5)*26;
+    fill((x,y)=>{const d=Math.max(b1(x)-y,y-b2(x));return shore(d,x,y,y<sy0+40?sand:grass)});
+    /* tie jatkuu toisella rannalla */
+    for(let y=sy1;y<h;y++)for(let x=U(.285)-4;x<U(.715)+4;x++)P.px(x,y,(x<U(.285)||x>=U(.715))?'#b8b4a8':asph(x,y));
+    for(let y=sy1+10;y<h;y++)if((y/9|0)%2)P.rect(U(.5)-1,y,3,1,'#f2ede2');
+    /* kannen varjo vedessä, pilarit ja vaahto */
+    for(let y=sy0+14;y<sy1-10;y++)for(let x=U(.715)+6;x<U(.715)+34;x++)P.shade(x,y,.74);
+    for(const v of[.2,.5,.8]){const y=V(v)+(v===.5?8:0);for(const s of[-1,1]){const k=v===.5?16:0,px=s<0?U(.285)-36-k:U(.715)+4+k;if(k)P.rect(s<0?U(.285)-30:U(.715)+5,y-4,26,9,'#a8aaa4');
+      if(earth){P.ell(px+16,y+22,21,8,'#d8eef4');P.ell(px+16,y+23,17,6,'#74bcd4')}
+      spr(34,40,px,y-12,L=>{L.rr(1,10,32,26,9,'#8e9290');L.rr(1,2,32,24,9,'#c6c8c2');L.rr(5,5,24,4,2,'#dcded8',{flat:true});for(let q=0;q<3;q++)L.rr(4+q*10,28,1,8,0,'#6e7270',{flat:true})})}}
+    /* vene ja onkija */
+    if(earth){spr(26,46,14,V(.30),L=>{L.poly([[13,1],[24,16],[23,43],[3,43],[2,16]],'#8a5230');L.poly([[13,7],[20,18],[19,39],[7,39],[6,18]],'#c98f5a');L.rr(5,20,16,4,0,'#8a5230',{flat:true});L.rr(5,32,16,4,0,'#8a5230',{flat:true});L.ell(13,27,6,5,'#d9412b');L.ell(13,24,4,4,'#f2c44a')});P.line(18,V(.30)+24,46,V(.30)+6,'#5a3a20');P.line(46,V(.30)+6,46,V(.30)+22,'#e8f6f8')}
+    /* työlautta oikealla */
+    if(earth)spr(58,80,w-62,V(.56),L=>{L.rr(1,1,56,78,3,'#5a6a78');L.rr(5,5,48,70,1,'#8a9aa6');for(let y=12;y<74;y+=9)L.rr(5,y,48,1,0,'#74848f',{flat:true});L.rr(10,44,26,24,2,'#f2b41c');L.rr(14,48,18,9,1,'#3a5468');L.rr(30,8,20,7,0,'#a86030');L.rr(30,17,20,7,0,'#a86030');L.rr(8,8,14,14,7,'#d9412b');L.ell(15,15,4,4,'#8a9aa6')});
+    for(const[a,b]of[[24,sy1+36],[62,sy1+20],[w-36,sy1+40],[w-74,sy1+18],[90,sy1+60],[w-100,sy1+66]])tree(a,b,28,a%4===0);
+    if(earth)for(let q=0;q<9;q++){const x=8+q*46,y=b1(x)+4;if(x>U(.2)&&x<U(.8))continue;for(let i=0;i<4;i++)P.line(x+i*3,y+6,x+i*3+(i%2),y-6-i%3*2,i%2?'#4f8f3e':'#78b84e')}}
+  if(THK==='stadium'){
+    fill((x,y)=>{const a=(x+.5-sx0)/SW-.5,b=(y+.5-sy0)/SW-.5,X=Math.max(Math.abs(a)-.03,0),Y=Math.max(Math.abs(b)-.10,0),d=(Math.hypot(X,Y)-.40)*SW; /* etäisyys radan ulkoreunasta */
+      const X2=Math.max(Math.abs(a)-.035,0),Y2=Math.max(Math.abs(b)-.10,0),di=Math.hypot(X2,Y2)-.2;
+      if(di<0){const s=((y-sy0)/21|0)%2,n=pxHs(x,y,8);return pxH(s?(n>.9?'#7cc850':'#5eae40'):(n>.9?'#68b848':'#4c9a38'))}
+      if(d<9)return sand(x,y);
+      if(y<sy0-6)return sand(x,y);
+      if(d<14)return pxH('#d8d4c8');if(d<16)return pxH('#6a6a74');
+      const row=((d-16)/7)|0,q=((d-16)%7);if(d>90)return grass(x,y);
+      const an=Math.atan2(b,a),sec=((an*12/Math.PI+24)|0);if(((an*12/Math.PI+24)%1)<.05)return pxH('#c8c4b8');
+      const t=(an*(d+150)/7),se=t-Math.floor(t);if(q<1.2)return pxH('#7a7c86');if(se<.2)return pxH('#5a5c68');
+      const c=['#d9412b','#f2ede2','#3a6ac0'][sec%3],hh=pxHs(Math.floor(t),row,77+sec);
+      if(hh<(thDone()?.86:.13)){const sk=['#f1c7a8','#c98d6a','#8d5a3a'][(hh*997|0)%3],cl=['#ffc21a','#f2ede2','#e8507a','#3fae4a','#2f7cc8','#ff7a2a'][(hh*7919|0)%6];return pxH(q<3.6?(q<2.2?'#3a2a22':sk):cl)}
+      return pxH(q>5?pxDrk(c,.25):c)});
+    /* kentän viivat ja maalit */
+    const wl=(x0,y0,x1,y1)=>{P.line(x0,y0,x1,y1,'#f6f6f0')},rx=(a,b,c,d)=>{wl(a,b,c,b);wl(c,b,c,d);wl(c,d,a,d);wl(a,d,a,b)};
+    const L0=U(.32),R0=U(.68),T1=V(.255),B1=V(.745),mx=U(.5),my=V(.5);rx(L0,T1,R0,B1);wl(L0,my,R0,my);for(let a=0;a<6.3;a+=.04)P.px(mx+Math.cos(a)*22,my+Math.sin(a)*22,'#f6f6f0');P.rect(mx-1,my-1,3,3,'#f6f6f0');rx(mx-32,T1,mx+32,T1+24);rx(mx-32,B1-24,mx+32,B1);
+    for(const[y,s]of[[T1,-1],[B1,1]]){for(let i=-15;i<=15;i++)for(let j=0;j<9;j++)if((i+j)%3===0)P.px(mx+i,y+s*j,'#e8ecef');P.rect(mx-16,s<0?y-9:y,2,10,'#ffffff');P.rect(mx+15,s<0?y-9:y,2,10,'#ffffff')}}
+  if(THK==='dam'){
+    const cx=.5,arc=(x,r)=>sy0+(1.75-Math.sqrt(Math.max(0,r*r-((x-sx0)/SW-cx)**2)))*SW;
+    const ed=(y,yy)=>30+(pxVn(4,y,26,71)-.5)*40+Math.max(0,Math.min(40,(yy-V(.62))*.32));
+    fill((x,y)=>{const a=arc(x,1.5),b=arc(x,1.17);
+      if(y<a){const d=sy0-2+(pxVn(x,2,30,63)-.5)*18-y;return d>1?sand(x,y):d>-2?pxH('#e8f6f8'):d>-6?pxH('#4e9cc4'):(c=>[c[0]*.74,c[1]*.82,c[2]*.9])(water(x,y))}
+      const l=ed(y,y),r=ed(y+400,y);if(x<l||x>w-r)return rock(x,y);
+      const f=y-b;if(f<0)return pxH('#9a9c96');
+      const fh=74;if(f<fh){/* padon kylki */const sp=Math.abs(((x-w/2+300)%74)-37),k=x>w*.2&&x<w*.8&&sp<17;
+        if(k&&f>8&&(thDone()||Math.abs(x-w/2)<30)){const n=pxVn(x*1.9,y*.3,4,33);return pxH(n>.62?'#ffffff':n>.38?'#cfeaf4':'#8ccbe0')}
+        if(k&&f>8){return pxH(f<22?'#3a4a5a':((x+y)%9===0?'#7e8280':'#8c908c'))}
+        if(sp>17&&sp<21)return pxH(sp<19?'#d2d4ce':'#7a7e7c');
+        const n=pxHs(x,y,3);return pxH(f<3?'#6e7270':(f%18|0)===0?'#8e928e':n>.95?'#c2c4be':f>50?'#989c98':'#aaada8')}
+      const g=f-fh,n=pxVn(x*1.2,y*.8,6,34);if(g<26){return pxH(n>.55-(26-g)*.012?'#ffffff':n>.35?'#c4e6f0':'#7cc0dc')}
+      return water(x,y,1)});
+    for(let q=0;q<16;q++){const y=V(.72)+q*18,s=q%2,x=s?w-ed(y+400,y)-8:ed(y,y)-8,r=8+q%4*2;spr(r*2,r*1.6,x,y,L=>L.ell(r,r*.8,r-1,r*.75-1,q%3?'#9a9082':'#857b72'),[r,3])}
+    for(const[a,b]of[[12,V(.88)],[w-14,V(.80)],[10,V(1.1)],[w-22,V(1.02)],[w-8,V(1.17)]])tree(a,b,24,1);
+    /* poijuketju tekojärvellä */
+    for(let q=0;q<13;q++){const x=18+q*30,y=arc(x,1.5)-30+(q%2);P.ell(x,y+3,5,2,'#74b4d0');P.ell(x,y,3,3,'#8a3a10');P.ell(x,y,2,2,'#ff7a2a');P.px(x-1,y-1,'#ffd0a0')}}
+  if(THK==='airport'){
+    fill((x,y)=>{if(y<sy0-6+(pxVn(x,1,14,60)-.5)*12)return sand(x,y);return grass(x,y)});
+    /* kiitotie jatkuu vanhana asfalttina alas, asemataso jatkuu oikealle */
+    for(let y=sy1+2;y<h;y++)for(let x=U(.05);x<U(.35);x++)P.px(x,y,asph(x,y));
+    for(let y=V(.42);y<V(.95);y++)for(let x=sx1;x<w;x++)P.px(x,y,asph(x,y));
+    /* asfalttikaista terminaalin edessä */
+    for(let y=V(.36);y<V(.42);y++)for(let x=U(.50);x<w;x++)P.px(x,y,y<V(.36)+2?'#b8b4a8':asph(x,y));
+    /* terminaali */
+    spr(158,92,U(.565),V(.105),L=>{L.rr(2,20,154,70,1,'#e6e2d6');L.poly([[0,26],[10,4],[148,4],[158,26]],'#4a6478');const R=L.ramp('#4a6478');for(let i=14;i<148;i+=8)L.line(i,5,i-(i-79)*.12,25,.7,R[2]);L.rr(0,24,158,5,1,'#f4f0e4');
+      L.rr(8,36,142,34,1,'#5aa8d0');for(let q=0;q<=8;q++)L.rr(7+q*17.6,36,2,34,0,'#f4f0e4',{flat:true});L.rr(8,52,142,2,0,'#f4f0e4',{flat:true});for(let q=0;q<8;q++)L.line(12+q*17.6,49,19+q*17.6,39,1.2,'#c8e8f8');
+      L.rr(8,72,142,3,0,'#c8564a',{flat:true});for(const q of[24,66,108])L.rr(q,76,26,14,1,'#3a5468');
+      L.rr(50,9,58,13,2,'#2f6fc0');L.poly([[62,15],[72,14],[78,10],[80,10],[78,14.4],[84,15],[78,15.6],[80,20],[78,20],[72,16]],'#ffffff',{flat:true});L.rr(88,12,14,2,0,'#ffffff',{flat:true});L.rr(88,16,10,2,0,'#ffffff',{flat:true})},[74,4]);
+    /* lennonjohtotorni terminaalin vieressä */
+    spr(48,112,U(.40),V(.05),L=>{L.poly([[18,40],[30,40],[33,110],[15,110]],'#e2ded2');for(const y of[52,68,84])L.rr(21,y,6,6,1,'#3a5468');L.rr(19,97,10,13,1,'#7a4e2e');L.poly([[3,20],[45,20],[39,38],[9,38]],'#5aa8d0');for(const q of[11,19,27,35])L.rr(q,20,1.4,18,0,'#e8f4f8',{flat:true});L.rr(1,14,46,7,2,'#f4f0e4');L.rr(7,36,34,5,1,'#d9412b');L.rr(23,1,2,14,0,'#8d969c');L.rr(18,4,12,2,0,'#d9412b')},[16,4]);
+    /* tuulipussi */
+    spr(40,46,U(.40),V(.985),L=>{L.rr(6,4,2.4,40,0,'#e8ecef');L.poly([[8,4],[20,6],[20,15],[8,17]],'#ff6a1a');L.poly([[20,6],[28,8],[28,14],[20,15]],'#f6f6f2');L.poly([[28,8],[37,10],[37,13],[28,14]],'#ff6a1a')},[10,2]);
+    /* reunavalot */
+    for(let v=.03;v<1.25;v+=.09)for(const u of[.02,.38]){if(u>.3&&((v>.42&&v<.66)||(v>.74&&v<.97)))continue;const x=U(u),y=V(v);P.ell(x,y+2,3,1,'#3f7a3a');P.rect(x-2,y-2,4,4,'#5a5040');P.rect(x-1,y-2,3,3,'#ffe88a')}
+    bush(U(.60),V(1.02),11);bush(U(.72),V(1.05),13);tree(U(.92),V(1.10),28,0);tree(U(1.02),V(1.07),24,1)}
+  if(THK==='harbour'){
+    fill((x,y)=>{if(y<sy0-7)return sand(x,y);if(y<V(.27)+6)return pxH('#9a9c96');return water(x,y)});
+    /* laiturin sivu ja varjo vedessä */
+    for(let x=0;x<w;x++){const y0=V(.27)+6;if(x>U(.27)-6&&x<U(.61)+6)continue;for(let j=0;j<16;j++)P.px(x,y0+j,j<2?'#c8cac4':j>12?'#4e5a5e':(x%24===0?'#6e7472':'#8a8e8a'));for(let j=16;j<24;j++)P.shade(x,y0+j,.72);if(x%46===10){P.ell(x,y0+8,6,6,'#1e2226');P.ell(x,y0+8,3,3,'#5a6064')}}
+    for(let y=V(.30);y<sy1+16;y++)for(let x=U(.61)+6;x<U(.61)+24;x++)if(y>V(.27)+24)P.shade(x,y,.72);
+    for(let x=U(.27)-6;x<U(.61)+6;x++)for(let j=6;j<20;j++)P.px(x,sy1+j,j>16?'#4e5a5e':x%24===0?'#6e7472':'#8a8e8a');
+    for(let v=.40;v<1;v+=.13){const x=U(.27)-10,y=V(v);P.ell(x,y,5,6,'#1e2226');P.ell(x,y,2,3,'#5a6064')}
+    /* konttilaiva oikealla */
+    const sw=104,sh=370,shx=U(.70),shy=V(.40);for(let j=20;j<sh;j++)for(let i=0;i<sw;i++)if(i>6)P.shade(shx+i-14,shy+j,.93);
+    spr(sw,sh,shx,shy,L=>{L.poly([[52,2],[86,34],[100,72],[100,360],[4,360],[4,72],[18,34]],'#b03a2a');L.poly([[52,12],[80,40],[93,76],[93,356],[11,356],[11,76],[24,40]],'#6a7480');L.rr(46,24,12,8,2,'#d8dcd8');L.ell(52,48,8,6,'#8d969c');L.rr(50,30,4,22,1,'#f2c44a');
+      const C=['#d9412b','#2f7cc8','#f2b41c','#3fae4a','#e8ecef','#ff7a2a','#7a5ac8'];for(let r=0;r<5;r++)for(let c=0;c<4;c++){const x=14+c*19.4,y=80+r*46,cc=C[(r*3+c*5+r*c)%7];L.rr(x,y,17.4,42,.6,cc);for(let q=4;q<40;q+=5)L.rr(x+2,y+q,13.4,1,0,pxDrk(cc,.22),{flat:true})}});
+    /* kalavene vasemmalla */
+    for(let q=0;q<3;q++)P.ell(36,V(.52)+92+q*9,16-q*3,3,q%2?'#5cacd0':'#a8dcec');
+    spr(48,86,12,V(.52),L=>{L.poly([[24,2],[44,28],[43,82],[5,82],[4,28]],'#2f6fa8');L.poly([[24,10],[38,31],[37,78],[11,78],[10,31]],'#d8b080');L.rr(12,36,24,22,2,'#f4f6f8');L.rr(15,39,18,6,1,'#3a5468');L.rr(22,18,4,20,1,'#6a4a2c');L.rr(13,63,9,9,1,'#ff7a2a');L.rr(26,63,9,9,1,'#5a9a6a')});
+    for(const[x,y]of[[60,V(.42)],[84,V(.95)],[22,V(1.06)]]){P.rect(x,y,7,3,'#ffffff');P.rect(x-4,y-1,5,2,'#d8dce0');P.rect(x+6,y-1,5,2,'#d8dce0');P.px(x+3,y+3,'#f2a516')}}
+  if(THK==='junction'){
+    fill((x,y)=>{if(y<sy0-6+(pxVn(x,1,14,60)-.5)*12)return sand(x,y);return grass(x,y)});
+    /* moottoritie kulkee sillan ali */
+    const y0=V(.5-.086),y1=V(.5+.086),m=(y0+y1)/2|0;
+    for(let y=y0-3;y<y1+3;y++)for(let x=0;x<w;x++){P.px(x,y,(y<y0||y>=y1)?'#b8b4a8':asph(x,y));if(Math.abs(y-m)<3)P.px(x,y,Math.abs(y-m)<2?'#d8dcd8':'#6a6e72');if((y===y0+2||y===y1-3))P.px(x,y,'#f2ede2')}
+    /* sillan varjo moottoritiellä */
+    for(let y=y0-3;y<y1+3;y++)for(let x=U(.612);x<U(.612)+22;x++)P.shade(x,y,.62);
+    car(8,y0+5,'#d9412b',0,1);car(U(.72),y0+5,'#f2c44a',0,1);car(U(.16),y1-23,'#3a7ac8',0);
+    spr(56,18,w-74,y1-23,L=>{L.rr(1,1,39,16,1,'#e8ecef');L.rr(41,1.5,14,15,3,'#3fae4a');L.rr(47,3,4,12,1,'#2f4454');L.rr(4,7,33,4,0,'#3fae4a',{flat:true})});
+    /* tie jatkuu alas */
+    for(let y=sy1+2;y<h;y++)for(let x=U(.388);x<U(.612);x++)P.px(x,y,(x<U(.388)+2||x>=U(.612)-2)?'#b8b4a8':asph(x,y));
+    /* puut silmukoiden sisällä ja reunoilla */
+    for(const s of[-1,1])for(const q of[-1,1]){const x=U(.5+s*JX),y=V(.5+q*JY);tree(x-7,y+12,22,s*q>0);tree(x+9,y+16,20,s*q<0);bush(x-6,y+10,6)}
+    for(const[a,b,s]of[[9,V(.10),26],[w-9,V(.10),26],[8,V(.98),28],[w-10,V(1.0),28],[34,V(1.10),26],[w-40,V(1.12),26],[U(.27),V(1.12),24]])tree(a,b,s,(a|0)%2);
+    spr(58,40,U(.70),V(.955),L=>{L.rr(8,18,3,22,0,'#8d969c');L.rr(47,18,3,22,0,'#8d969c');L.rr(1,1,56,24,2,'#f2ede2');L.rr(3,3,52,20,1,'#2f6fc0',{flat:true});L.rr(8,7,22,3,0,'#f2ede2',{flat:true});L.rr(8,14,28,3,0,'#f2ede2',{flat:true});L.poly([[43,19],[43,11],[39,11],[45,5],[51,11],[47,11],[47,19]],'#f2ede2',{flat:true})},[22,2])}
+  if(THK==='playground'){
+    fill((x,y)=>{if(y<sy0-6+(pxVn(x,1,14,60)-.5)*12)return sand(x,y);return grass(x,y)});
+    /* hiekkalaatikko */
+    {const cx=U(.71),cy=V(.71),R=.135*SW-5|0;for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++){const d=Math.hypot(x,y);if(d>R)continue;const n=pxVn(cx+x,cy+y,5,1)*.6+pxHs(x,y,2)*.4;P.px(cx+x,cy+y,d>R-2?'#a8854c':n>.66?'#fbe6a8':n>.36?'#f0d48c':'#e2c276')}
+      spr(20,14,cx-22,cy-14,L=>{L.poly([[1,13],[6,2],[14,2],[19,13]],'#e8c878');L.rr(8,0,1.4,5,0,'#6a4428');L.poly([[9,0],[15,2],[9,4]],'#d9412b')});
+      spr(12,12,cx+8,cy-6,L=>{L.poly([[1,2],[11,2],[9,11],[3,11]],'#2f7cc8');L.rr(1,1,10,2,0,'#5aa8e8')});spr(8,14,cx-8,cy+8,L=>{L.rr(3,1,2,7,0,'#d9412b');L.rr(1,7,6,6,2,'#d9412b')})}
+    /* matala aita alareunassa ja kukkia */
+    for(let x=0;x<w;x+=11)spr(9,22,x,V(1.02),L=>{L.poly([[1,5],[4.5,1],[8,5],[8,21],[1,21]],['#f2ede2','#f6d34a','#7ac8e8','#f48aa8'][(x/11|0)%4])});
+    for(let g=0;g<40;g++){const x=pxHs(g,1,5)*w,y=V(.02)+pxHs(g,2,5)*SW*.95,u=(x-sx0)/SW,v=(y-sy0)/SW;if(thW.playground(u,v)||Math.hypot(u-.71,v-.71)<.2||[[0,8],[8,0],[-8,0],[0,-8]].some(q=>thW.playground(u+q[0]/SW,v+q[1]/SW)))continue;P.rect(x,y,3,3,['#fff6c8','#f6d34a','#f4a6c8','#ffffff','#e8507a'][g%5]);P.px(x+1,y+1,'#f2a516')}
+    tree(8,V(.14),30,0);tree(w-8,V(.10),30,0);tree(4,V(.60),26,0);tree(w-3,V(.58),26,1);tree(8,V(1.17),30,0);tree(w-12,V(1.18),30,0);
+    if(!thDone()){/* keinun osat ja liukumäki odottavat nurmella */spr(40,16,U(.38),V(.945),L=>{for(let q=0;q<3;q++)L.rr(1,2+q*4.4,38,3.4,1,['#d9412b','#ffc21a','#2f7cc8'][q])},[18,2])}}
+  if(THK==='garage'){
+    fill((x,y)=>{if(y<sy0-6+(pxVn(x,1,14,60)-.5)*12)return sand(x,y);return grass(x,y)});
+    /* talo vasemmalla: katto ja seinä */
+    const hx=U(.215),hy0=V(.02),hy1=V(.60);P.rectShade(hx,hy0+16,9,hy1-hy0+20,.72);
+    for(let y=hy0;y<hy1;y++)for(let x=0;x<hx;x++){const q=(y-hy0)%9,o=((y-hy0)/9|0)%2*6,b=(x+o)%12===0;P.px(x,y,x>hx-4?'#7a2e24':q===0?'#7a2e24':q===1?'#d0705a':b?'#8a3428':'#b04a3a')}
+    for(let y=hy1;y<hy1+46;y++)for(let x=0;x<hx-5;x++)P.px(x,y,y<hy1+3?'#6a5a4a':x>hx-9?'#f6f2e8':(y-hy1)%6===0?'#d8b86a':'#ecd08a');
+    spr(28,28,hx-48,hy1+9,L=>{L.rr(1,1,26,24,1,'#f6f2e8');L.rr(3.5,3.5,21,19,.6,'#6aa8d0');L.rr(13,3,2,20,0,'#f6f2e8',{flat:true});L.rr(3,12,22,2,0,'#f6f2e8',{flat:true})});for(let q=0;q<5;q++)bush(q*17-8,hy1+38,8);
+    /* harkkosokkeli valun ympärillä */
+    const blk=(x0,y0,x1,y1)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const j=((y-y0)/8|0),bx=(x-x0+(j%2)*9)%18,by=(y-y0)%8;P.px(x,y,x===x0||y===y0||x===x1-1||y===y1-1?'#5e5c66':(bx===0||by===0)?'#8a8892':by===1?'#c8c6cc':pxHs(x,y,3)>.9?'#9c9aa4':'#aeacb4')}};
+    const gx0=U(.30)-6,gx1=U(.98)+6,gy0=V(.14)-6,gy1=V(.63)+6;P.rectShade(gx1+12,gy0,7,gy1-gy0+6,.72);
+    blk(gx0-12,gy0-24,gx1+12,gy0);blk(gx0-12,gy0,gx0,gy1);blk(gx1,gy0,Math.min(w,gx1+12),gy1);blk(gx0-12,gy1-2,U(.38)-6,gy1+10);blk(U(.90)+6,gy1-2,gx1+12,gy1+10);
+    for(let y=sy1+2;y<h;y++)for(let x=U(.38);x<U(.90);x++)P.px(x,y,asph(x,y));
+    /* auto odottaa nurmella */
+    if(!thDone())spr(38,70,U(.06),V(.80),L=>{L.rr(1,1,36,68,8,'#d9412b');L.rr(5,17,28,12,3,'#2f4454');L.rr(6,52,26,8,2.5,'#2f4454');L.rr(6.5,30,25,21,2,'#ec6a54');L.rr(4,2,7,3,1,'#fff6c8',{flat:true});L.rr(27,2,7,3,1,'#fff6c8',{flat:true})},[20,4]);
+    else{bush(4,V(.88),12);tree(U(.12),V(1.10),32,0)}
+    tree(w-8,V(1.06),28,1);bush(w-26,V(.86),10)}
+  if(THK==='moonpad'){
+    fill((x,y)=>{const n=pxVn(x,y,11,5)*.6+pxVn(x,y,3,6)*.4,q=['#74767e','#85878e','#979aa0','#a8abb0','#babdc0'];let i=Math.max(0,Math.min(4,n*5.2-.3|0));const a=(x-sx0)/SW-.5,b=(y-sy0)/SW-.5,r=Math.hypot(a,b),t=Math.atan2(b,a);if(r>.47&&r<.8&&pxVn(t*9,1,1,44)>.52&&pxHs(x,y,3)>(r-.4)*2.2)i=Math.min(4,i+1);return pxH(q[i])});
+    const crater=(x,y,r)=>{P.ell(x,y,r,r*.62|0,'#c6c9cc');P.ell(x+1,y+1,r-2,(r*.62|0)-1,'#6a6c76');P.ell(x+2,y+3,r-4,Math.max(1,(r*.62|0)-3),'#85878e')};
+    crater(30,V(.95),22);crater(w-20,V(.16),16);crater(14,V(.12),11);crater(U(.62),V(1.17),14);crater(w-52,V(1.2),9);
+    /* valot kehällä */
+    for(let q=0;q<20;q++){const a=q/20*6.283+.157,x=U(.5+Math.cos(a)*.485),y=V(.5+Math.sin(a)*.485);if(y<sy0+6&&Math.abs(x-U(.5))<54)continue;P.ellShade(x+2,y+4,5,2,.7);P.ell(x,y,4,4,'#3a3f48');P.ell(x,y-1,3,3,q%2?'#ffc21a':'#5ae0ff');P.px(x-1,y-2,'#ffffff')}
+    /* laskeutuja odottaa */
+    if(!thDone())spr(86,92,w-88,V(.86),L=>{for(const[a,b]of[[8,86],[78,86]]){L.line(30+(a>40?26:0),56,a,b,3,'#c8ccd0');L.rr(a-7,b-2,14,5,2,'#8a9096')}L.rr(35,64,16,12,3,'#5a6066');L.poly([[20,40],[66,40],[72,64],[14,64]],'#d8a83a');for(let q=0;q<5;q++)L.line(20+q*11,42,18+q*12,63,.8,'#a87a20');L.poly([[24,22],[34,6],[52,6],[62,22],[62,40],[24,40]],'#e4e8ec');L.ell(43,22,8,8,'#3a5468');L.ell(41,20,3,3,'#8ad0f0',{flat:true});L.rr(28,30,8,4,0,'#d9412b',{flat:true});L.rr(58,2,1.6,14,0,'#c8ccd0');L.ell(59,3,5,3,'#e8ecef')},[36,5]);
+    /* mönkijän jäljet */
+    for(let y=V(.70);y<h;y++){const x=20+Math.sin(y*.02)*8;if(y%4<2){P.shade(x,y,.82);P.shade(x+1,y,.82);P.shade(x+15,y,.82);P.shade(x+16,y,.82)}}
+    spr(44,34,4,V(.60),L=>{L.rr(3,8,38,14,3,'#e4e8ec');L.rr(8,3,14,8,2,'#d9412b');L.rr(26,2,12,8,1,'#2f6fa8');for(const q of[7,22,37])L.ell(q,25,6,6,'#3a3f48');for(const q of[7,22,37])L.ell(q,25,2.4,2.4,'#a8abb0',{flat:true})},[20,4])}
+  if(THK==='terrace'){
+    fill((x,y)=>{if(y<sy0-6+(pxVn(x,1,14,60)-.5)*10)return sand(x,y);return grass(x,y)});
+    /* uima-allas kulmassa */
+    const px=U(.60),py=V(.47),pw=w-px-12,ph_=V(.80)-py;P.rectShade(px+4,py+6,pw,ph_,.8);
+    for(let y=0;y<ph_;y++)for(let x=0;x<pw;x++){const e=Math.min(x,y,pw-1-x,ph_-1-y);P.px(px+x,py+y,e<1?'#8a8a84':e<7?((x+y*2)%16<1?'#b8b4a8':'#ece8dc'):e<8?'#2a7aa0':y<13?((x%8)<1?'#4aa0c4':'#62bcdc'):(()=>{const n=pxVn(x*.8,y,6,31)*.6+pxVn(x,y,3,3)*.4;return n>.7?'#d0f4fa':n>.52?'#7ad8ec':'#4cc0e0'})())}
+    spr(26,26,px+pw-42,py+44,L=>{L.ell(13,13,12,12,'#ff8ab0');for(let q=0;q<5;q++)L.rr(12+Math.cos(q*1.26)*9-2,12+Math.sin(q*1.26)*9-2,4,4,1,'#fff6f8',{flat:true});L.ell(13,13,5.4,5.4,'#4cc0e0',{flat:true})});
+    for(const x of[px+12,px+20])P.rect(x,py-4,2,18,'#e8ecef');for(const y of[py+6,py+11])P.rect(px+12,y,10,1,'#e8ecef');
+    /* kasvimaa, pensaat ja kukat */
+    for(let q=0;q<6;q++){bush(U(.45)+q*34,V(1.07)+(q%2)*5,13)}
+    bush(-6,V(1.02),11);bush(18,V(1.07),12);bush(52,V(1.05),12);bush(88,V(1.07),12);
+    for(let g=0;g<26;g++){const x=U(.47)+pxHs(g,1,5)*170,y=V(.86)+pxHs(g,2,5)*46,c=['#fff6c8','#f6d34a','#f4a6c8','#ffffff','#e8507a'][g%5];P.rect(x,y,3,3,c);P.px(x+1,y+1,'#f2a516');P.px(x+1,y+3,'#3f7a3a')}
+    tree(w-22,V(1.02),34,0);
+    /* leikkimökki / trampoliini */
+    P.ellShade(U(.52)+3,V(.90)+7,21,12,.75);spr(44,30,U(.52)-22,V(.90)-15,L=>{L.ell(22,15,21,14,'#3a7ad0');L.ell(22,15,16,10,'#26292d',{flat:true})})}
+}
+/* sillan pylonit, viivat, kaiteet jne. hahmojen kanssa samaan syvyysjärjestykseen */
+const TH_L=new Map();
+function thList(list,g){if(!THK)return;const SW=N*cs,U=u=>Math.round(pad+u*SW),V=v=>Math.round(pad+v*SW),R=(x,y,w,h,c)=>pxR(g,x,y,w,h,c),
+  S=(key,w,h,x,y,f,yy,flip)=>{const im=pxShape('th'+key+'_'+SW,()=>{const L=pxLib(1,w,h);f(L);return L.finish()});list.push({y:yy==null?y+h:yy,f:()=>{HD.castFlat(im,x,y,8);g.drawImage(im,x,y)}})};
+  /* kiinteät merkinnät, kaiteet ja vaijerit piirretään kerran omalle kerrokselleen */
+  const layer=(id,y,f)=>{const k=[THK,thDone(),id,VW,VH,OX,OY,SW].join();let c=TH_L.get(k);if(!c){if(TH_L.size>11)TH_L.clear();c=pxCanvas(VW,VH);const o=g;g=c.getContext('2d');g.translate(OX,OY);f();g=o;TH_L.set(k,c)}list.push({y,f:()=>g.drawImage(c,-OX,-OY)})};
+  const ground=f=>layer('maa',-9999,f);
+  const carS=(key,x,y,c,vert,up)=>S('car'+key,vert?20:34,vert?34:20,x,y,L=>{if(vert){const q=v=>up?v:34-v;L.rr(1,1,18,32,5,c);L.rr(3.5,Math.min(q(9),q(15)),13,6,2,'#2f4454');L.rr(3.5,Math.min(q(24),q(28)),13,4,1.5,'#2f4454');L.rr(4,Math.min(q(15.6),q(23.4)),12,7.6,1,pxLit(c,.2));for(const u of[3,13])L.rr(u,Math.min(q(1.4),q(3.6)),4,2,.5,'#fff6c8',{flat:true})}else{L.rr(1,1,32,18,5,c);L.rr(20,3.5,6,13,2,'#2f4454');L.rr(6,3.5,4,13,1.5,'#2f4454')}});
+  if(THK==='bridge'){
+    const L0=U(.285),R0=U(.715);
+    if(thDone())ground(()=>{for(const x of[L0+3,R0-5])R(x,pad-2,2,SW+8,'#f2ede2');for(let y=pad+4;y<pad+SW;y+=26)R(U(.5)-1,y,4,14,'#ffd24a');for(const v of[.33,.66])R(L0,V(v),R0-L0,2,'#6e706c')});
+    /* pylonit ja vaijerit */
+    const py=V(.52),tp=py-112;layer('vaijerit',py,()=>{for(const s of[-1,1]){const x=s<0?L0-31:R0+31,tx=x;
+      for(let q=1;q<=6;q++)for(const d of[-1,1]){const ey=py+d*q*(d<0?26:25)-2,ex=s<0?L0-4:R0+3,sy=tp+4+q*4,n=Math.ceil(Math.hypot(ex-tx,ey-sy));for(let i=0;i<=n;i++){const X=Math.round(tx+(ex-tx)*i/n),Y=Math.round(sy+(ey-sy)*i/n);if(Y<-20)continue;R(X,Y,2,1,'#fff2dc');R(X+2,Y,1,1,'#7a4a3a')}}}});
+    for(const s of[-1,1])S('pyl'+s,22,128,(s<0?L0-42:R0+20),tp-8,L=>{L.poly([[7,4],[15,4],[18,124],[4,124]],'#d9412b');for(let y=22;y<120;y+=20)L.rr(6,y,10,2,0,'#a82e20',{flat:true});L.rr(5,1,12,7,2,'#f06a50');L.rr(2,116,18,11,2,'#b8bab4')},py+4);
+    if(thDone()){layer('kaide',pad+SW+40,()=>{for(const x of[L0-5,R0+2]){for(let y=pad-8;y<pad+SW+4;y+=10){R(x,y-7,3,8,'#c8d0d4');R(x+2,y-7,1,8,'#7d868e')}R(x,pad-14,3,SW+14,'#e8ecef');R(x+2,pad-14,1,SW+14,'#8d969c')}});
+      carS('r',U(.57),V(.16),'#d9412b',1,1);carS('y',U(.57),V(.70),'#f2c44a',1,1);carS('b',U(.36),V(.40),'#3a7ac8',1,0);
+      S('bus',28,64,U(.345),V(.66),L=>{L.rr(1,1,26,62,4,'#3fae4a');L.rr(3,53,22,6,2,'#2f4454');L.rr(3,3,22,4,1.5,'#2f4454');L.rr(6,14,16,10,2,'#e8ecef');L.rr(6,32,16,10,2,'#e8ecef')})}}
+  if(THK==='stadium'&&thDone())ground(()=>{/* punainen juoksurata ja viivat */const m=thMask();{const c=pxCanvas(SW,SW),q=c.getContext('2d'),im=q.createImageData(SW,SW);for(let y=0;y<SW;y++)for(let x=0;x<SW;x++){if(!m[y*SW+x])continue;const a=Math.max(Math.abs(x/SW-.5)-.033,0),b=Math.max(Math.abs(y/SW-.5)-.10,0),d=(Math.hypot(a,b)-.2)/.2*6,i=(y*SW+x)*4,l=Math.abs(d-Math.round(d))<.055,n=pxHs(x,y,3);const c=l?[246,240,230]:n>.9?[214,104,74]:n<.1?[176,72,50]:[196,86,60];im.data.set([...c,255],i)}q.putImageData(im,0,0);g.drawImage(c,pad,pad)}
+      for(let i=0;i<8;i++)for(let j=0;j<64;j+=1)if(((i>>1)+(j>>2))%2)R(U(.735)+j,V(.5)+i,1,1,'#ffffff')});
+  if(THK==='dam'){const arc=(x,r)=>V(1.75-Math.sqrt(Math.max(0,r*r-((x-pad)/SW-.5)**2)));
+    if(thDone()){ground(()=>{for(let x=pad;x<pad+SW;x++){if((x/14|0)%2)R(x,arc(x,1.335),1,3,'#ffd24a');R(x,arc(x,1.475),1,2,'#f2ede2');R(x,arc(x,1.195),1,2,'#f2ede2')}});
+      layer('kaide',V(.7),()=>{for(let x=pad-4;x<pad+SW+4;x++){for(const r of[1.5,1.165]){const y=arc(x,r);R(x,y-9,1,2,'#e8ecef');R(x,y-5,1,1,'#b8c0c4');if(x%12<2)R(x,y-9,1,10,'#9aa2a8')}}});
+      carS('dr',U(.16),arc(U(.2),1.41)-10,'#d9412b',0);carS('dw',U(.68),arc(U(.7),1.27)-10,'#f2ede2',0)}
+    /* luukkukoneistot padon reunalla */
+    for(let q=0;q<3;q++){const x=Math.round(VW/2-OX)-74+q*74-19+0;S('gate',38,34,x,arc(x+19,1.17)-6,L=>{L.rr(1,12,36,14,1,'#c6c8c2');L.rr(4,2,30,12,1,'#f2b41c');L.rr(8,5,8,5,0,'#3a5468');L.rr(20,5,10,5,0,'#8a6a1a');L.rr(6,24,4,9,0,'#8a8e8a');L.rr(28,24,4,9,0,'#8a8e8a')})}}
+  if(THK==='airport'){
+    if(!thDone()){/* kone kiertää ja odottaa kiitotietä */const im=pxShape('thpl0',()=>{const L=pxLib(1,78,86);thPlane(L,'#2f6fc0');return L.finish()});
+      list.push({y:9000,f:()=>{const X=Math.round(VW*.42-OX),Y=158-OY;g.save();g.translate(X,Y);g.rotate(Math.PI/2);g.drawImage(im,-39,-43);g.restore()}});
+      return}
+    ground(()=>{const L0=U(.05),R0=U(.35),m=Math.round((L0+R0)/2),W1='#ffffff',Y1='#ffc21a';R(L0,pad,R0-L0,SW,'rgba(58,62,76,.55)');R(R0,V(.47),U(.53)-R0,V(.59)-V(.47),'rgba(58,62,76,.25)');R(R0,V(.80),U(.53)-R0,V(.92)-V(.80),'rgba(58,62,76,.25)');R(U(.53),V(.42),SW*.47|0,V(.95)-V(.42),'rgba(58,62,76,.25)');
+      for(const x of[L0+4,R0-6])R(x,pad+3,2,SW-3,W1);
+      for(let i=0;i<8;i++)if(i!==3.5){const x=L0+11+i*10+(i>3?3:0);R(x,V(.90),6,28,W1);R(x,V(.02),6,22,W1)}
+      const D2=['###','..#','###','#..','###'],D0=['###','#.#','#.#','#.#','###'],D4=['#.#','#.#','###','..#','..#'];const dg=(D,x,y,f)=>D.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')R(f?x+(2-i)*4:x+i*4,f?y+(4-j)*4:y+j*4,4,4,W1)}));
+      dg(D2,m-15,V(.815));dg(D2,m+3,V(.815));dg(D4,m-15,V(.105),1);dg(D0,m+3,V(.105),1);
+      for(let y=V(.20);y<V(.78);y+=26)R(m-2,y,4,15,W1);
+      for(const y of[V(.69),V(.23)])for(const x of[m-24,m+18])R(x,y,7,22,W1);
+      /* keltaiset rullausviivat */
+      const x2=U(.765);for(const v of[.53,.86]){R(R0,V(v),x2-R0,2,Y1)}R(x2,V(.53),2,V(.86)-V(.53)+2,Y1);
+      for(const v of[.53,.86])for(let q=-18;q<20;q+=6)R(R0+7,V(v)+q,2,4,Y1);
+      });
+    /* matkustajasilta ja kone portilla */
+    S('silta',18,60,U(.765)+7,V(.335),L=>{L.rr(3,1,11,46,1,'#c8d0d6');L.rr(1,44,16,12,2,'#8d9aa6');for(let y=6;y<42;y+=7)L.rr(5,y,7,3,0,'#5aa8d0',{flat:true})},V(.9));
+    const pl=(key,c,x,y)=>S(key,78,86,x,y,L=>thPlane(L,c));
+    pl('plG','#d9412b',U(.765)-38,V(.44));pl('plR','#2f6fc0',U(.20)-38,V(.40));
+    S('matk',38,14,U(.60),V(.88),L=>{L.rr(1,2,12,10,2,'#ffc21a');for(const x of[15,26])L.rr(x,3,10,8,1,'#5a6a78');for(const[x,c]of[[17,'#d9412b'],[21,'#3a7ac8'],[28,'#3fae4a'],[31,'#c98f5a']])L.rr(x,4,3.4,5,.6,c)})}
+  if(THK==='harbour'){for(const v of[.36,.56,.76,.95])for(const u of[.285,.575])S('bol',14,14,U(u),V(v)-10,L=>{L.rr(3,4,8,9,1.5,'#3a3f48');L.rr(1,1,12,5,2,'#5a6068')});
+    if(thDone()){ground(()=>{for(let x=-OX;x<VW;x+=1){if(x>U(.27)&&x<U(.61))continue;if((x/8|0)%2)R(x,V(.24),1,3,'#ffd24a')}for(let y=V(.24);y<pad+SW-6;y++)if((y/8|0)%2){R(U(.27)+16,y,3,1,'#ffd24a');R(U(.61)-19,y,3,1,'#ffd24a')}});
+      const C=['#2f7cc8','#d9412b','#3fae4a','#f2b41c','#ff7a2a'];[[.36,.40,0],[.46,.40,1],[.36,.58,2],[.46,.58,3],[.41,.80,4]].forEach(([u,v,q])=>S('kon'+q,28,50,U(u),V(v),L=>{L.rr(1,8,26,40,.6,pxDrk(C[q],.2));L.rr(1,1,26,38,.6,C[q]);for(let y=5;y<37;y+=5)L.rr(3,y,22,1,0,pxDrk(C[q],.2),{flat:true})}));
+      /* satamanosturi */S('nost',150,120,U(.44),V(.02),L=>{L.rr(8,30,7,86,0,'#f2b41c');L.rr(48,30,7,86,0,'#f2b41c');for(let y=36;y<100;y+=20){L.line(12,y,51,y+18,2,'#c8901a');L.line(51,y,12,y+18,2,'#c8901a')}L.rr(1,22,146,10,1,'#f2b41c');for(let x=6;x<144;x+=9)L.line(x,24,x+5,30,1,'#a87414');L.rr(20,8,24,16,2,'#e8ecef');L.rr(24,11,16,7,1,'#3a5468');L.rr(112,32,2,36,0,'#3a3f48');L.rr(100,66,26,18,.6,'#2f7cc8')},V(.9))}}
+  if(THK==='junction'&&thDone()){ground(()=>{const L0=U(.388),R0=U(.612),m=U(.5),W1='#f2ede2';
+      R(m-2,pad,1,SW,'#ffc21a');R(m+1,pad,1,SW,'#ffc21a');for(const x of[(L0+m)/2|0,(R0+m)/2|0])for(let y=pad+4;y<pad+SW;y+=20)R(x,y,2,10,W1);
+      for(let y=pad;y<pad+SW;y++){const v=Math.abs((y-pad)/SW-.5);if(v>.092&&v<.30)continue;R(L0+3,y,2,1,W1);R(R0-5,y,2,1,W1)}
+      for(const s of[-1,1])for(const q of[-1,1])for(let a=0;a<6.284;a+=.01)for(const r of[JR-.037,JR+.033]){const u=.5+s*JX+Math.cos(a)*r,v=.5+q*JY+Math.sin(a)*r;if(Math.abs(u-.5)<.116||Math.abs(v-.5)<.096||u<0||v<0||u>=1||v>=1)continue;R(U(u),V(v),2,2,W1)}});
+      /* sillan kaiteet moottoritien kohdalla */
+      layer('kaide',V(.6),()=>{for(const x of[U(.388)-3,U(.612)])for(let y=V(.405);y<V(.595);y++){R(x,y-6,3,1,'#e8ecef');if((y-V(.405))%8<2)R(x,y-6,3,7,'#7d868e')}});
+      const sc=(key,x,y,c,vert,d)=>S('jc'+key,vert?15:27,vert?27:15,x,y,L=>{if(vert){const q=(a,b)=>d?Math.min(a,b):27-Math.max(a,b);L.rr(1,1,13,25,3.6,c);L.rr(2.6,q(7,12),9.8,5,1.5,'#2f4454');L.rr(2.6,q(19,22),9.8,3,1,'#2f4454');for(const u of[2,10])L.rr(u,q(1.4,3),3,1.6,.4,'#fff6c8',{flat:true})}else{const q=(a,b)=>d?27-Math.max(a,b):Math.min(a,b);L.rr(1,1,25,13,3.6,c);L.rr(q(7,10),2.6,3,9.8,1,'#2f4454');L.rr(q(15,20),2.6,5,9.8,1.5,'#2f4454')}});
+      sc(1,U(.565),V(.60),'#d9412b',1,1);sc(2,U(.508),V(.22),'#f2ede2',1,1);sc(3,U(.395),V(.10),'#3a7ac8',1,0);sc(4,U(.45),V(.72),'#3fae4a',1,0);
+      sc(5,U(.5+JX)-13,V(.5-JY-JR)-8,'#f2c44a',0,0);sc(6,U(.5-JX)-13,V(.5+JY+JR)-8,'#e8507a',0,1);sc(7,U(.5-JX-JR)-7,V(.5-JY)-14,'#7a5ac8',1,1);sc(8,U(.5+JX+JR)-7,V(.5+JY)-14,'#ff7a2a',1,0)}
+  if(THK==='playground'&&thDone()){
+    ground(()=>{/* värikkäät turva-alustat */const m=thMask(),bl=(cu,cv,rr,c,c2)=>{const q=rr*SW|0,x0=U(cu),y0=V(cv);for(let y=-q;y<=q;y++)for(let x=-q;x<=q;x++){const d=Math.hypot(x,y);if(d>q)continue;const X=x0+x-pad,Y=y0+y-pad;if(X<3||Y<3||X>=SW-3||Y>=SW-3||!m[Y*SW+X]||!m[Y*SW+X+3]||!m[Y*SW+X-3]||!m[(Y+3)*SW+X]||!m[(Y-3)*SW+X])continue;R(x0+x,y0+y,1,1,d>q-4?c2:pxHs(x,y,4)>.88?pxLit(c,.16):c)}};
+      bl(.29,.37,.215,'#3a8ad0','#8cc8f0');bl(.71,.35,.225,'#e8803a','#ffc890');bl(.31,.71,.20,'#4aa858','#a0dc98');
+      /* hyppyruudukko */const hx=U(.5)-8,hy=V(.44);[[0],[0],[-1,1],[0],[-1,1],[0]].forEach((row,j)=>row.forEach((q,i)=>{const x=hx+q*9,y=hy+80-j*17;R(x,y,17,16,'#ffffff');R(x+2,y+2,13,12,['#f48aa8','#f6d34a','#7ac8e8','#9ad06a'][(j+i)%4])}))});
+    /* keinut */S('keinu',108,78,U(.29)-54,V(.20),L=>{for(const s of[0,1]){const x=8+s*92;L.line(x,8,x-6,75,3.4,'#d9412b');L.line(x,8,x+6,75,3.4,'#d9412b')}L.rr(4,4,100,5,2,'#ffc21a');for(const x of[30,64]){L.rr(x,8,1.2,46,0,'#c8ccd0');L.rr(x+13,8,1.2,46,0,'#c8ccd0');L.rr(x-1,53,17,4,1,'#3a2a22')}});
+    /* kiipeilytorni ja liukumäki */S('liuku',124,116,U(.71)-66,V(.13),L=>{L.rr(10,40,4,72,0,'#8a5a32');L.rr(46,40,4,72,0,'#8a5a32');L.rr(10,60,40,5,0,'#c98f5a');L.rr(12,44,36,17,1,'#3fae4a');for(const x of[19,28,37])L.rr(x,46,3,13,0,'#8ad88a',{flat:true});L.poly([[2,30],[30,3],[58,30],[54,40],[6,40]],'#d9412b');L.rr(26,12,8,8,4,'#ffc21a');
+        for(let y=68;y<110;y+=9)L.rr(14,y,32,3,0,'#c98f5a');L.poly([[50,56],[64,56],[106,96],[122,98],[122,108],[100,107],[50,66]],'#ffc21a');L.poly([[52,58],[62,58],[104,99],[120,101],[120,105],[101,104]],'#ffe27a',{flat:true})});
+    /* jousikeinut */const sp=(k,c,u,v)=>S('jous'+k,34,36,U(u),V(v),L=>{for(let q=0;q<4;q++)L.rr(13,23+q*3,8,2,1,'#5a6268');L.ell(16,17,13,7,c);L.ell(27,9,6,6,c);L.ell(29,8,1.2,1.2,'#1a1a1e',{flat:true});L.rr(11,8,8,4,2,'#3a2a22');L.rr(20,7,2,8,0,'#f2ede2');L.line(4,15,1,8,2,c)});sp('a','#e8507a',.18,.66);sp('b','#7a5ac8',.34,.72);
+    /* lapset */const kid=(k,hr,sh,pa,sk,x,y,up)=>S('kid'+k,16,26,x,y,L=>{L.rr(4.4,18,3,7,.6,pa);L.rr(8.6,18,3,7,.6,pa);L.rr(3,11,10,8,2,sh);if(up){L.rr(.6,5,2.6,8,1,sk);L.rr(12.8,5,2.6,8,1,sk)}else{L.rr(1,12,2.4,6,1,sk);L.rr(12.6,12,2.4,6,1,sk)}L.ell(8,7,5,5,sk);L.ell(8,4.4,5.4,3.6,hr);L.px(6,8,'#2a1a14');L.px(10,8,'#2a1a14')});
+    kid(1,'#6b4a2e','#ffc21a','#2f6fa8','#f1c7a8',U(.29)-24,V(.20)+30);kid(2,'#d9b45a','#3fae4a','#5a4a6a','#e0a988',U(.5)-7,V(.60),1);kid(3,'#2a211c','#ff7a2a','#3a5468','#8d5a3a',U(.71)+22,V(.13)+62,1);kid(4,'#a8502a','#7ac8e8','#8a3a5a','#f1c7a8',U(.75),V(.66));
+    /* penkki */S('penkki',46,24,U(.50),V(.86),L=>{L.rr(2,2,42,4,1,'#a8683a');L.rr(2,8,42,5,1,'#c98f5a');L.rr(5,13,3,10,0,'#3a3f48');L.rr(38,13,3,10,0,'#3a3f48')})}
+  if(THK==='garage'&&thDone()){const X0=U(.30),X1=U(.98),Y0=V(.14),Y1=V(.63);
+    ground(()=>{/* maalattu lattia, ruudut ja öljytahra */R(X0,Y0,X1-X0,Y1-Y0,'rgba(90,110,130,.22)');for(let x=X0+Math.round((X1-X0)/2);x<X1-20;x+=999)R(x-1,Y0+34,3,Y1-Y0-46,'#ffc21a');for(let y=V(.80);y<V(.82);y+=4)R(U(.38),y,U(.90)-U(.38),1,'#7a7c78');R(U(.64),Y1,1,V(1)-Y1,'#7a7c78')});
+    /* takaseinä työkaluineen */S('seina',X1-X0+38,72,X0-19,Y0-52,L=>{const W=X1-X0+38;L.rr(1,1,W-2,6,1,'#5d6b78');L.rr(1,6,W-2,64,0,'#ece2cc');for(let y=14;y<70;y+=8)L.rr(2,y,W-4,1,0,'#d4c8ac',{flat:true});
+        L.rr(24,14,84,34,1,'#a8744a');for(let x=30;x<106;x+=6)for(let y=18;y<46;y+=6)L.px(x,y,'#7a4e2e');L.rr(30,18,3,18,0,'#8a5a32');L.rr(26,17,11,5,1,'#8d969c');L.rr(44,18,3,22,1,'#c8d0d4');L.ell(45.5,19,3.6,3.4,'#c8d0d4');L.poly([[56,20],[78,24],[78,30],[56,28]],'#c8ccd0');L.rr(76,22,8,10,2,'#d9412b');L.rr(90,18,3,14,0,'#ffc21a');L.rr(90.6,31,1.6,10,0,'#c8d0d4');
+        L.rr(W-84,14,56,4,0,'#8a5a32');for(const[q,c]of[[0,'#d9412b'],[11,'#3a7ac8'],[22,'#3fae4a'],[33,'#ffc21a'],[44,'#e8ecef']])L.rr(W-82+q,6,9,8,1,c);L.rr(W-84,34,56,4,0,'#8a5a32');for(const q of[0,20])L.ell(W-72+q,29,9,7,'#26292d');for(const q of[0,20])L.ell(W-72+q,29,3.6,3,'#8d969c',{flat:true})},Y0+4);
+    S('poyta2',88,34,X0+4,Y0+10,L=>{L.rr(1,1,86,11,1,'#c98f5a');L.rr(3,12,5,20,0,'#8a5a32');L.rr(80,12,5,20,0,'#8a5a32');L.rr(24,13,26,18,1,'#d9412b');for(const y of[18,24])L.rr(26,y,22,1.4,0,'#8a2418',{flat:true});L.rr(60,-1,12,6,1,'#5a6268')});
+    /* sivuseinien yläreunat ja oviaukon pilarit */layer('seinat',Y1+30,()=>{for(const x of[X0-19,X1+7]){R(x,Y0-46,12,Y1-Y0+62,'#4a5866');R(x+2,Y0-46,8,Y1-Y0+60,'#6d7d8c');R(x+2,Y0-46,2,Y1-Y0+60,'#8d9dac')}});
+    for(const[k,x,w2]of[['a',X0-19,U(.38)-X0+17],['b',U(.90)+2,X1-U(.90)+17]])S('pil'+k,w2,58,x,Y1-42,L=>{L.rr(1,1,w2-2,6,1,'#5d6b78');L.rr(1,6,w2-2,51,0,'#ecd08a');for(let y=14;y<56;y+=7)L.rr(2,y,w2-4,1,0,'#d8b86a',{flat:true});L.rr(k==='a'?w2-6:1,6,5,51,0,'#f6f2e8')},Y1+31);
+    /* autot, pyörä ja koripalloteline */
+    const bc=(k,c,x,y)=>S('bc'+k,46,84,x,y,L=>{for(const[a,b]of[[0,14],[42,14],[0,58],[42,58]])L.rr(a,b,4,14,1.4,'#26292d');L.rr(2,1,42,82,9,c);L.rr(7,22,32,13,3,'#2f4454');L.rr(8,64,30,9,3,'#2f4454');L.rr(8.6,36,29,27,2,pxLit(c,.22));L.rr(5,2,8,4,1.4,'#fff6c8',{flat:true});L.rr(33,2,8,4,1.4,'#fff6c8',{flat:true});L.rr(5,79,8,3,1,'#ff5a4a',{flat:true});L.rr(33,79,8,3,1,'#ff5a4a',{flat:true})});
+    bc(1,'#d9412b',U(.42),V(.31));bc(2,'#3a7ac8',U(.70),V(.72));
+    S('pyora',44,30,U(.74),V(.40),L=>{for(const x of[10,34]){L.ell(x,20,9,9,'#26292d');L.ell(x,20,6.4,6.4,'#c8d0d4',{flat:true})}L.line(10,20,18,9,2,'#3fae4a');L.line(18,9,30,9,2,'#3fae4a');L.line(18,9,22,20,2,'#3fae4a');L.line(30,9,22,20,2,'#3fae4a');L.line(30,5,34,20,2,'#3fae4a');L.rr(14,5,8,3,1,'#3a2418');L.rr(27,3,8,2.4,1,'#3a2418')})}
+  if(THK==='moonpad'&&thDone()){ground(()=>{const cx=U(.5),cy=V(.5);for(const[r,c,w]of[[.40,'#ffc21a',4],[.28,'#f6f6f0',3]])for(let a=0;a<6.284;a+=.004)R(cx+Math.cos(a)*r*SW,cy+Math.sin(a)*r*SW,w,w,c);for(let q=0;q<4;q++){const a=q*1.5708+.785;for(let i=.29;i<.39;i+=.004)R(cx+Math.cos(a)*i*SW,cy+Math.sin(a)*i*SW,5,5,'#d9412b')}pxShadowE(g,cx+6,cy+58,44,9)});
+    S('lander',116,150,U(.5)-58,V(.5)-86,L=>{for(const[a,b]of[[10,138],[106,138]]){L.line(40+(a>40?36:0),96,a,b,4,'#c8ccd0');L.rr(a-9,b-2,18,7,2,'#8a9096')}L.rr(46,112,24,18,4,'#5a6066');L.poly([[26,72],[90,72],[98,112],[18,112]],'#d8a83a');for(let q=0;q<6;q++)L.line(27+q*12,75,22+q*14,110,1,'#a87a20');L.poly([[32,42],[46,14],[70,14],[84,42],[84,74],[32,74]],'#e4e8ec');L.ell(58,42,12,12,'#3a5468');L.ell(54,38,4,4,'#8ad0f0',{flat:true});L.rr(38,58,12,6,0,'#d9412b',{flat:true});L.rr(66,58,12,6,0,'#2f6fa8',{flat:true});L.rr(56,2,3,13,0,'#c8ccd0');L.ell(57.5,4,9,4,'#e8ecef')},V(.75))}
+  if(THK==='terrace'&&thDone()){
+    ground(()=>{for(const[x,y,w,h]of[[U(.05),V(.44),92,70]]){R(x,y,w,h,'#8a3a3a');R(x+3,y+3,w-6,h-6,'#c8564a');R(x+7,y+7,w-14,h-14,'#e8d8b0');R(x+10,y+10,w-20,h-20,'#c8564a')}});
+    S('grilli',34,42,U(.05),V(.08),L=>{L.rr(6,22,2,18,0,'#5a6066');L.rr(26,22,2,18,0,'#5a6066');L.ell(17,20,14,8,'#2b2f36');L.ell(17,12,14,9,'#c0392b');L.rr(12,2,10,3,1,'#e8ecef')});
+    S('poyta',96,92,U(.045),V(.36),L=>{L.rr(4,58,16,20,3,'#a86a3a');L.rr(76,58,16,20,3,'#a86a3a');L.ell(48,66,28,14,'#c98f5a');L.rr(46,20,4,60,0,'#8d969c');L.poly([[2,30],[48,2],[94,30],[80,36],[48,38],[16,36]],'#f2ede2');for(const q of[[2,16,30,36],[34,48,30,38],[66,80,30,36]])L.poly([[48,3],[q[0]+4,31],[q[1]+4,36]],'#3a7ac8')});
+    for(const q of[0,1])S('tuoli'+q,28,56,U(.62)+q*40,V(.10),L=>{L.rr(1,1,26,54,3,'#f2ede2');L.rr(4,4,20,14,3,q?'#ff7a2a':'#3fae8a');for(let y=22;y<52;y+=6)L.rr(4,y,20,3,0,q?'#ffb27a':'#8ad8c0',{flat:true})});
+    for(const[u,v,q]of[[.30,.04,0],[.93,.26,1],[.30,.86,2]])S('ruukku'+q,26,34,U(u),V(v),L=>{L.poly([[5,18],[21,18],[18,33],[8,33]],'#c8703a');for(const[a,b]of[[8,12],[18,12],[13,7]])L.ell(a,b,6,6,'#4f9a3e');for(const[a,b]of[[7,9],[16,6],[19,13],[12,13]])L.ell(a,b,2,2,q%2?'#f6d34a':'#f4a6c8',{flat:true})})}
+}
 let pxBG=null;
-function pxBgKey(){let v=0;if(vd)for(let k=0;k<vd.length;k++)if(vd[k])v=(v*31+k+1)%1000003;const e=pxEnv();const J=pxJob();return[VW,VH,OX,OY,pad,cs,N,e.k,e.g,e.rg,v,J&&J.slip?1:0].join(',')}
+function pxBgKey(){let v=0;if(vd)for(let k=0;k<vd.length;k++)if(vd[k])v=(v*31+k+1)%1000003;const e=pxEnv();const J=pxJob();return[VW,VH,OX,OY,pad,cs,N,e.k,e.g,e.rg,v,J&&J.slip?1:0,THK,THK&&thDone()].join(',')}
 function pxBackground(){const key=pxBgKey();if(pxBG&&pxBG.key===key)return pxBG.cv;
   const w=Math.max(1,Math.ceil(VW)),h=Math.max(1,Math.ceil(VH)),P=pxBuf(w,h),E=pxEnv(),GR=pxGround(E),SW=N*cs,sx0=OX+pad,sy0=OY+pad,sx1=sx0+SW,sy1=sy0+SW,T0=sy0-104,slip=!!(pxJob()&&pxJob().slip);
   const earth=!PI(),green=E.k==='grass',dry=E.k==='dry';
@@ -1475,6 +1800,8 @@ function pxBackground(){const key=pxBgKey();if(pxBG&&pxBG.key===key)return pxBG.
   /* pensaita ja puita alareunaan ja sivuille */
   if(green||dry){for(let q=0;q<60;q++){const x=pxHs(q,11,6)*w|0,y=(sy1+20+pxHs(q,12,6)*(h-sy1))|0;if(free(x,y,20)&&y<h+30){if(q%3===0&&RT){const kd=RT[q%RT.length];kd==='spruce'?tree('spruce',x,y,32):treeR(kd,x,y,30+q%10)}else if(q%3===0&&green)tree(q%2?'spruce':'birch',x,y,30+q%10);else bush(x,y-10,8+q%6)}}
     for(let q=0;q<80;q++){const x=pxHs(q,13,6)*w|0,y=(T0+pxHs(q,14,6)*(sy1-T0))|0;if(free(x,y,24)){if(RT&&q%2){const kd=RT[q%RT.length];kd==='spruce'?tree('spruce',x,y,32):treeR(kd,x,y,28+q%10)}else if(green&&q%2)tree(q%4?'birch':'spruce',x,y,30+q%12);else bush(x,y-10,9+q%5)}}}
+  if(THK){const kind=RT&&(q=>RT[(pxHs(q,3,5)*RT.length)|0]),wild=!earth||E.k==='ice'?(x,y,s)=>{const L=pxLib(1,s,s*.7);L.ell(s/2,s*.38,s*.46,s*.3,E.k==='mars'?'#a0583a':'#a7a9ad');shadow(x+3,y,s*.45,3);blitS(L.finish(),x-s/2|0,y-s*.7|0)}:RT?(x,y,s)=>{const kd=kind(x*3+y);kd==='spruce'?tree('spruce',x,y,s):treeR(kd,x,y,s)}:null;
+    thPaint(P,{w,h,sx0,sy0,sx1,sy1,SW,GR,wild});thBoards(P,sx0,sy0,THK==='bridge');pxBG={key,cv:P.flush(),door};return pxBG.cv}
   if(!slip){cone(sx1+8,sy0-28);cone(sx0-22,sy1+8);cone(sx1+8,sy1+8)}
   /* muottilaudat laatan ja aukkojen reunoille, tukipaalut ulkopuolella */
   const BW=6,board=(x,y,bw,bh)=>{for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const ed=i===0||j===0||i===bw-1||j===bh-1;const hz=bw>bh,k=hz?j:i;
@@ -1505,7 +1832,7 @@ function pxLayerCols(S,x0,x1){const SW=S.SW,L=S.L,off=S.off,tr=S.tr,cw=x1-x0,V=n
      /* jälkihoitoaine: märkä ja kiiltävä pinta, valo heijastuu pitkinä läikkinä */const b=tr?c:sc,sh=pxVn(X*0.45+Y*0.2,Y*1.5,18,21)*0.78+pxVn(X,Y,5,22)*0.22,f=sh>0.77?1.04:sh>0.69?0.9:0.76,q=[b[0]*f,b[1]*f*1.01,b[2]*f*1.05];if(sh>0.77&&pxHs(X,Y,6)>0.9)q[0]=q[1]=q[2]=250;else if(pxHs(X,Y,6)>0.994)q[0]=q[1]=q[2]=240;L[4].set(q,i);L[4][i+3]=255}}}
 function pxArcs(S,x0,x1){/* hiertokoneen kaaret satunnaisiin kohtiin, tiheys pinta-alan mukaan */
   const n=Math.max(6,Math.round((x1-x0)*S.SW/2100));for(let q=0;q<n;q++)S.arcs.push([x0+S.off+pxHs(q,1,x0+S.off)*(x1-x0),pxHs(q,2,x0+S.off)*S.SW,pxHs(q,3,x0+S.off)*6.28])}
-function pxSlabInit(){const J=pxJob(),SW=N*cs,tr=!!(J&&J.tr),key=[N,cs,tr].join(',');
+function pxSlabInit(){const J=pxJob(),SW=N*cs,tr=!!(J&&J.tr),key=[N,cs,tr,THK].join(',');
   if(pxSlab&&pxSlab.key===key&&pxSlab.job===job)return pxSlab;
   if(pxSlab&&pxSlab.key===key){pxSlab.job=job;pxSlab.sig.fill(-1);pxSlab.left=job&&job.slip?job.slipLeft:0;return pxSlab}
   const S={key,job,SW,tr,off:0,arcs:[],L:[0,1,2,3,4].map(()=>new Uint8ClampedArray(SW*SW*4)),cellOf:new Int32Array(SW*SW),tv:new Float32Array(SW*SW),pA:new Int8Array(SW*SW).fill(-1),
@@ -1515,6 +1842,7 @@ function pxSlabInit(){const J=pxJob(),SW=N*cs,tr=!!(J&&J.tr),key=[N,cs,tr].join(
   const amp=Math.min(8,cs*0.22);
   for(let y=0;y<SW;y++)for(let x=0;x<SW;x++){const i=y*SW+x,jx=(pxVn(x,y,5,12)-0.5)*amp,jy=(pxVn(x,y,5,13)-0.5)*amp,ci=Math.max(0,Math.min(N-1,Math.floor((x+jx)/cs))),cj=Math.max(0,Math.min(N-1,Math.floor((y+jy)/cs)));
     S.cellOf[i]=cj*N+ci;const rad=Math.hypot((x+jx-(ci+0.5)*cs)/cs,(y+jy-(cj+0.5)*cs)/cs)/0.75;S.tv[i]=Math.min(0.999,0.55*rad+0.45*pxVn(x,y,4,14))}
+  if(THK){/* muodon reunapikselit kuuluvat lähimpään laatan ruutuun */S.mask=thMask();const near=new Map();for(let q=0;q<SW*SW;q++){const c=S.cellOf[q];if(S.mask[q]&&vd[c]){if(!near.has(c))near.set(c,thNear(c%N+.5,((c/N)|0)+.5));S.cellOf[q]=near.get(c)}}}
   /* liukuvalun jatkeet: valmis lattia vasemmalla ja eriste oikealla */
   const mk=l=>{const c=pxCanvas(SW,SW),g=c.getContext('2d'),im=g.createImageData(SW,SW);im.data.set(S.L[l]);g.putImageData(im,0,0);return c};
   S.cur=mk(4);S.ins=mk(0);pxSlab=S;return S}
@@ -1528,9 +1856,9 @@ function pxComposite(S){
   const SW=S.SW,tr=S.tr;let x0=1e9,y0=1e9,x1=-1,y1=-1;
   for(let k=0;k<N*N;k++){const sg=vd[k]?999:ph[k]*40+Math.min(39,Math.max(0,prog[k])*39|0);if(sg!==S.sig[k]){S.sig[k]=sg;const i=k%N,j=(k/N)|0;x0=Math.min(x0,i*cs);x1=Math.max(x1,(i+1)*cs);y0=Math.min(y0,j*cs);y1=Math.max(y1,(j+1)*cs)}}
   if(x1<0)return;
-  const m=10;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(SW,x1+m);y1=Math.min(SW,y1+m);
+  const m=S.mask?cs*2:10;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(SW,x1+m);y1=Math.min(SW,y1+m);
   const pA=S.pA,cellOf=S.cellOf,tv=S.tv;
-  for(let y=y0;y<y1;y++){const rj=Math.min(N-1,(y/cs)|0)*N;for(let x=x0;x<x1;x++){const i=y*SW+x,kr=rj+Math.min(N-1,(x/cs)|0);if(vd[kr]){pA[i]=-1;continue}
+  for(let y=y0;y<y1;y++){const rj=Math.min(N-1,(y/cs)|0)*N;for(let x=x0;x<x1;x++){const i=y*SW+x,kr=rj+Math.min(N-1,(x/cs)|0);if(S.mask?!S.mask[i]:vd[kr]){pA[i]=-1;continue}
     let c=cellOf[i];if(vd[c])c=kr;const p=ph[c];pA[i]=tv[i]<prog[c]&&p<4?pxNext(p,tr):p}}
   const d=S.img.data,ex0=Math.max(0,x0-1),ey0=Math.max(0,y0-1),ex1=Math.min(SW,x1+1),ey1=Math.min(SW,y1+1);
   for(let y=ey0;y<ey1;y++)for(let x=ex0;x<ex1;x++){const i=y*SW+x,q=i*4,p=pA[i];if(p<0){d[q+3]=0;continue}
@@ -1576,6 +1904,7 @@ function pxCellOver(g,k,x,y){
 }
 /* korkopisteet: pieni mittausmerkki */
 function pxKorko(g){
+  if(THK&&thDone())return;
   for(let p=0;p<NX*NB;p++){if(!pOk(p)||vd[pCell(p)])continue;const[gx,gy]=pPos(p),x=Math.round(pad+gx*cs),y=Math.round(pad+gy*cs),c=canSet(p),
     col=pt[p]===1?'#3fb950':pt[p]===2?'#e0352b':c?'#ffd24a':'rgba(255,255,255,.55)',r=c&&pt[p]!==1?4+((now*6|0)%2):4;
     if(c&&pt[p]!==1){g.globalAlpha=0.5+0.5*Math.sin(now*6);pxRing(g,x,y,r+4,r+3,'#ffd24a');g.globalAlpha=1}
@@ -1622,7 +1951,7 @@ function pxPuddle(g,px,py,r){r=Math.max(2,Math.min(7,r));for(const[rr,c]of[[r+1,
   const q=(pxT*14)%r;g.fillStyle='#dcdeda';for(let a=0;a<16;a++){const an=a/16*6.283;g.fillRect(Math.round(px+Math.cos(an)*q),Math.round(py+Math.sin(an)*q*0.5),1,1)}}
 /* ---- apulaiset ---- */
 function pxHelper(g,h,i,list){
-  const x=hX(h),y=pad+h.y*cs,s=pxState(h),moving=pxTrack(s,x,y),party=finishing>0,role=h.role;
+  const party=finishing>0,pq=THK&&party?thPartyXY(i+1):null,x=pq?pq[0]:hX(h),y=pq?pq[1]:pad+h.y*cs,s=pxState(h),moving=pxTrack(s,x,y),role=h.role;
   if(h.mach){list.push({y,f:()=>pxMachine(g,h,x,y,s,moving)});return}
   const look=pxCrewLook(role,helpers.filter((o,j)=>j<i&&o.role===role&&!o.mach).length);
   const tgt=role===3?h.t>=0:h.t>=0&&h.t<N*N,working=!moving&&!h.leaving&&tgt&&(role!==3||(h.w||0)>0);
@@ -1654,7 +1983,7 @@ function pxMachine(g,h,x,y,s,moving){const M=MACH[h.mach-1];x=Math.round(x);y=Ma
 /* ---- pelaaja: keltainen kypärä ---- */
 let pxMeS={px:null,py:null,walk:0,seed:1,emo:null,nx:3,flip:0,mv:0,act:null,sw:0},pxMePhs=0;
 function pxMe(g,list){
-  if(!job||(tool===0&&pumping()))return;const x=worker.x,y=worker.y,s=pxMeS,moved=Math.abs(worker.phs-pxMePhs)>0.01;pxMePhs=worker.phs;
+  if(!job||(tool===0&&pumping()))return;const pq=THK&&finishing>0?thPartyXY(0):null,x=pq?pq[0]:worker.x,y=pq?pq[1]:worker.y,s=pxMeS,moved=Math.abs(worker.phs-pxMePhs)>0.01;pxMePhs=worker.phs;
   if(moved){s.mv=1;s.walk+=2;if(Math.abs(Math.cos(worker.a))>0.2)s.flip=Math.cos(worker.a)<0?1:0}else s.mv=Math.max(0,s.mv-pxDt*5);
   const t=PXTOOL[tool]||'lev',party=finishing>0,busy=down&&!finishing,look=Object.assign({},PXME,{tool:tool===0?null:t});
   list.push({y,f:()=>{
@@ -1775,6 +2104,7 @@ function pxGauge(g){if(!hold)return;const v=gauge(),z=zone(),gw=Math.round(Math.
   g.font='800 13px Archivo,system-ui,sans-serif';g.textAlign='center';g.fillStyle=inz?'#9cf0a8':'#fff6dc';g.fillText(inz?'Päästä nyt!':'Päästä, kun viiva on vihreällä',W/2,y+gh+16);g.textAlign='start';
   const[gx,gy]=pPos(hold.p),px=pad+gx*cs,py=pad+gy*cs,r=Math.max(12,cs*0.5)+((now*12|0)%2);pxRing(g,px,py,r,r*0.75,inz?'#3fb950':'#ffc21a');pxRing(g,px,py,r+1,r*0.75+1,inz?'#3fb950':'#ffc21a')}
 /* ---- työmaan piirto ---- */
+let thTmp=null;
 function pxDrawSite(){
   const g=ctx,t=performance.now()/1000;pxDt=pxLastT?Math.min(0.05,Math.max(0,t-pxLastT)):0;pxLastT=t;pxT+=pxDt;
   g.imageSmoothingEnabled=false;g.clearRect(-OX,-OY,VW,VH);if(job)pxLastJob=job;const J=pxJob();
@@ -1786,15 +2116,16 @@ function pxDrawSite(){
     g.fillStyle='rgba(40,30,30,.45)';for(let x=pad+sh-(((job&&job.po)||0)*cs)%(4*cs);x>-OX;x-=4*cs)g.fillRect(x,pad,1,SW);g.restore();
     if(job&&job.slipLeft>0){g.save();g.beginPath();g.rect(pad+SW,pad,VW,SW);g.clip();for(let x=pad+SW;x<VW-OX;x+=SW)g.drawImage(S.ins,x,pad);g.restore()}}
   g.save();if(J&&J.slip){g.beginPath();g.rect(pad,pad,SW,SW);g.clip();g.translate(sh,0)}
-  g.drawImage(S.cv,pad,pad);
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!vd[k])pxCellOver(g,k,pad+i*cs,pad+j*cs)}
+  if(THK){if(!thTmp||thTmp.width!==W||thTmp.height!==W)thTmp=pxCanvas(W,W);const q=thTmp.getContext('2d');q.clearRect(0,0,W,W);q.drawImage(S.cv,pad,pad);for(let k=0;k<N*N;k++)if(!vd[k])pxCellOver(q,k,pad+k%N*cs,pad+((k/N)|0)*cs);thClip(q);g.drawImage(thTmp,0,0)}
+  else{g.drawImage(S.cv,pad,pad);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!vd[k])pxCellOver(g,k,pad+i*cs,pad+j*cs)}}
   g.restore();
   pxKorko(g);pxFps(g);
   /* hahmot ja ajoneuvot syvyysjärjestyksessä */
   const list=[];pxTrucks(g,list);helpers.forEach((h,i)=>{if(!h.gone)pxHelper(g,h,i,list)});pxMe(g,list);pxPasser(g,list);pxBoss(g,list);pxLocal(g,list);
   if(box&&!box.open){const[bx,by]=boxPos();list.push({y:by,f:()=>{const b=Math.round(Math.abs(Math.sin(pxT*4))*5),c=pxCrate();pxShadowE(g,bx,by,12,3);g.drawImage(c,Math.round(bx-13),Math.round(by-21-b));
     if(((pxT*4)|0)%2)pxStarI(g,bx+12,by-24-b,2,'#fff6c8')}})}
-  list.sort((a,b)=>a.y-b.y);for(const o of list)o.f();
+  thList(list,g);list.sort((a,b)=>a.y-b.y);for(const o of list)o.f();
   pxBoom(g);pxParticles(g);pxFx(g);
   if(box&&!box.open)cBanner(g,'Laatan reunalla on hiivalaatikko! Napauta 🍺','#ffc21a',hudBottom()-OY);
   if(job)drawWx();pxGauge(g);pxConfetti(g);pxFloats(g)}
@@ -1964,10 +2295,10 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
   inv(x,y){if(!this.act()||view!=='site')return{x,y};const z=this.cz||1;return{x:(x+OX-VW/2)/z+VW/2+(this.cx||0)-OX,y:(y+OY-VH/2)/z+VH/2+(this.cy||0)-OY}},
   camT(){const z=this.cz;ctx.setTransform(dpr*z,0,0,dpr*z,dpr*(VW/2-(VW/2+this.cx)*z+z*OX),dpr*(VH/2-(VH/2+this.cy)*z+z*OY))},
   /* ---- valomastot ---- */
-  masts(list,g){const f=Math.round(pad+N*cs*.34);for(const s of[-1,1]){const x=Math.round(s<0?pad-15:pad+N*cs+15);list.push({y:f,f:()=>{const im=pxShape('hdmast'+s,()=>{const L=pxLib(1,24,92),q=v=>s<0?v:24-v;L.line(q(8),88,q(8),12,2.4,'#c8a02a');L.line(q(3),90,q(8),66,1.6,'#8d969c');L.line(q(13),90,q(8),66,1.6,'#8d969c');for(let y=20;y<84;y+=8)L.rr(q(8)-1.2,y,2.4,1,0,'#8a6a1a',{flat:true});L.rr(Math.min(q(4),q(20)),4,16,5,1,'#3a3438');L.rr(Math.min(q(4),q(20)),9,16,5,1,'#3a3438');for(const u of[5,13]){L.rr(Math.min(q(u),q(u+6)),5,6,3,.6,'#fff6d8',{flat:true});L.rr(Math.min(q(u),q(u+6)),10,6,3,.6,'#fff6d8',{flat:true})}return L.finish()});
+  masts(list,g){const f=Math.round(THK?pad-6:pad+N*cs*.34);for(const s of[-1,1]){const x=Math.round(s<0?pad-15:pad+N*cs+15);list.push({y:f,f:()=>{const im=pxShape('hdmast'+s,()=>{const L=pxLib(1,24,92),q=v=>s<0?v:24-v;L.line(q(8),88,q(8),12,2.4,'#c8a02a');L.line(q(3),90,q(8),66,1.6,'#8d969c');L.line(q(13),90,q(8),66,1.6,'#8d969c');for(let y=20;y<84;y+=8)L.rr(q(8)-1.2,y,2.4,1,0,'#8a6a1a',{flat:true});L.rr(Math.min(q(4),q(20)),4,16,5,1,'#3a3438');L.rr(Math.min(q(4),q(20)),9,16,5,1,'#3a3438');for(const u of[5,13]){L.rr(Math.min(q(u),q(u+6)),5,6,3,.6,'#fff6d8',{flat:true});L.rr(Math.min(q(u),q(u+6)),10,6,3,.6,'#fff6d8',{flat:true})}return L.finish()});
       pxShadowE(g,x+(s<0?-4:4),f,7,2);g.drawImage(im,x-(s<0?8:16),f-90);this.cast(im,x,f,x-(s<0?8:16),f-90)}})}},
   lights(){const D=this.day,n=D.night,L=[],X=OX,Y=OY,SW=N*cs,add=(x,y,r,c,i,hx,hy,hs,cone)=>{if(L.length<12&&i>.01)L.push([x+X,y+Y,r,0,(hx==null?0:hx)+X,(hy==null?0:hy)+Y,hs||0,cone||0,c[0]*i,c[1]*i,c[2]*i])};
-    const f=pad+SW*.34,fl=HDCALM?1:(.97+.03*Math.sin(pxT*37)),ni=hdSm(.25,.85,n);
+    const f=THK?pad-6:pad+SW*.34,fl=HDCALM?1:(.97+.03*Math.sin(pxT*37)),ni=hdSm(.25,.85,n);
     if(PI()!==1||true)for(const s of[-1,1])add(pad+SW*(s<0?.27:.73),pad+SW*.5,SW*.62,[1,.86,.62],.66*ni*fl,(s<0?pad-10:pad+SW+10),f-81,5,.24*(1+this.rain*.7));
     for(const q of this.fl)add(q.x,q.y,q.r,q.c,q.i*(1-q.t/q.d),q.x,q.y,q.h||0,0);
     if(down&&job&&!finishing)add(worker.x,worker.y,Math.max(52,cs*2.4),[1,.80,.46],.20+.30*n+Math.min(.35,this.combo*.006));
@@ -1983,12 +2314,12 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
     const G=this.G;G.setTransform(1,0,0,1,0,0);G.clearRect(0,0,w,gh);this.Rf.setTransform(1,0,0,1,0,0);this.Rf.clearRect(0,0,w,gh);G.translate(OX,28-pad);
     if(slip){G.save();G.beginPath();G.rect(-OX,pad,pad+sh+OX,SW);G.clip();for(let x=pad+sh-SW;x>-OX-SW;x-=SW)G.drawImage(S.cur,x,pad);G.fillStyle='rgba(40,30,30,.45)';for(let x=pad+sh-(((job&&job.po)||0)*cs)%(4*cs);x>-OX;x-=4*cs)G.fillRect(x,pad,1,SW);G.restore();
       if(job&&job.slipLeft>0){G.save();G.beginPath();G.rect(pad+SW,pad,VW,SW);G.clip();for(let x=pad+SW;x<VW-OX;x+=SW)G.drawImage(S.ins,x,pad);G.restore()}}
-    G.save();if(slip){G.beginPath();G.rect(pad,pad,SW,SW);G.clip();G.translate(sh,0)}G.drawImage(S.cv,pad,pad);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!vd[k])pxCellOver(G,k,pad+i*cs,pad+j*cs)}G.restore();pxKorko(G);pxFps(G);
+    G.save();if(slip){G.beginPath();G.rect(pad,pad,SW,SW);G.clip();G.translate(sh,0)}G.drawImage(S.cv,pad,pad);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!vd[k])pxCellOver(G,k,pad+i*cs,pad+j*cs)}G.restore();if(THK)thClip(G);pxKorko(G);pxFps(G);
     /* hahmot */
     const s=this.S,H=this.H;s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,w,h);H.setTransform(1,0,0,1,0,0);H.clearRect(0,0,w,h);s.translate(OX,OY);this.cap=true;this.say.length=0;const list=[];
     try{this.masts(list,s);pxTrucks(s,list);helpers.forEach((q,i)=>{if(!q.gone)pxHelper(s,q,i,list)});pxMe(s,list);pxPasser(s,list);pxBoss(s,list);pxLocal(s,list);
       if(box&&!box.open){const[bx,by]=boxPos();list.push({y:by,f:()=>{const b=Math.round(Math.abs(Math.sin(pxT*4))*5),c=pxCrate();pxShadowE(s,bx,by,12,3);s.drawImage(c,Math.round(bx-13),Math.round(by-21-b));this.cast(c,bx,by,Math.round(bx-13),Math.round(by-21-b))}})}
-      list.sort((a,b)=>a.y-b.y);for(const o of list)o.f();if(this.tx>-60)pxBoom(s);else{pxBoomE=null}}finally{this.cap=false}
+      thList(list,s);list.sort((a,b)=>a.y-b.y);for(const o of list)o.f();if(this.tx>-60)pxBoom(s);else{pxBoomE=null}}finally{this.cap=false}
     /* aallot: valu, porukan jalat ja sade */
     if(job){const tg=pumping()&&this.tx>-1?pxBoomTarget():null;if(tg&&tg.on&&Math.random()<.6)this.drop(tg.x+(Math.random()-.5)*8,tg.y+(Math.random()-.5)*8,.55);for(const q of helpers){if(q.gone||q.leaving)continue;const st=PXST.get(q);if(st&&st.mv>.4&&Math.random()<.22)this.drop(hX(q),pad+q.y*cs,.28)}if(this.rain>.3&&Math.random()<.5)this.drop(pad+Math.random()*SW,pad+Math.random()*SW,.18)}
     this.waves();
@@ -2039,7 +2370,7 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
       for(let i=0;i<n;i++){const a=hdCl((t-dl[i]*.45)/.32,0,1),b=hdCl((t-.56-dl[i]*.5)/.40,0,1),y1=a*a*(h+14),y0=b*b*(h+20);if(t<.6)g.drawImage(old,i*15,y1*3,15,Math.max(0,VH-y1*3),i*5,y1,5,Math.max(0,h-y1));if(y1>y0){g.fillStyle=pt;g.fillRect(i*5,y0,5,y1-y0);g.fillStyle='#d8dad4';g.fillRect(i*5,y1-2,5,2);g.fillStyle='#4a4c48';g.fillRect(i*5,y1,5,1);g.fillStyle='#5c5e5a';g.fillRect(i*5,y0,5,2);g.fillStyle='rgba(40,40,44,.35)';g.fillRect(i*5+4,y0,1,y1-y0)}}
       requestAnimationFrame(fr)};fr()},
   /* ---- kohtaukset ---- */
-  card(a,b,cls,ms){const e=$('hdcard');e.className=cls||'';e.innerHTML='';const s=document.createElement('small'),h=document.createElement('strong');s.textContent=a;h.textContent=b;e.append(h,s);void e.offsetWidth;e.classList.add('go');clearTimeout(this.ct);this.ct=setTimeout(()=>e.classList.remove('go'),ms||2300)},
+  card(a,b,cls,ms){const e=$('hdcard');e.className=cls||'';e.innerHTML='';const s=document.createElement('small'),h=document.createElement('strong');s.textContent=a;h.textContent=b;const wl=Math.max(...String(b).split(' ').map(q=>q.length));if(wl>11)h.style.fontSize='min('+(130/wl).toFixed(1)+'vw,84px)';e.append(h,s);void e.offsetWidth;e.classList.add('go');clearTimeout(this.ct);this.ct=setTimeout(()=>e.classList.remove('go'),ms||2300)},
   bars(v){document.body.classList.toggle('cine',v)},
   start(f){if(!this.act())return;this.tod=this.span(f)[0];this.lastSpan=null;this.wh&&(this.wh.fill(0),this.wv.fill(0));this.combo=0;this.best=0;this.rain=0;this.gloom=0;this.sweep=-9;this.after=0;this.nextBolt=3;if(this.attract||HDCALM){this.intro=0;this.tx=0;this.cut=true;return}this.pend=f;this.tx=-330;this.intro=this.introL=9},
   tick(dt){if(!this.act())return;
@@ -2051,7 +2382,7 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
   hide(){clearTimeout(this.ct);$('hdcard').classList.remove('go');this.bars(false);this.combo=0;this.comboT=0;this.flowUI()},
   hold(){return this.act()&&(this.pend||this.intro>0)&&!this.attract},
   skip(){if(this.act()&&this.intro>0&&!this.pend){this.intro=Math.min(this.intro,.02);this.tx=0;$('hdcard').classList.remove('go');return true}return false},
-  finLen(){return this.act()?(this.attract?4:HDCALM?1:3.1):1},
+  finLen(){return(this.act()?(this.attract?4:HDCALM?1:3.1):1)+(THK?1.6:0)},
   finale(){if(HDCALM)return;const SW=N*cs;this.sweep=-.3;this.bars(!this.attract);if(!this.attract){const s=stats(),q=Math.round((1-s.bad/s.L)*100);this.card('Laatu '+q+' %',q>=98&&clsOf(s.ck/s.L)>=job.cls?'Täydellinen laatta':'Laatta valmis','out',2700);this.hit2()}this.kick(.5,.5);
     for(let i=0;i<7;i++)setTimeout(()=>{if(view!=='site')return;const x=pad+Math.random()*SW,y=pad-60-Math.random()*130,c=[['#ffd65a','#fff6c8'],['#ff8a4a','#ffd65a'],['#7ac8ff','#e8f6ff'],['#9cf0a8','#fff6c8']][i%4];this.spark(x,y,26,c,170,70);this.fl.push({x,y:pad+SW*.35,r:SW*.55,c:pxH(c[0]).map(v=>v/255),i:.55,t:0,d:.7});if(!this.attract)this.boom(.16)},350+i*330)},
   phase(i){if(!this.act()||this.attract)return;const SW=N*cs;this.kick(.9,.3);this.fl.push({x:pad+SW/2,y:pad+SW/2,r:SW*.8,c:[1,.82,.45],i:.9,t:0,d:.8});for(let a=0;a<18;a++)this.drop(pad+SW/2+Math.cos(a/18*6.28)*SW*.1,pad+SW/2+Math.sin(a/18*6.28)*SW*.1,1);this.stab()},
@@ -2882,15 +3213,18 @@ function mapTap(x,y){
   if(!regOpen(k)){addFloat(x,y,REG[regOf(k)].n+': alue ei ole vielä auki','#fff');SFX.wet();return}
   if(!c.done[k])tileDialog(k,x,y);
 }
-function specialOffer(s){const c=co(),size=12,len=24+8*c.sc,cells=size*len;
+function specialOffer(s){const c=co(),th=TH_OF[s.n];
+  if(th){/* kohteensa näköinen erikoisvalu: koko kohde näkyy kerralla */const e=env(s.k),size=c.sc<2||th==='junction'?14:16,cells=Math.round(size*size*shapeFill(th,size)),tr=KI()>=1;
+    return{n:s.n,size,shape:th,g:e.g,reg:e.r,tier:100,cls:Math.min(3,1+Math.floor(KI()/2)),minQ:85+KI()*2,tr,special:s.k,sc:c.sc,pay:Math.round(lotPay()*12),time:Math.round(jobTime(cells,size,tr)*(th==='junction'?2:1.3))/* silmukoissa on pitkät kävelymatkat */}}
+  const size=12,len=24+8*c.sc,cells=size*len;
   return{n:s.n,size,len,slip:1,g:'#6f7273',tier:100,cls:Math.min(3,1+Math.floor(KI()/2)),minQ:85+KI()*2,tr:KI()>=1,special:s.k,sc:c.sc,
     pay:Math.round(lotPay()*12),time:Math.round((25+cells*0.6)*1.45)}}
 function specialDialog(s){
   const c=co();
   if(c.done[s.k]){$('mcard').innerHTML='<h2>'+s.n+'</h2><div class="sub">Tämä erikoiskohde on valmis.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';$('modal').hidden=false;return}
   const f=specialOffer(s),busy=!!job;
-  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">Liukuvalu: laatta valetaan pitkänä kaistana. Aina kun takareunan rivi on valmis, työmaa liukuu eteenpäin, valmis lattia jää taakse ja uutta soraa tulee perään. Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
-   '<tr><td>Koko</td><td>Liukuvalu '+f.size+' × '+f.len+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
+  $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">'+(f.slip?'Liukuvalu: laatta valetaan pitkänä kaistana. Aina kun takareunan rivi on valmis, työmaa liukuu eteenpäin, valmis lattia jää taakse ja uutta soraa tulee perään. ':'Koko kohde valetaan kerralla sen omaan muotoon, ja valmiina se näyttää oikealta kohteelta. ')+'Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
+   '<tr><td>Koko</td><td>'+(f.slip?'Liukuvalu '+f.size+' × '+f.len:SHAPES[f.shape].n+', '+f.size+' × '+f.size)+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
    (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
    '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
   $('modal').hidden=false;
@@ -3024,9 +3358,9 @@ const TILE_N=[['Terassi','Autokatos','Pihakivetys','Grillipaikka','Varaston pohj
 function tileOffer(k){
   const c=co(),S=SC[c.sc],n=mN(),t=terr(k%n,(k/n)|0),e=env(k);
   if(st.tut<5)return{n:'Harjoituslaatta',size:6,g:e.g,cls:1,minQ:80,pay:160,time:900,tut:1,tile:k,sc:c.sc,reg:e.r};
-  const size=S.job+(tHash(k*3)<0.5?0:1),shp=pickShape(size),cells=Math.round(size*size*shapeFill(shp,size));
+  const size=S.job+(tHash(k*3)<0.5?0:1),nm0=(SC[c.sc].tn||TILE_N[Math.min(5,KI())]),nm1=PI()?null:nm0[Math.floor(tHash(k*11)*nm0.length)],shp=TH_OF[nm1]||pickShape(size),cells=Math.round(size*size*shapeFill(shp,size));
   const ki=KI(),cl=Math.min(3,Math.floor(ki*0.6+tHash(k*7)*1.3)),tr=ki>=1&&tHash(k*5)<0.2+ki*0.08,wx=ki===0&&st.jobs<2?'norm':pickWxEnv(e);
-  const names=SC[c.sc].tn||TILE_N[Math.min(5,KI())],nm=PI()?TER[t].n+': valu':names[Math.floor(tHash(k*11)*names.length)];
+  const nm=nm1||TER[t].n+': valu';
   return{n:nm,size,shape:shp,g:e.g,tier:st.rep,cls:cl,minQ:MINQ[cl],tr,wx,tile:k,sc:c.sc,reg:e.r,
     pay:Math.round((lotPay()*TER[t].tm*3+cells*3*CM[cl])*(tr?1.35:1)*WX[wx].pay),
     time:jobTime(cells,size,tr,wx)};
