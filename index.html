@@ -2073,17 +2073,51 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
   music(dt){const M=this.mu||(this.mu={n:0,t:0,i:0});if(!A.c)return;const a=A.c,want=on()&&st.mus!==false&&this.act()&&!document.hidden;
     if(!M.g){M.g=a.createGain();M.g.gain.value=0;const cp=a.createDynamicsCompressor();cp.threshold.value=-20;cp.ratio.value=3;M.g.connect(cp);cp.connect(A.m);const d=a.createDelay(1),f=a.createGain(),lp=a.createBiquadFilter();d.delayTime.value=.469;f.gain.value=.36;lp.type='lowpass';lp.frequency.value=2200;d.connect(lp);lp.connect(f);f.connect(d);f.connect(M.g);M.d=d;M.t=a.currentTime+.1}
     M.g.gain.setTargetAtTime(want?.8:0,a.currentTime,.4);if(!want){M.t=a.currentTime+.1;return}if(M.t<a.currentTime-.3)M.t=a.currentTime+.05;
-    let ti=view==='map'?.22:job?.18+.72*this.prog():.3;if(this.attract)ti=.55;if(job&&!this.attract){const l=job.time-(now-job.start);if(l<20&&l>0)ti=Math.max(ti,.8)}if(this.rain>.4)ti=Math.max(ti,.5);if(finishing>0)ti=1;M.i+=(ti-M.i)*Math.min(1,dt*.5);
-    const s=60/96/4;while(M.t<a.currentTime+.16){this.step(M.n,M.t,s,M.i);M.n++;M.t+=s}},
+    let ti=view==='map'?.22:job?.18+.72*this.prog():.3;if(this.attract)ti=.55;if(job&&!this.attract){const l=job.time-(now-job.start);if(l<20&&l>0)ti=Math.max(ti,.8)}if(this.rain>.4)ti=Math.max(ti,.5);if(finishing>0)ti=1;
+    /* vaara kiihdyttää nopeasti ja rauhoittuu hitaammin */
+    const D=this.danger(),id=this.song();M.d0=(M.d0||0)+(D-(M.d0||0))*Math.min(1,dt*(D>(M.d0||0)?1.6:.5));
+    if(!M.id)M.id=id;if(job&&!this.attract)ti=Math.max(ti,this.SONGS[M.id].e||0,.45+.5*M.d0-(M.d0<.05?1:0));M.i+=(ti-M.i)*Math.min(1,dt*(.5+M.d0));
+    while(M.t<a.currentTime+.16){if(M.n%16===0&&M.id!==id){M.id=id;M.n=0}const s=60/this.bpm()/4;if(M.n%4===0)M.d.delayTime.setTargetAtTime(Math.min(.9,s*3),M.t,.05);this.step(M.n,M.t,s,M.i,this.SONGS[M.id],M.d0);M.n++;M.t+=s}},
+  bpm(){const M=this.mu;return Math.min(178,this.SONGS[M.id].bpm*(1+.45*(M.d0||0)))},
+  /* 0..1: kuinka lähellä lattia on kajahtamista, kovettumista tai halkeamista. Samat rajat kuin ruutujen varoitusvärillä */
+  danger(){const M=this.mu;if(!job||job.tut||finishing||this.attract||view!=='site')return M.dv=0;if(now>=(M.dt||0)&&now-(M.dt||0)<.15)return M.dv||0;M.dt=now;
+    const S=SET(),H=HARD(),P=SPRAY(),cure=src(2);let mx=0,n=0,L=0;for(let k=0;k<N*N;k++){if(vd[k])continue;L++;const age=now-t0[k],a=ph[k]===1?age/S:job.tr&&ph[k]===2?age/H:ph[k]===cure&&!(def[k]&2)?age/P*.85:0;if(a>.55){n++;if(a>mx)mx=a}}
+    return M.dv=hdSm(.55,.95,mx)*.6+Math.min(1,n/Math.max(1,L)*6)*.4},
+  /* biisi valitaan valun mukaan */
+  song(){if(this.attract)return'tyo';if(!job)return this.mu&&this.mu.id&&(finishing>0||view!=='map')?this.mu.id:'kartta';
+    if(job.tut)return'rento';if(job.special!=null||job.slip)return'suuri';if(PI())return'avaruus';if(job.wx==='sade')return'myrsky';if(job.wx==='helle')return'helle';if(job.wx==='pakk')return'pakkanen';if(job.tr)return'hierto';if(job.wx==='viil')return'rento';return st.jobs%2?'vuoro':'tyo'},
+  /* bpm = perustahti, e = pienin kiihkeys, ch = neljän tahdin soinnut [basso, sävelet], ba = basson iskut [askel, nousu], ar = sointukuvio, me = melodia [askel, sävel, pituus], k/s/t/h = rumpujen askeleet */
+  SONGS:{
+    tyo:{bpm:96,ch:[[45,[57,60,64,69]],[41,[57,60,65,69]],[48,[55,60,64,67]],[43,[55,59,62,67]]],ba:[[0,0],[3,0],[6,0],[8,0],[11,0],[14,12]],ar:[0,-1,1,-1,2,-1,3,-1,2,-1,1,-1,3,-1,2,-1],k:[0,8],s:[4,12],t:[0,3,6,10,12,14],
+      me:[[0,69,6],[6,72,2],[8,76,8],[16,77,6],[22,76,2],[24,72,8],[32,79,6],[38,76,2],[40,72,4],[44,74,4],[48,74,10],[58,71,3],[61,74,3]]},
+    vuoro:{bpm:104,e:.3,ch:[[50,[57,62,65,69]],[46,[58,62,65,70]],[41,[57,60,65,69]],[48,[55,60,64,67]]],ba:[[0,0],[4,0],[7,12],[10,0],[12,7]],ar:[0,-1,2,3,-1,2,1,-1,0,-1,2,3,-1,2,1,-1],k:[0,6,10],s:[4,12],t:[13,14,15],
+      me:[[0,74,3],[4,77,3],[8,81,6],[14,79,2],[16,77,7],[24,74,7],[32,72,6],[38,77,2],[40,81,7],[48,79,10],[60,76,4]]},
+    rento:{bpm:84,ch:[[48,[55,60,64,67]],[45,[57,60,64,69]],[41,[57,60,65,69]],[43,[55,59,62,67]]],ba:[[0,0],[6,0],[8,7],[14,12]],ar:[0,-1,-1,1,-1,-1,2,-1,3,-1,-1,2,-1,-1,1,-1],aw:'triangle',k:[0,7],s:[4,12],t:[],
+      me:[[0,76,4],[4,79,8],[16,81,4],[20,79,4],[24,76,8],[32,77,4],[36,76,4],[40,72,8],[48,74,12]]},
+    helle:{bpm:120,e:.48,ch:[[45,[57,60,64,69]],[46,[58,62,65,70]],[45,[57,60,64,69]],[40,[56,59,62,64]]],ba:[[0,0],[2,0],[4,0],[6,0],[8,0],[10,0],[12,0],[14,1]],ar:[0,1,2,1,0,1,3,1,0,1,2,1,0,1,3,2],k:[0,4,8,12],s:[4,12],t:[7,15],
+      me:[[0,69,2],[2,70,2],[4,69,4],[8,76,6],[16,74,2],[18,77,2],[20,74,4],[24,70,6],[32,69,2],[34,70,2],[36,72,4],[40,76,6],[48,74,4],[52,71,4],[56,68,8]]},
+    myrsky:{bpm:112,e:.45,ch:[[40,[59,64,67,71]],[48,[60,64,67,72]],[45,[57,60,64,69]],[47,[59,63,66,71]]],ba:[[0,0],[3,0],[4,0],[7,0],[10,0],[11,0],[14,12]],ar:[3,-1,2,-1,1,-1,0,1,3,-1,2,-1,1,-1,0,1],k:[0,3,10],s:[4,12],t:[0,2,3,6,8,10,11,14],
+      me:[[0,71,6],[6,76,2],[8,79,7],[16,79,3],[20,76,3],[24,72,7],[32,72,3],[36,76,3],[40,81,7],[48,78,6],[54,75,2],[56,71,8]]},
+    pakkanen:{bpm:92,e:.34,ch:[[47,[59,62,66,71]],[43,[59,62,67,71]],[50,[57,62,66,69]],[45,[57,61,64,69]]],ba:[[0,0],[8,0],[11,7]],ar:[3,-1,-1,2,-1,-1,1,-1,3,-1,2,-1,-1,0,-1,-1],aw:'sine',au:24,k:[0,10],s:[12],t:[6,7],
+      me:[[0,78,8],[8,74,8],[16,79,8],[24,78,4],[28,74,4],[32,81,12],[44,78,4],[48,76,8],[56,73,8]]},
+    hierto:{bpm:110,e:.42,ch:[[48,[60,63,67,72]],[44,[60,63,68,72]],[41,[60,65,68,72]],[43,[59,62,67,71]]],ba:[[0,0],[2,0],[3,12],[6,0],[8,0],[10,0],[11,12],[14,0]],ar:[0,2,0,3,0,2,0,1,0,2,0,3,0,2,1,2],k:[0,4,8,12],s:[4,12],t:[10,13],
+      me:[[0,72,3],[3,75,3],[6,79,6],[16,80,4],[20,79,4],[24,75,6],[32,77,3],[35,75,3],[38,72,6],[48,74,8],[56,71,4],[60,67,4]]},
+    suuri:{bpm:124,e:.55,ch:[[50,[57,62,65,69]],[46,[58,62,65,70]],[43,[58,62,67,70]],[45,[57,61,64,69]]],ba:[[0,0],[2,0],[3,0],[4,0],[6,0],[8,0],[10,0],[11,0],[12,0],[14,12]],ar:[0,1,2,3,2,1,0,1,2,3,2,1,0,1,2,3],k:[0,6,8,14],s:[4,12],t:[0,3,6,8,11,14],
+      me:[[0,74,6],[6,76,2],[8,77,8],[16,77,6],[22,79,2],[24,82,8],[32,82,4],[36,81,4],[40,79,8],[48,81,8],[56,76,4],[60,73,4]]},
+    avaruus:{bpm:90,e:.32,ch:[[41,[60,64,65,69]],[43,[59,62,67,71]],[40,[59,64,67,71]],[45,[60,64,67,72]]],ba:[[0,0],[7,12],[10,0]],ar:[0,-1,1,2,-1,3,-1,2,0,-1,1,3,-1,2,-1,1],aw:'sine',au:24,k:[0,9],s:[12],t:[14],
+      me:[[0,76,12],[12,72,4],[16,74,12],[28,71,4],[32,79,12],[44,76,4],[48,72,14]]},
+    kartta:{bpm:80,ch:[[41,[57,60,64,69]],[48,[55,60,64,67]],[43,[55,59,62,67]],[45,[57,60,64,67]]],ba:[[0,0],[8,0]],ar:[0,-1,-1,-1,2,-1,-1,-1,3,-1,-1,-1,2,-1,-1,-1],aw:'triangle',k:[0],s:[12],t:[],me:[]}},
   vo(f,t,d,ty,v,cut,at,wet){const a=A.c,o=a.createOscillator(),g=a.createGain(),l=a.createBiquadFilter();o.type=ty;o.frequency.value=f;l.type='lowpass';l.frequency.setValueAtTime(cut,t);l.frequency.linearRampToValueAtTime(cut*.6,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.setValueAtTime(v,t+Math.max(at,d*.6));g.gain.linearRampToValueAtTime(0,t+d);o.connect(l);l.connect(g);g.connect(this.mu.g);if(wet)g.connect(this.mu.d);o.start(t);o.stop(t+d+.03);return o},
   drum(t,k,v){const a=A.c,g=a.createGain();g.connect(this.mu.g);if(k<2){const o=a.createOscillator();o.frequency.setValueAtTime(k?150:130,t);o.frequency.exponentialRampToValueAtTime(k?62:42,t+(k?.22:.12));g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+(k?.42:.3));o.connect(g);o.start(t);o.stop(t+.45);return}
     const n=a.createBufferSource(),f=a.createBiquadFilter();n.buffer=A.nb;f.type=k===2?'bandpass':'highpass';f.frequency.value=k===2?1500:7500;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+(k===2?.2:.05));n.connect(f);f.connect(g);n.start(t,Math.random());n.stop(t+.25)},
-  step(n,t,s,I){const F=m=>440*2**((m-69)/12),b=(n/16)|0,q=n%16,CH=[[45,[57,60,64,69]],[41,[57,60,65,69]],[48,[55,60,64,67]],[43,[55,59,62,67]]][b%4],[r,c]=CH;
+  step(n,t,s,I,G,D){const F=m=>440*2**((m-69)/12),b=(n/16)|0,q=n%16,[r,c]=G.ch[b%4];
     if(q===0){c.forEach((m,i)=>{this.vo(F(m)*1.003,t,s*16.4,'sawtooth',.020+.010*I,520+1500*I,.5);this.vo(F(m)*.997,t,s*16.4,'sawtooth',.018,420+1100*I,.6)});this.vo(F(r-12),t,s*15.5,'sine',.13,300,.08)}
-    if(I>.26&&[0,3,6,8,11,14].includes(q))this.vo(F(r-(q===14?0:12)),t,s*2.2,'triangle',.14*hdSm(.2,.45,I),500+500*I,.01);
-    if(I>.3&&q%2===0){const p=[0,1,2,3,2,1,3,2][(q/2+b*3)%8|0];this.vo(F(c[p]+12),t,s*1.7,'square',.016*hdSm(.28,.6,I),1700,.005,1)}
-    if(I>.36&&(q===0||q===8||(I>.7&&q===10)))this.drum(t,0,.42);if(I>.5&&[0,3,6,10,12,14].includes(q)&&b%2===1)this.drum(t,1,.20*hdSm(.45,.8,I)*(q%4?.7:1));if(I>.42&&(q===4||q===12))this.drum(t,2,.13);if(I>.34)this.drum(t,3,(q%4===2?.05:.022)*hdSm(.3,.6,I));
-    if(I>.62){const ML=[[0,69,6],[6,72,2],[8,76,8],[16,77,6],[22,76,2],[24,72,8],[32,79,6],[38,76,2],[40,72,4],[44,74,4],[48,74,10],[58,71,3],[61,74,3]],e=ML.find(m=>m[0]===n%64);if(e){const v=.045*hdSm(.6,.85,I);this.vo(F(e[1]-12),t,s*e[2]*1.05,'sawtooth',v,1500,.05,1);this.vo(F(e[1]),t,s*e[2]*1.05,'triangle',v*1.1,2600,.04,1)}}},
+    if(I>.26)for(const[x,up]of G.ba)if(x===q)this.vo(F(r-12+up),t,s*1.8,'triangle',.14*hdSm(.2,.45,I),500+500*I,.01);
+    if(I>.3&&G.ar[q]>=0)this.vo(F(c[G.ar[q]]+(G.au||12)),t,s*1.7,G.aw||'square',(G.aw?.034:.016)*hdSm(.28,.6,I),1700+1500*D,.005,1);
+    if(I>.36&&G.k.includes(q))this.drum(t,0,q%8?.32:.42);if(I>.5&&G.t.includes(q)&&b%2===1)this.drum(t,1,.20*hdSm(.45,.8,I)*(q%4?.7:1));if(I>.42&&G.s.includes(q))this.drum(t,2,.13);if(I>.34)this.drum(t,3,(q%4===2?.05:.022)*hdSm(.3,.6,I)*(1+D));
+    /* vaaran syke: tiheä matala nakutus ja puolisävelen hälytys, kun lattia on karkaamassa */
+    if(D>.25&&q%2===0)this.vo(F(r),t,s*1.2,'sawtooth',.05*hdSm(.25,.8,D),420+900*D,.006);if(D>.6&&q%8>=6)this.vo(F(c[3]+(q%2?12:13)),t,s*.9,'square',.02*hdSm(.6,1,D),2600,.005,1);
+    if(I>.55)for(const e of G.me)if(e[0]===n%64){const v=.045*hdSm(.5,.8,I);this.vo(F(e[1]-12),t,s*e[2]*1.05,'sawtooth',v,1500,.05,1);this.vo(F(e[1]),t,s*e[2]*1.05,'triangle',v*1.1,2600,.04,1)}},
   /* ---- näytösvalut: oma tilapäinen tila, oikeaan tallennukseen ei kosketa ---- */
   SHOW:{ilta:{n:'Iltavalu',pres:0,f:{n:'Iltavalu',size:10,g:'#5d8a3a',cls:1,minQ:80,pay:2400,time:240,wx:'norm',h0:18.4,h1:22.3}},
     myrsky:{n:'Myrsky-yö',pres:0,f:{n:'Myrsky-yö',size:11,g:'#6f7273',cls:1,minQ:70,pay:4200,time:300,tr:true,wx:'sade',h0:23.4,h1:29.8}},
