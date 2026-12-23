@@ -2246,7 +2246,7 @@ function simMap(dt){
     let tm=TER[terr(a.k%n,(a.k/n)|0)].tm;a.p+=dt*sp/tm;
     while(a.p>=1){c.done[a.k]=1;inc('lots');const pay=Math.round(lotPay()*tm);earned+=pay;a.p-=1;
       if(view==='map'&&dt<1){const[x,y]=mXY(a.k);addFloat(x,y,'+'+fmt(pay),'#9cf0a8');SFX.cell(2)}
-      const k=pickLot();if(k<0){c.act.splice(ai,1);break}const tm0=tm;a.k=k;a.b=0;tm=TER[terr(k%n,(k/n)|0)].tm;a.p*=tm0/tm}}
+      const k=pickLot();if(k<0){c.act.splice(ai,1);break}const tm0=tm;a.k=k;tm=TER[terr(k%n,(k/n)|0)].tm;a.p*=tm0/tm}}
   st.m+=earned;return earned;
 }
 let mPad=0,mCs=10;
@@ -2825,11 +2825,10 @@ function pxHubPanel(){const r=pxHubRegs(),all=pxHubAll(),pi=PI();
   html+=r.map(i=>{const S=SC[i],dn=pxHubDone(i);return '<div class="row"><div><b>'+S.n+(dn?' ✓':'')+'</b><span>'+(dn?'Valettu':(S.d||'')+' · '+fmt(Math.round(S.pay*presMul()))+' / tontti')+'</span></div>'+(dn?'':'<button class="buy" data-hub="'+i+'">Valitse</button>')+'</div>'}).join('');
   if(all){const T=pxHubTo();html+='<div class="row"><div><b>'+PL().n+' on valettu!</b><span>Seuraavaksi '+T.n+' pysyvällä +25 % tuottobonuksella</span></div><button class="buy" id="coN">'+T.to+'</button></div>'}
   $('coPanel').innerHTML=html}
-/* pyyhkäisy nopeuttaa porukan tonttia, mutta enintään neljänneksen tontista, jotta tahti säilyy */
-const SWIPE=0.25;
+/* pyyhkäisy nopeuttaa porukan tonttia, ja sillä voi tehdä tontin valmiiksi asti (simMap maksaa palkkion) */
 function mapSwipe(x,y){
   const c=co(),n=mN(),i=Math.floor((x-mPad)/mCs),j=Math.floor((y-mPad)/mCs);if(i<0||j<0||i>=n||j>=n)return;
-  const a=c.act.find(a=>a.k===j*n+i);if(a&&(a.b||0)<SWIPE){const d=Math.min(0.012,SWIPE-(a.b||0));a.b=(a.b||0)+d;a.p=Math.min(0.999,a.p+d);A.tool=0;A.lv=Math.min(1,A.lv+0.3)}
+  const a=c.act.find(a=>a.k===j*n+i);if(a){a.p=Math.min(1,a.p+0.012);A.tool=0;A.lv=Math.min(1,A.lv+0.3)}
 }
 function mapTap(x,y){
   const c=co(),n=mN(),i=Math.floor((x-mPad)/mCs),j=Math.floor((y-mPad)/mCs);if(i<0||j<0||i>=n||j>=n||!mValid(i,j))return;const k=j*n+i;
@@ -2880,7 +2879,7 @@ function renderCo(){
   html+='<h3 style="font-size:16px;margin:14px 0 2px">Erikoisvalut</h3>'+sp.map(s=>'<div class="row"><div><b>'+s.n+(c.done[s.k]?' ✓':'')+'</b><span>'+(c.done[s.k]?'Valmis':'Kultainen tähti kartalla. Valat itse työmaalla, iso palkkio')+'</span></div>'+(c.done[s.k]?'':'<button class="buy" data-sp="'+s.k+'">Katso</button>')+'</div>').join('');
   if(done){const H=pxHubIdx(),back=c.sc>H;html+='<div class="row"><div><b>'+SC[c.sc].n+' valettu!</b><span>'+(back?'Takaisin palloon valitsemaan seuraava':'Seuraavaksi: '+SC[c.sc+1].n)+'</span></div><button class="buy" id="coN">'+(back?'Palloon':'Siirry')+'</button></div>'}
   if(isGlobe()){html+='<h3 style="font-size:16px;margin:14px 0 2px">Alueet</h3>'+REG.map((r,i)=>{const o=c.reg.includes(i);return '<div class="row"><div><b>'+r.n+(o?' · '+Math.round(regProg(i)*100)+' %':'')+'</b><span>'+(o?'Auki':'Avautuu, kun avoimista alueista on valettu 40 %')+'</span></div>'+(o?'':'<button class="buy" data-reg="'+i+'"'+(regNextOK()?'':' disabled')+'>Avaa</button>')+'</div>'}).join('')}
-  html+='<div class="sub" style="margin-top:6px">Napauta ruutua ja valitse Valan itse. ⛑️-ruudut ja tähdet valat aina itse, muut voi jättää porukalle. Pyyhkäise porukan tonttia, niin siitä valmistuu heti enintään neljännes.</div>';
+  html+='<div class="sub" style="margin-top:6px">Napauta ruutua ja valitse Valan itse. ⛑️-ruudut ja tähdet valat aina itse, muut voi jättää porukalle. Pyyhkäise porukan tonttia edestakaisin, niin se valmistuu heti.</div>';
   $('coPanel').innerHTML=html;coBtns();
 }
 function coBtns(){const c=co(),t=$('coTm');if(!t)return;t.disabled=st.m<teamCost();$('coF').disabled=st.m<facCost();$('coK').disabled=st.m<truckCost();$('coP').disabled=!placing&&st.m<plantCost();
