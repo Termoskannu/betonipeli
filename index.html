@@ -1758,16 +1758,17 @@ function draw(){
 
 /* ===== Valuyhtiö: mittakaava kasvaa kohti maapalloa ===== */
 /* kartta on pelin runko: piha -> kortteli -> kaupunki -> Suomi -> Eurooppa -> maapallo */
+/* tahti: t = yhden porukan aika tontille sekunteina, pay = tontin palkkio. Maapalloon on tarkoitus mennä päiviä, ei tunteja */
 /* vaiheet: ki = vaiheen tyyppi (0 aloituskortteli, 2 kaupunki, 3 maa, 4 manner/alue), hub = pyöritettävä pallo, reg = alueen ihmiset ja talot,
    geo = manner piirretään oikean muotoisena. Mantereiden palkka kasvaa sitä mukaa kuin niitä valetaan. */
 const PXHUBN=()=>{const c=co(),H=SC.findIndex(q=>q.hub);let d=0;for(let i=H+1;i<SC.length;i++)if(c.cont&&c.cont[i])d++;return d};
-const pxContSC=(o)=>Object.assign({size:15,job:13,ki:4,get pay(){return Math.round(16000*1.4**PXHUBN())},get t(){return Math.round(80*1.08**PXHUBN())}},o);
-const pxPlanSC=(o)=>Object.assign({job:7,get size(){return 10+PXHUBN()},get pay(){return Math.round(180*2.3**PXHUBN())},get t(){return 16+12*PXHUBN()},get ki(){return Math.min(4,1+PXHUBN())}},o);
+const pxContSC=(o)=>Object.assign({size:15,job:13,ki:4,get pay(){return Math.round(6000*1.2**PXHUBN())},get t(){return Math.round(5400*1.12**PXHUBN())}},o);
+const pxPlanSC=(o)=>Object.assign({job:7,get size(){return 10+PXHUBN()},get pay(){return Math.round(180*2.3**PXHUBN())},get t(){return 20*4**PXHUBN()},get ki(){return Math.min(4,1+PXHUBN())}},o);
 const SC_E=[
  {n:'Kortteli',size:5,t:16,pay:120,job:6,sp:[],ki:0,ns:0,
   tn:['Terassi','Autokatos','Pihakivetys','Grillipaikka','Varaston pohja','Kuistin laatta','Autotallin pohja','Saunan lattia','Pyöräkatos','Leikkipaikka']},
- {n:'Kaupunki',size:8,t:35,pay:1000,job:9,sp:['Silta','Stadion'],ki:2,ns:2},
- {n:'Suomi',size:11,t:55,pay:4000,job:11,sp:['Pato','Lentokenttä'],ki:3,ns:3},
+ {n:'Kaupunki',size:8,t:120,pay:700,job:9,sp:['Silta','Stadion'],ki:2,ns:2},
+ {n:'Suomi',size:11,t:600,pay:2500,job:11,sp:['Pato','Lentokenttä'],ki:3,ns:3},
  {n:'Maapallo',hub:1,size:1,t:1,pay:0,job:13,sp:[],ki:4},
  pxContSC({n:'Eurooppa',reg:0,ns:4,geo:{lon:14,lat:51,span:46},sp:['Satama','Vuoritunneli'],d:'Linnoja, tuulimyllyjä ja ristikkotaloja. Bonjour!',
   tn:['Linnan piha','Tuulimyllyn perustus','Kanavan laituri','Torin kiveys','Rautatieasema','Viinitilan kellari']}),
@@ -1814,7 +1815,7 @@ function pxGeoValid(i,j){const s=SC[co().sc],n=s.size;if(i<0||j<0||i>=n||j>=n)re
     pxGeoC={k:co().sc+'_'+n,v}}return!!pxGeoC.v[j*n+i]}
 /* maastotyypit: 0 maa, 1 talo, 2 metsä, 3 järvi, 4 vuori/jää, 5 meri */
 const TER=[{n:'Maa',tm:1},{n:'Rakennus',tm:1.3,tech:0},{n:'Metsä',tm:1.2,tech:1},{n:'Järvi',tm:2,tech:2},{n:'Vuori',tm:1.8,tech:3},{n:'Meri',tm:2.5,tech:4}];
-const TECH=[{n:'Purkukalusto',d:'Vanhat rakennukset puretaan alta',c:8000},{n:'Metsäkoneet',d:'Metsät raivataan',c:50000},{n:'Paalutus',d:'Järviin valetaan paalujen varaan',c:150000},{n:'Louhinta',d:'Vuoret ja jäätiköt louhitaan tasaisiksi',c:600000},{n:'Merivalu',d:'Valtameret valetaan ponttonilaitureilta',c:4000000}];
+const TECH=[{n:'Purkukalusto',d:'Vanhat rakennukset puretaan alta',c:8000},{n:'Metsäkoneet',d:'Metsät raivataan',c:30000},{n:'Paalutus',d:'Järviin valetaan paalujen varaan',c:80000},{n:'Louhinta',d:'Vuoret ja jäätiköt louhitaan tasaisiksi',c:250000},{n:'Merivalu',d:'Valtameret valetaan ponttonilaitureilta',c:800000}];
 const CO_COST=20000,CO_REP=85;
 let view='site',placing=false,mDown=null,moving=-1;
 const moveCost=()=>Math.round(SC[co().sc].pay*0.8);
@@ -1855,11 +1856,15 @@ const techOK=t=>TER[t].tech==null||co().tech[TER[t].tech]>0;
 function mTotal(){const n=mN();let c=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(mValid(i,j))c++;return c}
 function mDoneN(){const n=mN();let c=0;for(let k=0;k<n*n;k++)if(co().done[k])c++;return c}
 const mComplete=()=>mDoneN()>=mTotal();
-const teamCost=()=>Math.round(400*1.6**co().teams);
+const teamCost=()=>Math.round(400*1.8**co().teams);
 const facCost=()=>Math.round(3000*3**co().fac);
 const truckCost=()=>Math.round(1500*2.6**co().truck);
+/* jos kartalla ei ole enää muuta valettavaa kuin tekniikkaa vaativia ruutuja, tekniikan saa niillä rahoilla, jotka on: muuten peli voisi jäädä jumiin */
+const techStuck=()=>{const n=mN();let need=false;for(let k=0;k<n*n;k++){const i=k%n,j=(k/n)|0;if(!mValid(i,j)||co().done[k])continue;if(techOK(terr(i,j)))return false;need=true}return need};
+const techCost=i=>{const p=Math.round(TECH[i].c*presMul());return st.m<p&&techStuck()?Math.max(0,Math.floor(st.m)):p};
 const plantCost=()=>co().plants.length===0?0:Math.round(SC[co().sc].pay*6*1.7**(co().plants.length-1));
-const mSpeed=()=>(1+0.5*co().fac)/SC[co().sc].t;
+const FACUP=0.3,mSpeed=()=>(1+FACUP*co().fac)/SC[co().sc].t;
+const durS=s=>s<90?Math.max(1,Math.round(s))+' s':s<5400?Math.round(s/60)+' min':(s/3600).toFixed(1).replace('.',',')+' h';
 const lotPay=()=>Math.round(SC[co().sc].pay*presMul());
 function pickLot(){
   const c=co(),n=mN(),busy=new Set(c.act.map(a=>a.k));let best=-1,bs=Infinity;
@@ -1876,7 +1881,7 @@ function simMap(dt){
     let tm=TER[terr(a.k%n,(a.k/n)|0)].tm;a.p+=dt*sp/tm;
     while(a.p>=1){c.done[a.k]=1;inc('lots');const pay=Math.round(lotPay()*tm);earned+=pay;a.p-=1;
       if(view==='map'&&dt<1){const[x,y]=mXY(a.k);addFloat(x,y,'+'+fmt(pay),'#9cf0a8');SFX.cell(2)}
-      const k=pickLot();if(k<0){c.act.splice(ai,1);break}a.k=k;tm=TER[terr(k%n,(k/n)|0)].tm;a.p=a.p*0}}
+      const k=pickLot();if(k<0){c.act.splice(ai,1);break}const tm0=tm;a.k=k;a.b=0;tm=TER[terr(k%n,(k/n)|0)].tm;a.p*=tm0/tm}}
   st.m+=earned;return earned;
 }
 let mPad=0,mCs=10;
@@ -2455,9 +2460,11 @@ function pxHubPanel(){const r=pxHubRegs(),all=pxHubAll(),pi=PI();
   html+=r.map(i=>{const S=SC[i],dn=pxHubDone(i);return '<div class="row"><div><b>'+S.n+(dn?' ✓':'')+'</b><span>'+(dn?'Valettu':(S.d||'')+' · '+fmt(Math.round(S.pay*presMul()))+' / tontti')+'</span></div>'+(dn?'':'<button class="buy" data-hub="'+i+'">Valitse</button>')+'</div>'}).join('');
   if(all){const T=pxHubTo();html+='<div class="row"><div><b>'+PL().n+' on valettu!</b><span>Seuraavaksi '+T.n+' pysyvällä +25 % tuottobonuksella</span></div><button class="buy" id="coN">'+T.to+'</button></div>'}
   $('coPanel').innerHTML=html}
+/* pyyhkäisy nopeuttaa porukan tonttia, mutta enintään neljänneksen tontista, jotta tahti säilyy */
+const SWIPE=0.25;
 function mapSwipe(x,y){
   const c=co(),n=mN(),i=Math.floor((x-mPad)/mCs),j=Math.floor((y-mPad)/mCs);if(i<0||j<0||i>=n||j>=n)return;
-  const a=c.act.find(a=>a.k===j*n+i);if(a){a.p=Math.min(0.999,a.p+0.012);A.tool=0;A.lv=Math.min(1,A.lv+0.3)}
+  const a=c.act.find(a=>a.k===j*n+i);if(a&&(a.b||0)<SWIPE){const d=Math.min(0.012,SWIPE-(a.b||0));a.b=(a.b||0)+d;a.p=Math.min(0.999,a.p+d);A.tool=0;A.lv=Math.min(1,A.lv+0.3)}
 }
 function mapTap(x,y){
   const c=co(),n=mN(),i=Math.floor((x-mPad)/mCs),j=Math.floor((y-mPad)/mCs);if(i<0||j<0||i>=n||j>=n||!mValid(i,j))return;const k=j*n+i;
@@ -2501,18 +2508,18 @@ function renderCo(){
   if(!c.plants.length)html+='<div class="sub" style="color:var(--bad);font-weight:800">Sijoita ensin betoniasema kartalle. Ensimmäinen on ilmainen.</div>';
   else if(idle>0&&left>0)html+='<div class="sub" style="color:var(--bad);font-weight:800">'+idle+' porukkaa odottaa töitä: sijoita uusi asema tai hanki puuttuva tekniikka.</div>';
   html+='<div class="row"><div><b>Betoniasemat · '+c.plants.length+'</b><span>Porukat valavat vain aseman kantaman sisällä. Napauta asemaa siirtääksesi sen ('+fmt(moveCost())+'). Veteen vasta, kun kohta on valettu</span></div><button class="buy" id="coP">'+(placing?'Peru':plantCost()?fmt(plantCost()):'Ilmainen')+'</button></div>'+
-   '<div class="row"><div><b>Työmaaporukat · '+c.teams+'</b><span>Jokainen porukka valaa yhden tontin kerrallaan, myös kun peli on kiinni</span></div><button class="buy" id="coTm">'+fmt(teamCost())+'</button></div>'+
+   '<div class="row"><div><b>Työmaaporukat · '+c.teams+'</b><span>Jokainen porukka valaa yhden tontin kerrallaan, myös kun peli on kiinni (enintään 4 h). Tavalliseen tonttiin menee nyt noin '+durS(1/mSpeed())+'</span></div><button class="buy" id="coTm">'+fmt(teamCost())+'</button></div>'+
    '<div class="row"><div><b>Betoniautot · taso '+c.truck+'</b><span>Asemien kantama kasvaa</span></div><button class="buy" id="coK">'+fmt(truckCost())+'</button></div>'+
-   '<div class="row"><div><b>Betonitehdas · taso '+c.fac+'</b><span>Kaikki porukat valavat 50 % nopeammin</span></div><button class="buy" id="coF">'+fmt(facCost())+'</button></div>';
-  html+='<h3 style="font-size:16px;margin:14px 0 2px">Tekniikat</h3>'+TECH.map((t,i)=>'<div class="row"><div><b>'+t.n+(c.tech[i]?' ✓':'')+'</b><span>'+t.d+(need.has(i)&&!c.tech[i]?' · <b style="color:var(--bad)">tarvitaan tällä kartalla</b>':'')+'</span></div>'+(c.tech[i]?'':'<button class="buy" data-tech="'+i+'">'+fmt(t.c*presMul())+'</button>')+'</div>').join('');
+   '<div class="row"><div><b>Betonitehdas · taso '+c.fac+'</b><span>Jokainen taso nopeuttaa porukoita '+Math.round(FACUP*100)+' % perusvauhdista</span></div><button class="buy" id="coF">'+fmt(facCost())+'</button></div>';
+  html+='<h3 style="font-size:16px;margin:14px 0 2px">Tekniikat</h3>'+TECH.map((t,i)=>'<div class="row"><div><b>'+t.n+(c.tech[i]?' ✓':'')+'</b><span>'+t.d+(need.has(i)&&!c.tech[i]?' · <b style="color:var(--bad)">tarvitaan tällä kartalla</b>':'')+'</span></div>'+(c.tech[i]?'':'<button class="buy" data-tech="'+i+'">'+fmt(techCost(i))+'</button>')+'</div>').join('');
   html+='<h3 style="font-size:16px;margin:14px 0 2px">Erikoisvalut</h3>'+sp.map(s=>'<div class="row"><div><b>'+s.n+(c.done[s.k]?' ✓':'')+'</b><span>'+(c.done[s.k]?'Valmis':'Kultainen tähti kartalla. Valat itse työmaalla, iso palkkio')+'</span></div>'+(c.done[s.k]?'':'<button class="buy" data-sp="'+s.k+'">Katso</button>')+'</div>').join('');
   if(done){const H=pxHubIdx(),back=c.sc>H;html+='<div class="row"><div><b>'+SC[c.sc].n+' valettu!</b><span>'+(back?'Takaisin palloon valitsemaan seuraava':'Seuraavaksi: '+SC[c.sc+1].n)+'</span></div><button class="buy" id="coN">'+(back?'Palloon':'Siirry')+'</button></div>'}
   if(isGlobe()){html+='<h3 style="font-size:16px;margin:14px 0 2px">Alueet</h3>'+REG.map((r,i)=>{const o=c.reg.includes(i);return '<div class="row"><div><b>'+r.n+(o?' · '+Math.round(regProg(i)*100)+' %':'')+'</b><span>'+(o?'Auki':'Avautuu, kun avoimista alueista on valettu 40 %')+'</span></div>'+(o?'':'<button class="buy" data-reg="'+i+'"'+(regNextOK()?'':' disabled')+'>Avaa</button>')+'</div>'}).join('')}
-  html+='<div class="sub" style="margin-top:6px">Napauta ruutua ja valitse Valan itse. ⛑️-ruudut ja tähdet valat aina itse, muut voi jättää porukalle. Pyyhkäise porukan tontteja, niin ne valmistuvat nopeammin.</div>';
+  html+='<div class="sub" style="margin-top:6px">Napauta ruutua ja valitse Valan itse. ⛑️-ruudut ja tähdet valat aina itse, muut voi jättää porukalle. Pyyhkäise porukan tonttia, niin siitä valmistuu heti enintään neljännes.</div>';
   $('coPanel').innerHTML=html;coBtns();
 }
 function coBtns(){const c=co(),t=$('coTm');if(!t)return;t.disabled=st.m<teamCost();$('coF').disabled=st.m<facCost();$('coK').disabled=st.m<truckCost();$('coP').disabled=!placing&&st.m<plantCost();
-  document.querySelectorAll('#coPanel [data-tech]').forEach(b=>{b.disabled=st.m<TECH[+b.dataset.tech].c*presMul()})}
+  document.querySelectorAll('#coPanel [data-tech]').forEach(b=>{b.disabled=st.m<techCost(+b.dataset.tech)})}
 function setView(v){
   if(v==='site'&&!job)v='map';view=v;placing=false;moving=-1;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const m=v==='map';$('tools').hidden=m;document.querySelector('.phases').hidden=m;$('coPanel').hidden=!m;$('hint').hidden=m||st.tut<TUT.length;
@@ -2535,7 +2542,7 @@ $('coPanel').addEventListener('click',e=>{
   else if(b.id==='coTm'){const k=teamCost();if(st.m<k)return;st.m-=k;c.teams++;SFX.buy()}
   else if(b.id==='coF'){const k=facCost();if(st.m<k)return;st.m-=k;c.fac++;SFX.buy()}
   else if(b.id==='coK'){const k=truckCost();if(st.m<k)return;st.m-=k;c.truck++;SFX.buy()}
-  else if(b.dataset.tech!=null){const i=+b.dataset.tech,k=TECH[i].c*presMul();if(st.m<k)return;st.m-=k;c.tech[i]=1;SFX.buy()}
+  else if(b.dataset.tech!=null){const i=+b.dataset.tech,k=techCost(i);if(st.m<k)return;st.m-=k;c.tech[i]=1;SFX.buy()}
   else if(b.dataset.reg!=null){const r=+b.dataset.reg;if(regNextOK()&&!c.reg.includes(r)){c.reg.push(r);SFX.win()}}
   else if(b.dataset.sp!=null){const s=specials().find(s=>s.k===+b.dataset.sp);if(s)specialDialog(s);return}
   else if(b.id==='coN'){pxStageNext();return}
@@ -2902,7 +2909,12 @@ if(!job&&st.tut<5&&!/#job=/.test(location.hash)){const c=co(),n=mN();let k=-1;fo
 /* testikoukku: #job=<json> aloittaa valun suoraan */
 {const jm=location.hash.match(/#job=(.*)$/);if(jm)try{const f=JSON.parse(decodeURIComponent(jm[1]));setTimeout(()=>{startJob(f);setView('site')},50)}catch(e){}}worker.x=W/2;worker.y=W/2;renderRows();
 /* tallenna heti, kun sovellus menee taustalle tai suljetaan */
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+/* taustalla selain pysäyttää pelin: palatessa porukat saavat poissaoloajan hyväkseen samoin kuin uudelleen avatessa */
+let hidAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();hidAt=Date.now();return}
+  const gone=hidAt?Math.min(4*3600,(Date.now()-hidAt)/1000):0;hidAt=0;if(gone<2||noSave)return;
+  const inc=Math.round(simMap(gone));save();
+  if(gone>120&&inc>0&&view==='map'&&$('modal').hidden){$('mcard').innerHTML='<h2>Tervetuloa takaisin</h2><div class="sub">Olit poissa '+Math.round(gone/60)+' min (enintään 4 h lasketaan).</div><table><tr><td>Valuyhtiön tontit</td><td class="good">+'+fmt(inc)+'</td></tr></table><button class="btn" id="mOk" style="width:100%;margin-top:12px">Jatka</button>';$('modal').hidden=false}});
 window.addEventListener('pagehide',save);
 const mapInc=away>120?Math.round(simMap(away)):0;
 if(away>120&&(crewN()>0||mapInc>0)){
