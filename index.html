@@ -515,9 +515,13 @@ const WX={norm:{n:'Pouta',set:1,spray:1,ripe:1,hard:1,pay:1,c:'#7fb3e0'},viil:{n
  pakk:{n:'Pakkanen',set:1.4,spray:1.5,ripe:1.6,hard:1.4,pay:1.3,c:'#bfe3ff'}};
 const wxf=k=>job&&job.wx?WX[job.wx][k]:1;
 const SET=()=>35*(1+0.25*st.ret)*wxf('set'),SPRAY=()=>30*(1+0.25*st.ret)*wxf('spray'),RIPE=()=>7*(1+0.25*st.ret)*wxf('ripe'),HARD=()=>30*(1+0.25*st.ret)*wxf('hard');
-const DRY=5,WIN=8,FREEZE=45;
+const DRY=5,WET=0.03,FREEZE=45;
+/* sateen korjausikkuna kasvaa laatan mukana: 6 m → 12 s, 13 m → 19 s */
+const winLen=n=>6+n,WIN=()=>winLen(N);
+/* urakan aika: 25 s + 0,6 s ruudulta, mutta aina vähintään 65 s, jotta aloittelija ehtii pihalaatan yksin. Sadeurakkaan lisäksi keskimääräinen sade (26 s), kuivuminen ja korjausikkuna */
+const jobTime=(cells,size,tr,wx,rnd=1)=>Math.round(Math.max(65,(25+cells*0.6)*rnd)*(tr?1.25:1)+(wx==='sade'?26+DRY+winLen(size):0));
 let rw,rp,cov,tsp,fp;
-function rainState(){if(!job||job.wx!=='sade')return'none';const e=job.rainAt+job.rainLen;return now<job.rainAt?'before':now<e?'rain':now<e+DRY?'dry':now<e+DRY+WIN?'win':'over'}
+function rainState(){if(!job||job.wx!=='sade')return'none';const e=job.rainAt+job.rainLen;return now<job.rainAt?'before':now<e?'rain':now<e+DRY?'dry':now<e+DRY+WIN()?'win':'over'}
 let pickWx=function(){const r=Math.random();return r<0.4?'norm':r<0.55?'viil':r<0.75?'helle':r<0.9?'sade':'pakk'}
 const src=t=>t===0?0:t===1?1:t===4?2:(job&&job.tr?3:2);
 let wetMsgT=0;
@@ -582,7 +586,7 @@ function genOffers(){
     const tr=st.rep>=12&&Math.random()<0.4,wx=st.rep>=8?pickWx():'norm';
     o.push({n:t.n,size:t.size,shape:shp,g:t.g,tier:t.rep,cls:c,minQ:MINQ[c],tr,wx,
       pay:Math.round(cells*4*CM[c]*(tr?1.35:1)*WX[wx].pay*(0.9+Math.random()*0.3)*(1+st.rep/150)*presMul()),
-      time:Math.round((25+cells*0.6)*(tr?1.25:1)*(0.9+Math.random()*0.2)+(wx==='sade'?30:0))});
+      time:jobTime(cells,t.size,tr,wx,0.9+Math.random()*0.2)});
   }
   st.offers=o;
 }
@@ -750,6 +754,7 @@ function act(k,t,a,me){
   if(t===4&&!(job&&job.tr)){if(me&&now-wetMsgT>1.5){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Hiertoa ei vaadita','#cfd8ff')}return}
   if(t===2&&rs==='rain'){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Sateella ei voi ruiskuttaa','#cfd8ff');SFX.wet()}return}
   if(t===4&&me&&ph[k]===3&&(def[k]&4)){if(now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Kajahtanut, kastele ensin','#c9b6ff');SFX.wet()}return}
+  if(t===2&&rw[k]&&ph[k]===src(2)){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,rs==='win'?'Hierrä märkä kohta ensin':'Vielä märkä','#cfd8ff');SFX.wet()}return}
   const sp=src(t);if(ph[k]!==sp)return;
   if(t===4&&!me&&now-t0[k]<RIPE())return;
   prog[k]+=a;if(prog[k]<1)return;
@@ -767,7 +772,7 @@ function pCell(p){const[x,y]=pPos0(p);const k0=Math.min(N-1,Math.floor(y))*N+Mat
 const canSet=p=>pOk(p)&&ph[pCell(p)]===1&&pt[p]!==1;
 const zone=()=>0.08+0.025*st.up[3];
 function setPoint(p,ok,me){pt[p]=ok?1:2;const[x,y]=pPos(p);if(me&&ok)inc('korkoOk');if(!me)gainXp(3);if(me){ok?SFX.korkoOk():SFX.korkoBad();if(ok)rings.push({x:pad+x*cs,y:pad+y*cs,t:0})}else SFX.korkoBot(ok);addFloat(pad+x*cs,pad+y*cs-14,ok?'Korko oikein!':'Ohi korosta',ok?'#9cf0a8':'#ff8a8a')}
-const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(fp[k]>0&&ph[k]>=2&&ph[k]<=3)return h.role===(ph[k]===3?4:1)&&!(rs==='rain'&&cov[k]);if(fp[k]>0&&(h.role===2||h.role===4))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
+const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(h.role===2&&rw[k])return false;if(fp[k]>0&&ph[k]>=2&&ph[k]<=3)return h.role===(ph[k]===3?4:1)&&!(rs==='rain'&&cov[k]);if(fp[k]>0&&(h.role===2||h.role===4))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
 function waterAt(x,y){
   const gx=(x-pad)/cs,gy=(y-pad)/cs,r=1.2;let n=0;
   for(let j=Math.floor(gy-r);j<=Math.ceil(gy+r);j++)for(let i=Math.floor(gx-r);i<=Math.ceil(gx+r);i++){
@@ -811,7 +816,9 @@ function ageCells(dt){
   if(job.tut)return;
   const S=SET(),P=SPRAY(),rs=rainState(),frz=job.wx==='pakk'&&!st.gear[1];
   if(job.wx==='pakk'&&st.gear[1])job.mc+=dt*0.3;
-  if(rs==='rain'){for(let k=0;k<N*N;k++){if(ph[k]>=1&&ph[k]<=3&&!cov[k])rw[k]=1;if(ph[k]===src(2))t0[k]+=dt}}
+  if(rs==='rain'){for(let k=0;k<N*N;k++){if(ph[k]>=1&&ph[k]<=3&&!cov[k]&&!rw[k]&&Math.random()<dt*WET)rw[k]=1;if(ph[k]===src(2))t0[k]+=dt}}
+  /* märkä pinta ei halkeile kuivumista ja korjausta odottaessa */
+  if(rs==='dry'||rs==='win')for(let k=0;k<N*N;k++)if(rw[k]&&ph[k]===src(2))t0[k]+=dt;
   if(rs==='over'&&!job.rainDone){job.rainDone=1;let n=0;for(let k=0;k<N*N;k++)if(rw[k]){rw[k]=0;def[k]|=8;if(n++<6){const[x,y]=cellXY(k);addFloat(x,y,'Laikukas!','#9cc4ff')}}cov.fill(0);if(n)SFX.hard()}
   if(rs==='dry'||rs==='win')cov.fill(0);
   for(let k=0;k<N*N;k++){
@@ -930,6 +937,7 @@ const SVG_MAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
   SVG_SITE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>';
 /* mitä kannattaa tehdä seuraavaksi: aloittelijan avuksi vilkkuva nappi */
 function nextTool(){if(!job||finishing)return -1;const s=stats();
+  if(rainState()==='win'&&rw.some(v=>v))return 4;
   for(let p=0;p<NX*NB;p++)if(canSet(p))return 3;
   if(s.a<s.L)return 0;if(s.b<s.L)return 1;if(job.tr&&s.h<s.L)return 4;return 2}
 const STEPNO={0:1,3:2,1:3,4:4,5:4,2:5};
@@ -952,7 +960,7 @@ function drawWx0(){
     banner(WX.sade.n+' · '+mmss(job.rainAt+job.rainLen-now),'#9cc4ff')}
   else if(rs==='before'&&job.rainAt-now<10)banner(WX.sade.n+' alkaa '+mmss(job.rainAt-now)+(st.gear[0]&&!job.covered?' · peitä laatta':''),'#9cc4ff');
   else if(rs==='dry'&&rw.some(v=>v))banner('Pinta kuivuu · '+mmss(job.rainAt+job.rainLen+DRY-now),'#cfd8ff');
-  else if(rs==='win'&&rw.some(v=>v))banner('Hierrä vaurioituneet ruudut nyt! '+mmss(job.rainAt+job.rainLen+DRY+WIN-now),'#c9a8ff');
+  else if(rs==='win'&&rw.some(v=>v))banner('Hierrä vaurioituneet ruudut nyt! '+mmss(job.rainAt+job.rainLen+DRY+WIN()-now),'#c9a8ff');
   else{const f=fpTodo();if(f)banner('Jalanjälkiä laatassa! '+(f===3?'Liippaa ja hierrä':f===2?'Hierrä':'Liippaa')+' uudelleen','#ffd27a')}
 }
 const cSKIN='#e0a988';
@@ -2624,7 +2632,7 @@ function tileOffer(k){
   const names=SC[c.sc].tn||TILE_N[Math.min(5,KI())],nm=PI()?TER[t].n+': valu':names[Math.floor(tHash(k*11)*names.length)];
   return{n:nm,size,shape:shp,g:e.g,tier:st.rep,cls:cl,minQ:MINQ[cl],tr,wx,tile:k,sc:c.sc,reg:e.r,
     pay:Math.round((lotPay()*TER[t].tm*3+cells*3*CM[cl])*(tr?1.35:1)*WX[wx].pay),
-    time:Math.round((25+cells*0.6)*(tr?1.25:1)+(wx==='sade'?30:0))};
+    time:jobTime(cells,size,tr,wx)};
 }
 function tileDialog(k,x,y){
   const c=co(),n=mN(),t=terr(k%n,(k/n)|0),self=selfTile(k),busy=c.act.some(a=>a.k===k);
@@ -2775,7 +2783,7 @@ sndUI();
 $('tools').addEventListener('click',()=>{audioInit();SFX.click()});
 $('covB').addEventListener('click',()=>{if(!job)return;job.covered=1;for(let k=0;k<N*N;k++)if(ph[k]>=1&&ph[k]<=3)cov[k]=1;SFX.click();$('covB').hidden=true});
 $('helpB').addEventListener('click',()=>{
-  $('mcard').innerHTML='<h2>Ohjeet</h2><table>'+[['Levitä','Ohjaa pumpun puomia sormella: märkä betoni valuu letkusta soran päälle.'],['Korko','Pidä korkopistettä pohjassa ja päästä, kun viiva on vihreällä. Yksi piste riittää noin 4 × 4 ruudulle.'],['Liippaa','Tasoita märkä betoni ennen kuin se kovettuu (punainen hehku = kiire).'],['Hierrä','Hiertopintaurakoissa: märkä pinta kiiltää. Kun kiilto häviää ja pinta muuttuu mataksi (vihreä välähdys), se on valmis hierrettäväksi. Löysänä hierretty pinta laskee laatua. Violetti hehku = kohta kajahtaa. Ruiskutus vasta hierron jälkeen.'],['Vesi','Kajahtanutta, liian kovaa pintaa ei saa hierrettyä. Kastele se, niin hierto onnistuu taas. Vettä saa käyttää vapaasti, mutta kasteltu pinta laskee laatua (puolet kajahtaneen haitasta).'],['Ruiskuta','Jälkihoitoaine liipatulle pinnalle ajoissa (oranssi hehku = kiire), muuten tulee halkeamia.'],['Suoruusluokka','B, A tai A1 vaatii, että korot on otettu ennen liippausta.'],['Maine','Onnistuminen nostaa, epäonnistuminen ja myöhästyminen laskevat. Maine avaa isommat kohteet.'],['Sää','Helle kiirehtii kaikkea, viileä hidastaa. Sade kastelee ruiskuttamattomat pinnat: kun pinta kuivuu, hierrä kastuneet ruudut lyhyessä ikkunassa, muuten pinta jää laikukkaaksi. Pakkasella ruiskuttamaton betoni jäätyy noin 45 s:ssa ilman talvivalukalustoa.'],['Porukka','Palkkaa Kalustosta ja määrää tehtävät. Palkka juoksee urakan aikana.']].map(r=>'<tr><td style="font-weight:800;vertical-align:top;padding-right:10px">'+r[0]+'</td><td style="text-align:left;font-weight:500;white-space:normal">'+r[1]+'</td></tr>').join('')+'</table><button class="btn" id="mOk" style="width:100%">Sulje</button>';
+  $('mcard').innerHTML='<h2>Ohjeet</h2><table>'+[['Levitä','Ohjaa pumpun puomia sormella: märkä betoni valuu letkusta soran päälle.'],['Korko','Pidä korkopistettä pohjassa ja päästä, kun viiva on vihreällä. Yksi piste riittää noin 4 × 4 ruudulle.'],['Liippaa','Tasoita märkä betoni ennen kuin se kovettuu (punainen hehku = kiire).'],['Hierrä','Hiertopintaurakoissa: märkä pinta kiiltää. Kun kiilto häviää ja pinta muuttuu mataksi (vihreä välähdys), se on valmis hierrettäväksi. Löysänä hierretty pinta laskee laatua. Violetti hehku = kohta kajahtaa. Ruiskutus vasta hierron jälkeen.'],['Vesi','Kajahtanutta, liian kovaa pintaa ei saa hierrettyä. Kastele se, niin hierto onnistuu taas. Vettä saa käyttää vapaasti, mutta kasteltu pinta laskee laatua (puolet kajahtaneen haitasta).'],['Ruiskuta','Jälkihoitoaine liipatulle pinnalle ajoissa (oranssi hehku = kiire), muuten tulee halkeamia.'],['Suoruusluokka','B, A tai A1 vaatii, että korot on otettu ennen liippausta.'],['Maine','Onnistuminen nostaa, epäonnistuminen ja myöhästyminen laskevat. Maine avaa isommat kohteet.'],['Sää','Helle kiirehtii kaikkea, viileä hidastaa. Sade kastelee ruiskuttamattomia pintoja vähitellen, ruutu kerrallaan: kun pinta kuivuu, hierrä kastuneet ruudut ennen kuin aika loppuu (isolla laatalla aikaa on enemmän), muuten pinta jää laikukkaaksi. Pakkasella ruiskuttamaton betoni jäätyy noin 45 s:ssa ilman talvivalukalustoa.'],['Porukka','Palkkaa Kalustosta ja määrää tehtävät. Palkka juoksee urakan aikana.']].map(r=>'<tr><td style="font-weight:800;vertical-align:top;padding-right:10px">'+r[0]+'</td><td style="text-align:left;font-weight:500;white-space:normal">'+r[1]+'</td></tr>').join('')+'</table><button class="btn" id="mOk" style="width:100%">Sulje</button>';
   $('modal').hidden=false});
 $('modal').addEventListener('click',e=>{if(e.target.id==='mOk'){$('modal').hidden=true;if(!job){emptyField();setView('map')}}});
 
