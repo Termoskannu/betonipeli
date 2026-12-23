@@ -4,7 +4,7 @@ Ylhäältä kuvattu idle-peli betonilattioiden valamisesta. Ensin valetaan pihal
 
 ## Pelaa
 
-Peli toimii selaimessa: avaa `index.html`, tai pelaa GitHub Pagesissa, kun se on kytketty päälle (Settings → Pages → Branch: main).
+Peli toimii selaimessa: pelaa osoitteessa https://termoskannu.github.io/betonipeli/ tai avaa `index.html`.
 
 iPhonella: avaa pelin osoite Safarissa ja valitse **Jaa → Lisää Koti-valikkoon**. Peli aukeaa omasta kuvakkeestaan koko näytölle.
 
