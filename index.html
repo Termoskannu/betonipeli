@@ -117,7 +117,7 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
     <button class="tool" data-t="5" id="waB" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.5 4.5 6 7.6 6 10.5a6 6 0 0 1-12 0C6 10.6 8.5 7.5 12 3z"/></svg>Vesi<small>kastelu</small></button>
     <button class="tool" data-t="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h7v11H7z"/><path d="M10.5 10V7h4l2-2M18 3.5l1 1M19.5 7l1 1M18 10l1 1"/></svg>Ruiskuta<small>suoja</small></button>
   </div>
-  <div class="coach" id="coach" hidden><div class="st" id="coSt"></div><b id="coT"></b><p id="coX"></p><div class="acts"><button class="go" id="coGo" hidden>Selvä</button><button class="skip" id="coSkip">Ohita opastus</button></div></div>
+  <div class="coach" id="coach" hidden><div class="st" id="coSt"></div><b id="coT"></b><span id="coPrg"></span><button id="coOpen">Ohje</button><p id="coX"></p><div class="acts"><button class="go" id="coGo" hidden>Selvä</button><button class="skip" id="coSkip">Ohita opastus</button></div></div>
   <div class="hint" id="hint"></div>
   <div class="note">Prototyyppi: grafiikka, ajat ja hinnat ovat alustavia.</div>
 </div>
@@ -452,7 +452,15 @@ body.cine .dock *,body.cine .wrap>*:not(.fig) *,body.title .dock *,body.title .w
 @keyframes hdc{0%{opacity:0}10%,82%{opacity:1}100%{opacity:0}}
 @keyframes hds{0%{transform:scale(1.7);filter:blur(8px)}16%{transform:scale(1);filter:none}100%{transform:scale(1.05)}}
 #hdflow{position:absolute;right:12px;top:calc(152px + env(safe-area-inset-top));text-align:right;font:900 13px/1 Archivo,system-ui,sans-serif;color:#fff6dc;text-shadow:0 2px 0 #2b1d1a,0 0 6px rgba(0,0,0,.5);opacity:0;transform:translateX(18px);transition:opacity .18s,transform .25s cubic-bezier(.2,1.5,.4,1)}
-#hdflow.show{opacity:1;transform:none}body.cine #hdflow{opacity:0}body.injob .coach.coach{top:calc(146px + env(safe-area-inset-top))}#hdflow b{display:block;font-size:34px;font-variant-numeric:tabular-nums;margin:3px 0 6px}
+#hdflow.show{opacity:1;transform:none}body.cine #hdflow{opacity:0}body.injob .coach.coach{top:calc(146px + env(safe-area-inset-top))}
+/* ohje kutistuu yhdeksi riviksi, kun vaihetta aletaan tehdä: laatta jää näkyviin */
+#coPrg,#coOpen{display:none}
+.coach.coach.min{display:flex;align-items:center;gap:10px;padding:0 4px 0 12px;min-height:44px;cursor:pointer}.coach.min[hidden]{display:none}
+.coach.min .st,.coach.min p,.coach.min .acts{display:none}
+.coach.min b{flex:1;margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coach.min #coPrg{display:block;font-weight:900;font-size:15px;color:#ffd65a;font-variant-numeric:tabular-nums}
+.coach.min #coOpen{display:block;min-height:44px;background:none;color:#f4e6c4;text-decoration:underline;padding:0 10px;font-size:14px}
+#hdflow b{display:block;font-size:34px;font-variant-numeric:tabular-nums;margin:3px 0 6px}
 #hdflow em{display:block;width:84px;height:6px;margin-left:auto;background:#2b1d1a;border:1px solid #2b1d1a}#hdflow u{display:block;height:100%;background:currentColor;transform-origin:right}
 #hdflow[data-l="1"]{color:#ffd65a}#hdflow[data-l="2"]{color:#ff9a3c}#hdflow[data-l="2"] b{font-size:40px}#hdflow[data-l="3"]{color:#ff6a4a}#hdflow[data-l="3"] b{font-size:48px}
 #hdcmp{position:fixed;z-index:2;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(580px,calc(100% - 20px));display:flex;gap:6px;pointer-events:none}
@@ -3119,8 +3127,13 @@ const TUT=[
  {t:'Porukka valaa puolestasi',x:'Kun rahaa kertyy, sijoita kartalle betoniasema (ensimmäinen on ilmainen) ja palkkaa työmaaporukka alapaneelista. Porukka valaa aseman lähellä olevia ruutuja itsestään, myös kun peli on kiinni. ⛑️-ruudut ja tähdet valat aina itse.',el:null,btn:'Selvä',map:1},
  {t:'Seuraava valu',x:'Napauta pihalta uutta ruutua ja valitse Valan itse. Nyt on kiire: oikeassa valussa märkä betoni kovettuu noin 35 sekunnissa ja liipattu pinta halkeilee, jos jälkihoito myöhästyy.',el:null,done:()=>!!job,map:1}];
 let pulsed=null;
+/* coMin = opastuksen vaihe, jonka ohje on kutistettu. Uusi vaihe avaa ohjeen taas kokonaan */
+let coMin=-1;
+const coTool=()=>{const m=st.tut>0&&st.tut<5&&TUT[st.tut].el&&TUT[st.tut].el.match(/data-t="(\d)"/);return m?+m[1]:-1};
+function coStart(){if(!job||view!=='site'||st.tut>=5||HD.hold())return;if(st.tut===0){if(tool!==0)return;st.tut=1;save()}if(tool!==coTool()||coMin===st.tut)return;coMin=st.tut;coachTick()}
+function coProg(){if(!job)return'';if(st.tut===2)return pt.reduce((a,v)=>a+(v===1?1:0),0)+' / '+pt.length;const s=stats(),v={1:s.a,3:s.b,4:s.c}[st.tut];return v==null?'':Math.floor(v/s.L*100)+' %'}
 function coachTick(){
-  const c=$('coach');
+  const c=$('coach');c.classList.toggle('min',coMin===st.tut&&view==='site'&&!!job);if(coMin===st.tut)$('coPrg').textContent=coProg();
   if(st.tut>=TUT.length){c.hidden=true;$('hint').hidden=view==='map';if(pulsed){pulsed.classList.remove('pulse');pulsed=null}return}
   if(!$('modal').hidden&&st.tut<5){return}
   const s=TUT[st.tut];if(s.done&&s.done()){st.tut++;save();return coachTick()}
@@ -3131,6 +3144,8 @@ function coachTick(){
   const el=s.el?document.querySelector(s.el):null;if(el!==pulsed){if(pulsed)pulsed.classList.remove('pulse');if(el)el.classList.add('pulse');pulsed=el}
   $('refB').hidden=st.tut<5;
 }
+$('coach').addEventListener('click',()=>{if($('coach').classList.contains('min')){coMin=-1;coachTick()}});
+cv.addEventListener('pointerdown',coStart);$('tools').addEventListener('click',coStart);
 $('coGo').addEventListener('click',()=>{st.tut++;if(st.tut>=TUT.length&&!job){st.offers=[];showOffers()}save();coachTick()});
 $('coSkip').addEventListener('click',()=>{st.tut=TUT.length;if(!job){st.offers=[];showOffers()}save();coachTick()});
 function sndUI(){const b=$('sndB'),o=st.snd!==false;b.classList.toggle('off',!o);b.setAttribute('aria-pressed',o);b.setAttribute('aria-label',o?'Äänet päällä':'Äänet pois')}
