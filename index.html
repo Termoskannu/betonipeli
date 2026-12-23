@@ -2894,7 +2894,7 @@ function specialDialog(s){
    (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
    '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
   $('modal').hidden=false;
-  $('spGo').onclick=()=>{$('modal').hidden=true;setView('site');startJob(f)};
+  $('spGo').onclick=()=>{$('modal').hidden=true;startJob(f);setView('site')};
 }
 function renderCo(){
   const c=co(),done=mComplete(),last=c.sc>=SC.length-1,n=mN(),need=new Set();
