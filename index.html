@@ -3066,26 +3066,32 @@ function lvlOf(r){let x=st.xp[r]||0,l=0;while(x>=XPN(l)){x-=XPN(l);l++}return{l,
 const lvlMul=r=>1+0.06*lvlOf(r).l;
 function gainXp(r){const before=lvlOf(r).l;st.xp[r]=(st.xp[r]||0)+1;if(lvlOf(r).l>before){addFloat(W/2,W*0.3,TOOLS[r].n+'t nousivat tasolle '+(before+1)+'!','#ffc21a');SFX.buy()}}
 function claimable(){const d=daily();return d.tasks.some(t=>!t.cl&&dProg(t)>=t.t)||ACH.some(a=>!st.ach[a.id]&&(st.stats[a.k]||0)>=a.t)}
+/* suoritetut listan alkuun peräkkäin: ensin lunastettavat, sitten lunastetut, muut entisessä järjestyksessä */
+const goalRank=(claimed,full)=>claimed?1:full?0:2;
 function goalsHTML(){
-  const d=daily(),row=(n,dd,prog,tgt,btn)=>'<div class="row"><div><b>'+n+'</b><span>'+dd+'</span><i class="gbar"><u style="width:'+Math.round(Math.min(1,prog/tgt)*100)+'%"></u></i></div>'+btn+'</div>';
+  const d=daily(),row=(n,dd,prog,tgt,btn,id)=>'<div class="row"'+(id?' data-g="'+id+'"':'')+'><div><b>'+n+'</b><span>'+dd+'</span><i class="gbar"><u style="width:'+Math.round(Math.min(1,prog/tgt)*100)+'%"></u></i></div>'+btn+'</div>';
   const hc=hv().c,owned=BOTTLES.filter(b=>hc[b.id]>0).length;
   let h='<h2>Tavoitteet</h2><h3 style="margin:10px 0 0;font-size:16px">Hiivahylly · '+owned+' / '+BOTTLES.length+'</h3><div class="sub">Hiivalaatikoita löytyy laatan reunalta onnistuneiden urakoiden jälkeen. Täydellinen laatu ja nopeus lisäävät mahdollisuutta.</div><div class="hvshelf">'+
    BOTTLES.map(b=>hc[b.id]>0?'<div class="hvs" style="border-color:'+RAR[b.r].c+'">'+bottleSVG(b,54)+'<span>'+b.n+(hc[b.id]>1?' ×'+hc[b.id]:'')+'</span></div>':'<div class="hvs hvq"><b>?</b><span style="color:'+RAR[b.r].c+'">'+RAR[b.r].n+'</span></div>').join('')+'</div>'+
    LEGENDS.map(L=>'<div class="row"><div><b>'+L.n+(hv().u[L.id]?' ✓':'')+'</b><span>'+L.d+' '+(hv().u[L.id]?'Mukana porukassa, kun '+TOOLS[L.role].n.toLowerCase()+' on palkattu.':L.how+'.')+'</span></div></div>').join('')+'';
   h+='<h3 style="margin:10px 0 0;font-size:16px">Päivän tehtävät</h3><div class="sub">Uudet tehtävät joka päivä. Palkkio '+fmt(dReward())+' ja +1 maine.</div>';
-  h+=d.tasks.map((t,i)=>{const p=dProg(t);return row(t.n,p+' / '+t.t,p,t.t,t.cl?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-cd="'+i+'"'+(p<t.t?' disabled':'')+'>Lunasta</button>')}).join('');
+  h+=d.tasks.map((t,i)=>({t,i,o:goalRank(t.cl,dProg(t)>=t.t)})).sort((a,b)=>a.o-b.o).map(({t,i})=>{const p=dProg(t);return row(t.n,p+' / '+t.t,p,t.t,t.cl?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-cd="'+i+'"'+(p<t.t?' disabled':'')+'>Lunasta</button>','d'+i)}).join('');
   h+='<h3 style="margin:14px 0 0;font-size:16px">Saavutukset</h3>';
-  h+=ACH.map(a=>{const p=Math.min(a.t,st.stats[a.k]||0),done=st.ach[a.id];return row(a.n,a.d+(a.r?' · palkkio '+fmt(a.r*presMul()):''),p,a.t,done?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-ca="'+a.id+'"'+(p<a.t?' disabled':'')+'>'+(p<a.t?p+' / '+a.t:'Lunasta')+'</button>')}).join('');
+  h+=ACH.map(a=>({a,o:goalRank(st.ach[a.id],(st.stats[a.k]||0)>=a.t)})).sort((x,y)=>x.o-y.o).map(({a})=>{const p=Math.min(a.t,st.stats[a.k]||0),done=st.ach[a.id];return row(a.n,a.d+(a.r?' · palkkio '+fmt(a.r*presMul()):''),p,a.t,done?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-ca="'+a.id+'"'+(p<a.t?' disabled':'')+'>'+(p<a.t?p+' / '+a.t:'Lunasta')+'</button>',a.id)}).join('');
   h+='<h3 style="margin:14px 0 0;font-size:16px">Porukan tasot</h3><div class="sub">Työmiehet kehittyvät tehdessään. Jokainen taso nopeuttaa sen tehtävän tekijöitä 6 %.</div>';
   h+=TOOLS.map((t,r)=>{const L=lvlOf(r);return row(t.n+'t · taso '+L.l,'+'+Math.round((lvlMul(r)-1)*100)+' % nopeus · '+L.x+' / '+L.need+' kokemusta',L.x,L.need,'')}).join('');
   return h+'<button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';
 }
 function openGoals(){$('mcard').innerHTML=goalsHTML();$('modal').hidden=false}
+/* lunastuksen jälkeen rivit liukuvat uusille paikoilleen */
+function refreshGoals(){const m=$('mcard'),y=m.scrollTop,was={};m.querySelectorAll('[data-g]').forEach(e=>was[e.dataset.g]=e.offsetTop);openGoals();m.scrollTop=y;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  m.querySelectorAll('[data-g]').forEach(e=>{const d=was[e.dataset.g]-e.offsetTop;if(d&&e.animate)e.animate([{transform:'translateY('+d+'px)'},{transform:'none'}],{duration:380,easing:'cubic-bezier(.3,1.3,.5,1)'})})}
 $('goalB').addEventListener('click',()=>{audioInit();SFX.click();openGoals()});
 $('mcard').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.dataset.cd!=null){const t=daily().tasks[+b.dataset.cd];if(t.cl||dProg(t)<t.t)return;t.cl=1;st.m+=dReward();st.rep=Math.min(100,st.rep+1);SFX.win();save();openGoals()}
-  else if(b.dataset.ca!=null){const a=ACH.find(x=>x.id===b.dataset.ca);if(!a||st.ach[a.id]||(st.stats[a.k]||0)<a.t)return;st.ach[a.id]=1;st.m+=Math.round(a.r*presMul());SFX.win();save();openGoals()}
+  if(b.dataset.cd!=null){const t=daily().tasks[+b.dataset.cd];if(t.cl||dProg(t)<t.t)return;t.cl=1;st.m+=dReward();st.rep=Math.min(100,st.rep+1);SFX.win();save();refreshGoals()}
+  else if(b.dataset.ca!=null){const a=ACH.find(x=>x.id===b.dataset.ca);if(!a||st.ach[a.id]||(st.stats[a.k]||0)<a.t)return;st.ach[a.id]=1;st.m+=Math.round(a.r*presMul());SFX.win();save();refreshGoals()}
 });
 
 let prev=performance.now(),uiT=0,saveT=0;
