@@ -433,7 +433,7 @@ body.holding .coach{opacity:0;pointer-events:none;transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){.tool.next{animation:none}}
 </style>
 <style>
-/* ===== EEPPINEN ILME (luonnos): avausruutu, kohtausten tekstit, virtausmittari ===== */
+/* ===== EEPPINEN ILME: avausruutu, kohtausten tekstit, virtausmittari ===== */
 #gl{pointer-events:none}.fig.fig{background:#17151c}
 #hdwipe{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;z-index:4}
 #hdui{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden}
@@ -1812,7 +1812,7 @@ window.__px={pxLandS,pxDesert,pxUkko,pxToCanvas,pxLib,pxSpr,pxHs,pxVn,pxH,pxLit,
 /* valuyhtiön paneelin avaus ja sulkeminen otsikosta */
 try{document.getElementById('coPanel').addEventListener('click',e=>{if(e.target.closest('.pxprog')){pxCoOpen=!pxCoOpen;SFX.click();renderCo()}})}catch(e){}
 
-/* ===== EEPPINEN ILME (luonnos) =====
+/* ===== EEPPINEN ILME =====
    Sama peli, samat säännöt ja samat pikselihahmot. Tämä osa piirtää työmaan WebGL:llä kerroksittain:
    tausta, laatta, hahmot, varjot, heijastukset -> valaistus 1 CSS-pikselin tarkkuudella -> hehku -> kamera ja värit.
    Lisäksi: vuorokauden kulku valun edetessä, betonin aallot, kamera, mukautuva musiikki, virtausmittari, avaus- ja loppukohtaukset.
