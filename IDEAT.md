@@ -13,9 +13,9 @@ Nämä kannattaa siirtää GitHubin Issues-välilehdelle, yksi rivi per issue.
 - [ ] Laser-liippakone (liippauksen kone, kuten levityskone ja robottihierrin)
 - [ ] Tuuli-sää: jälkihoito kiirehtii ja ruiskun suihku leviää
 - [ ] Vuodenajat valuyhtiön kartalle (talvella vesistöt jäätyvät)
-- [ ] Lisää planeettoja Europan jälkeen
+- [ ] Lisää planeettoja Marsin jälkeen (Europa-kuu on toistaiseksi pois pelistä)
 
 ## Tekninen
-- [ ] Keskeneräinen urakka häviää, jos sivu suljetaan: tallenna se
-- [ ] Tallennuksen varmuuskopio (vie/tuo tallennus tekstinä)
+- [x] Keskeneräinen urakka tallentuu ja jatkuu, kun peli avataan uudelleen (#5)
+- [x] Tallennuksen varmuuskopio: vie/tuo tallennus tekstinä (#5)
 - [ ] iPhone-sovellus myöhemmin (Capacitor + pilvikäännös, Apple Developer -tili)
