@@ -1332,7 +1332,8 @@ const BOTTLES=[
  {id:'b10',n:'Hidastin IPA',r:2,g:'#5a2a5a',l:'#e0b0ff'},{id:'b11',n:'Kultapinta',r:2,g:'#6a5010',l:'#ffe27a'},
  {id:'b12',n:'SBL Legenda',r:3,g:'#1b1f22',l:'#ffc21a'}];
 const LEGENDS=[
- {id:'kalevi',n:'Kalevi',role:1,need:r=>BOTTLES.filter(b=>b.r===0).every(b=>(hv().c[b.id]||0)>0),d:'Legendaarinen liippaaja: liippaa 30 % nopeammin.',how:'Kerää kaikki 5 tavallista pulloa'},
+ /* id pysyy vanhana, jotta tallennuksissa avattu liippaaja säilyy */
+ {id:'kalevi',n:'Jammu',role:1,need:r=>BOTTLES.filter(b=>b.r===0).every(b=>(hv().c[b.id]||0)>0),d:'Legendaarinen liippaaja: liippaa 30 % nopeammin.',how:'Kerää kaikki 5 tavallista pulloa'},
  {id:'raimo',n:'Raimo',role:0,need:r=>BOTTLES.filter(b=>b.r===1).every(b=>(hv().c[b.id]||0)>0),d:'Pumppumestari: levittää 30 % nopeammin.',how:'Kerää kaikki 4 harvinaista pulloa'}];
 function hv(){if(!st.hv)st.hv={c:{},u:{}};return st.hv}
 const legendOf=role=>LEGENDS.find(L=>L.role===role&&hv().u[L.id]);
