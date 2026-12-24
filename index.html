@@ -466,7 +466,7 @@ body.cine .dock *,body.cine .wrap>*:not(.fig) *,body.title .dock *,body.title .w
 #hdcmp{position:fixed;z-index:2;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(580px,calc(100% - 20px));display:flex;gap:6px;pointer-events:none}
 #hdcmp button{pointer-events:auto;position:relative;min-height:32px;padding:0 10px;border-radius:6px;border:2px solid #2b1d1a;background:rgba(43,29,26,.72);color:#f4e6c4;font-weight:800;font-size:12.5px;cursor:pointer}
 #hdcmp button::after{content:'';position:absolute;inset:-6px -3px}
-#hdcmp button[hidden]{display:none}#hdcmp button.on{background:#ffc21a;color:#2b1d1a}#hdcmp button.off{text-decoration:line-through;opacity:.65}
+#hdcmp button.off{text-decoration:line-through;opacity:.65}
 #hdcmp button:focus-visible,#splash button:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}
 body.demo #mapB,body.demo #openB,body.demo #goalB{display:none}
 #tools.six .tool.tool{font-size:10.5px;letter-spacing:-.01em}
@@ -2686,7 +2686,7 @@ try{document.getElementById('coPanel').addEventListener('click',e=>{if(e.target.
    Sama peli, samat säännöt ja samat pikselihahmot. Tämä osa piirtää työmaan WebGL:llä kerroksittain:
    tausta, laatta, hahmot, varjot, heijastukset -> valaistus 1 CSS-pikselin tarkkuudella -> hehku -> kamera ja värit.
    Lisäksi: vuorokauden kulku valun edetessä, betonin aallot, kamera, mukautuva musiikki, virtausmittari, avaus- ja loppukohtaukset.
-   HD.on=false piirtää entisen näköisen pelin (nappi "Vertaa vanhaan"). Pelilogiikkaan ja talouteen ei kosketa. */
+   Jos WebGL ei toimi (HD.ok=false), peli piirretään entisellä tavalla. Pelilogiikkaan ja talouteen ei kosketa. */
 const HDCALM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hdMix=(a,b,t)=>a+(b-a)*t,hdCl=(v,a,b)=>Math.max(a,Math.min(b,v)),hdSm=(a,b,v)=>{v=hdCl((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 /* vuorokausi: tunti, taustavalo, aurinko, taivas (heijastuksiin), varjon suunta x ja y, yön määrä, säteet */
@@ -3014,10 +3014,9 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
 };
 HD.init();
 {const d=document.createElement('div');d.id='hdui';d.innerHTML='<i class="b1"></i><i class="b2"></i><div id="hdcard" aria-live="polite"></div><div id="hdflow"><span>Virtaus</span><b></b><em><u></u></em></div>';document.body.appendChild(d);
-  const c=document.createElement('div');c.id='hdcmp';c.innerHTML='<button data-a="cmp">Vertaa vanhaan</button><button data-a="mus">Musiikki</button><button data-a="menu">Alkuun</button>';document.body.appendChild(c);
-  if(!HD.ok)c.firstChild.hidden=true;c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;audioInit();SFX.click();if(b.dataset.a==='cmp'){if(!HD.ok)return;HD.on=!HD.on;b.textContent=HD.on?'Vertaa vanhaan':'Takaisin uuteen';b.classList.toggle('on',!HD.on);document.body.classList.toggle('old',!HD.on);HD.hide();HD.pend=null;HD.intro=0;HD.introL=0;HD.tx=0;if(!HD.on)HD.c.style.display='none';layView=''}
-    else if(b.dataset.a==='mus'){st.mus=st.mus===false;b.classList.toggle('off',st.mus===false);save()}
-    else{if(HD.keep)HD.demoOff();if(!HD.on)c.firstChild.click();HD.title()}})}
+  const c=document.createElement('div');c.id='hdcmp';c.innerHTML='<button data-a="mus">Musiikki</button><button data-a="menu">Alkuun</button>';document.body.appendChild(c);
+  c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;audioInit();SFX.click();if(b.dataset.a==='mus'){st.mus=st.mus===false;b.classList.toggle('off',st.mus===false);save()}
+    else{if(HD.keep)HD.demoOff();HD.title()}})}
 
 function draw(){
   if(layView!==view)layout();
