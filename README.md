@@ -23,7 +23,7 @@ Työnjako:
 ## Pelin rakenne lyhyesti
 
 - **Työmaa:** levitys → korko → liippaus → (hierto) → jälkihoito. Betoni kovettuu ajan kanssa, joten porukan ja ajoituksen hallinta on peli.
-- **Urakat ja maine:** kohteet kasvavat kartan vaiheiden mukana. Maine avaa koneita, ja huono työ laskee sitä.
+- **Urakat ja maine:** kohteet kasvavat kartan vaiheiden mukana, kartan täyttyessä ja jokaisesta valetusta mantereesta (6 metristä 22 metriin). Isoissa valuissa aikaa on ruutua kohden vähemmän, joten ne vaativat koulutetumman porukan ja paremmat työkalut. Tontin ikkuna näyttää suositellun tason. Maine avaa koneita, ja huono työ laskee sitä.
 - **Sää:** helle, viileä, sade (kastuneet ruudut hierretään lyhyessä ikkunassa), pakkanen.
 - **Valuyhtiö:** kartta korttelista kaupunkiin, Suomeen ja pyöritettävälle maapallolle, jolla mantereet valitaan vapaassa järjestyksessä. Betoniasemat, maastot ja tekniikat, erikoisvalut tehdään käsin.
 - **Kohteensa näköiset valut:** jokainen nimetty valu valetaan omaan muotoonsa omassa ympäristössään, ja valmiina se näyttää oikealta kohteelta (85 kohdetta: talot, torit, laiturit, asemat, sauna, navetta, linna, oopperatalo, kuuasema ja niin edelleen). Työmaan taulussa näkyy jo valun aikana kuva valmiista kohteesta. Kuun ja Marsin tonteilla on omat kohteensa, kuten aurinkovoimala ja mönkijätalli.

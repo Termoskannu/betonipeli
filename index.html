@@ -577,8 +577,8 @@ const SET=()=>35*(1+0.25*st.ret)*wxf('set'),SPRAY=()=>30*(1+0.25*st.ret)*wxf('sp
 const DRY=5,WET=0.03,FREEZE=45;
 /* sateen korjausikkuna kasvaa laatan mukana: 6 m → 12 s, 13 m → 19 s */
 const winLen=n=>6+n,WIN=()=>winLen(N);
-/* urakan aika: 25 s + 0,6 s ruudulta, mutta aina vähintään 65 s, jotta aloittelija ehtii pihalaatan yksin. Sadeurakkaan lisäksi keskimääräinen sade (26 s), kuivuminen ja korjausikkuna */
-const jobTime=(cells,size,tr,wx,rnd=1)=>Math.round(Math.max(65,(25+cells*0.6)*rnd)*(tr?1.25:1)+(wx==='sade'?26+DRY+winLen(size):0));
+/* urakan aika: 25 s + 0,6 s ruudulta, mutta aina vähintään 65 s, jotta aloittelija ehtii pihalaatan yksin. Sadan ruudun yli menevältä osalta tulee vain 0,2 s ruudulta, joten iso valu vaatii koulutetun porukan ja paremmat työkalut (recLvl). Sadeurakkaan lisäksi keskimääräinen sade (26 s), kuivuminen ja korjausikkuna */
+const jobTime=(cells,size,tr,wx,rnd=1)=>Math.round(Math.max(65,(25+Math.min(cells,100)*0.6+Math.max(0,cells-100)*0.2)*rnd)*(tr?1.25:1)+(wx==='sade'?26+DRY+winLen(size):0));
 let rw,rp,cov,tsp,fp;
 function rainState(){if(!job||job.wx!=='sade')return'none';const e=job.rainAt+job.rainLen;return now<job.rainAt?'before':now<e?'rain':now<e+DRY?'dry':now<e+DRY+WIN()?'win':'over'}
 let pickWx=function(){const r=Math.random();return r<0.4?'norm':r<0.55?'viil':r<0.75?'helle':r<0.9?'sade':'pakk'}
@@ -3067,13 +3067,14 @@ function draw(){
 /* vaiheet: ki = vaiheen tyyppi (0 aloituskortteli, 2 kaupunki, 3 maa, 4 manner/alue), hub = pyöritettävä pallo, reg = alueen ihmiset ja talot,
    geo = manner piirretään oikean muotoisena. Mantereiden palkka kasvaa sitä mukaa kuin niitä valetaan. */
 const PXHUBN=()=>{const c=co(),H=SC.findIndex(q=>q.hub);let d=0;for(let i=H+1;i<SC.length;i++)if(c.cont&&c.cont[i])d++;return d};
-const pxContSC=(o)=>Object.assign({size:15,job:13,ki:4,get pay(){return Math.round(6000*1.2**PXHUBN())},get t(){return Math.round(5400*1.12**PXHUBN())}},o);
-const pxPlanSC=(o)=>Object.assign({job:7,get size(){return 10+PXHUBN()},get pay(){return Math.round(180*2.3**PXHUBN())},get t(){return 20*4**PXHUBN()},get ki(){return Math.min(4,1+PXHUBN())}},o);
+/* job = tontin valun koko kartan alussa, gr = montako metriä valut kasvavat kartan täyttyessä. Mantereilla ja planeetoilla koko kasvaa myös jokaisesta valetusta alueesta */
+const pxContSC=(o)=>Object.assign({size:15,get job(){return 13+PXHUBN()},job0:13,gr:2,ki:4,get pay(){return Math.round(6000*1.2**PXHUBN())},get t(){return Math.round(5400*1.12**PXHUBN())}},o);
+const pxPlanSC=(o)=>Object.assign({get job(){return 7+2*PXHUBN()},job0:7,gr:2,get size(){return 10+PXHUBN()},get pay(){return Math.round(180*2.3**PXHUBN())},get t(){return 20*4**PXHUBN()},get ki(){return Math.min(4,1+PXHUBN())}},o);
 const SC_E=[
- {n:'Kortteli',size:5,t:16,pay:120,job:6,sp:[],ki:0,ns:0,
+ {n:'Kortteli',size:5,t:16,pay:120,job:6,gr:1,sp:[],ki:0,ns:0,
   tn:['Terassi','Autokatos','Pihakivetys','Grillipaikka','Varaston pohja','Kuistin laatta','Autotallin pohja','Saunan lattia','Pyöräkatos','Leikkipaikka']},
- {n:'Kaupunki',size:8,t:120,pay:700,job:9,sp:['Silta','Stadion'],ki:2,ns:2},
- {n:'Suomi',size:11,t:600,pay:2500,job:11,sp:['Pato','Lentokenttä'],ki:3,ns:3},
+ {n:'Kaupunki',size:8,t:120,pay:700,job:9,gr:2,sp:['Silta','Stadion'],ki:2,ns:2},
+ {n:'Suomi',size:11,t:600,pay:2500,job:11,gr:2,sp:['Pato','Lentokenttä'],ki:3,ns:3},
  {n:'Maapallo',hub:1,size:1,t:1,pay:0,job:13,sp:[],ki:4},
  pxContSC({n:'Eurooppa',reg:0,ns:4,geo:{lon:14,lat:51,span:46},sp:['Satama','Vuoritunneli'],d:'Linnoja, tuulimyllyjä ja ristikkotaloja. Bonjour!',
   tn:['Linnan piha','Tuulimyllyn perustus','Kanavan laituri','Torin kiveys','Rautatieasema','Viinitilan kellari']}),
@@ -4028,7 +4029,7 @@ function mapTap(x,y){
   if(!c.done[k])tileDialog(k,x,y);
 }
 function specialOffer(s){const c=co(),th=TH_OF[s.n];
-  if(th){/* kohteensa näköinen erikoisvalu: koko kohde näkyy kerralla */const e=env(s.k),size=c.sc<2||th==='junction'?14:16,cells=Math.round(size*size*shapeFill(th,size)),tr=KI()>=1;
+  if(th){/* kohteensa näköinen erikoisvalu: koko kohde näkyy kerralla */const e=env(s.k),size=th==='junction'?14:Math.max(c.sc<2?14:16,SC[c.sc].job+3),cells=Math.round(size*size*shapeFill(th,size)),tr=KI()>=1;
     return{n:s.n,size,shape:th,g:e.g,reg:e.r,tier:100,cls:Math.min(3,1+Math.floor(KI()/2)),minQ:85+KI()*2,tr,special:s.k,sc:c.sc,pay:Math.round(lotPay()*12),time:Math.round(jobTime(cells,size,tr)*(th==='junction'?2:1.3))/* silmukoissa on pitkät kävelymatkat */}}
   const size=12,len=24+8*c.sc,cells=size*len;
   return{n:s.n,size,len,slip:1,g:'#6f7273',tier:100,cls:Math.min(3,1+Math.floor(KI()/2)),minQ:85+KI()*2,tr:KI()>=1,special:s.k,sc:c.sc,
@@ -4038,7 +4039,7 @@ function specialDialog(s){
   if(c.done[s.k]){$('mcard').innerHTML='<h2>'+s.n+'</h2><div class="sub">Tämä erikoiskohde on valmis.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';$('modal').hidden=false;return}
   const f=specialOffer(s),busy=!!job;
   $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">'+(f.slip?'Liukuvalu: laatta valetaan pitkänä kaistana. Aina kun takareunan rivi on valmis, työmaa liukuu eteenpäin, valmis lattia jää taakse ja uutta soraa tulee perään. ':'Koko kohde valetaan kerralla sen omaan muotoon, ja valmiina se näyttää oikealta kohteelta. ')+'Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
-   '<tr><td>Koko</td><td>'+(f.slip?'Liukuvalu '+f.size+' × '+f.len:SHAPES[f.shape].n+', '+f.size+' × '+f.size)+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
+   '<tr><td>Koko</td><td>'+(f.slip?'Liukuvalu '+f.size+' × '+f.len:SHAPES[f.shape].n+', '+f.size+' × '+f.size)+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr>'+lvlRow(f)+'<tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+lvlTip(f)+
    (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
    '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
   $('modal').hidden=false;
@@ -4171,14 +4172,21 @@ const TILE_N=[['Terassi','Autokatos','Pihakivetys','Grillipaikka','Varaston pohj
  ['Logistiikkakeskus','Konttisatama','Asema-aukio','Tehdas','Kongressikeskus','Rautatieasema'],['Tori','Tehdas','Kiitotie','Satama','Kaupunginosa','Moottoritie']];
 /* Kuun ja Marsin tontit */
 const TILE_P=[null,['Aurinkovoimala','Mönkijätalli','Asuntomoduuli','Kaukoantennit','Happitehdas'],['Aurinkovoimala','Mönkijätalli','Asuntomoduuli','Perunakasvimaa','Vesisäiliöt']];
+/* kartan täyttyessä valut kasvavat gr metriin asti */
+const jobGrow=()=>{const g=SC[co().sc].gr||0;return Math.min(g,Math.floor(mDoneN()/Math.max(1,mTotal())*(g+1)))};
+/* suositeltu taso valun koon mukaan ja oma taso: porukan koulutuksen ja työkalujen keskiarvo tarvittavissa tehtävissä */
+const recLvl=f=>Math.max(0,Math.round((f.size-6)/2.6));
+const ownLvl=f=>{const R=f.tr?[0,1,2,3,4]:[0,1,2,3];return R.reduce((a,i)=>a+(st.crew[i]?WL(i):0)+st.up[i],0)/R.length/2};
+const lvlRow=f=>{const a=recLvl(f),b=ownLvl(f);return a?'<tr><td>Suositus</td><td class="'+(b>=a-.5?'good':'badc')+'">taso '+a+' (sinulla '+b.toFixed(1).replace('.',',')+')</td></tr>':''};
+const lvlTip=f=>ownLvl(f)<recLvl(f)-.5?'<div class="sub">Iso valu porukkaasi nähden. Kouluta porukkaa ja paranna työkaluja Kalustossa, niin aika riittää.</div>':'';
 function tileOffer(k){
   const c=co(),S=SC[c.sc],n=mN(),t=terr(k%n,(k/n)|0),e=env(k);
   if(st.tut<5)return{n:'Harjoituslaatta',size:6,g:e.g,cls:1,minQ:80,pay:160,time:900,tut:1,tile:k,sc:c.sc,reg:e.r};
-  const size=S.job+(tHash(k*3)<0.5?0:1),nm0=(TILE_P[PI()]||SC[c.sc].tn||TILE_N[Math.min(5,KI())]),nm1=nm0[Math.floor(tHash(k*11)*nm0.length)],shp=TH_OF[nm1]||pickShape(size),cells=Math.round(size*size*shapeFill(shp,size));
+  const size=S.job+jobGrow()+(tHash(k*3)<0.5?0:1),nm0=(TILE_P[PI()]||SC[c.sc].tn||TILE_N[Math.min(5,KI())]),nm1=nm0[Math.floor(tHash(k*11)*nm0.length)],shp=TH_OF[nm1]||pickShape(size),cells=Math.round(size*size*shapeFill(shp,size));
   const ki=KI(),cl=Math.min(3,Math.floor(ki*0.6+tHash(k*7)*1.3)),tr=ki>=1&&tHash(k*5)<0.2+ki*0.08,wx=ki===0&&st.jobs<2?'norm':pickWxEnv(e);
   const nm=nm1||TER[t].n+': valu';
   return{n:nm,size,shape:shp,g:e.g,tier:st.rep,cls:cl,minQ:MINQ[cl],tr,wx,tile:k,sc:c.sc,reg:e.r,
-    pay:Math.round((lotPay()*TER[t].tm*3+cells*3*CM[cl])*(tr?1.35:1)*WX[wx].pay),
+    pay:Math.round((lotPay()*TER[t].tm*3*size/(S.job0||S.job)+cells*3*CM[cl])*(tr?1.35:1)*WX[wx].pay),
     time:Math.round(jobTime(cells,size,tr,wx)*(TS[shp]&&TS[shp].tf||1))};
 }
 function tileDialog(k,x,y){
@@ -4189,7 +4197,7 @@ function tileDialog(k,x,y){
     '<tr><td>Koko</td><td>'+SHAPES[f.shape||'rect'].n+', '+f.size+' × '+f.size+' m</td></tr>'+
     '<tr><td>Sää</td><td style="color:'+WX[f.wx||'norm'].c+'">'+WX[f.wx||'norm'].n+'</td></tr>'+
     '<tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr>'+
-    '<tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+
+    '<tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr>'+lvlRow(f)+'<tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+lvlTip(f)+
     '<div class="sub">'+(self?'⛑️ Oma kohde: tämän valat itse.':busy?'Porukka valaa tätä parhaillaan. Voit myös valaa sen itse.':'Porukka voi valaa tämän aseman kantamalla, mutta itse valamalla saat paremman palkkion.')+'</div>'+
     (job?'<div class="sub">Sinulla on valu kesken. Tee se ensin valmiiksi.</div>':'')+
     '<button class="btn" id="tlGo" style="width:100%;margin-top:10px"'+(job?' disabled':'')+'>Valan itse</button><button class="reset" id="mOk" style="width:100%">Ei nyt</button>';
