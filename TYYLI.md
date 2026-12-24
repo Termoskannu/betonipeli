@@ -38,7 +38,9 @@ Valmiissa laatassa ei näy ruudukkoa, vaan se on yhtä betonia. Vaihe leviää r
 - Valu tehdään kohteen muotoon (esim. sillan kansi tai juoksurata), ja ympärillä näkyy oikea paikka: joki, katsomo, terminaali.
 - Kesken: raudoitus ja muotit. Valmiina: maalaukset, autot, ihmiset ja kalusteet ilmestyvät, ja porukka juhlii laatan takana.
 - Muodon reuna on pehmeä kaari, ei ruutujen portaita. Porukka kulkee laatalla, ei veden tai kentän yli.
-- Uusi kohde koodissa: muoto `thW`, nimi `SHAPES` ja `TH_OF`, ympäristö `thPaint`, valmis ulkoasu `thList`.
+- Työmaan taulussa näkyy valun aikana pieni kuva valmiista kohteesta (`thSign`).
+- Uusi kohde koodissa: yksi rivi `TS`-tauluun. `of` = valujen nimet, `w` = muoto, `bg` = maan väri, `pre` = ympäristön esineet, `fin` = valmis kohde, `tf` = lisäaika kiertelevälle muodolle. Esineet ovat `TP`-taulussa (`tp('nimi', leveys, korkeus, piirto)`).
+- Laatan pitää olla yhtenäinen ja vähintään kaksi ruutua leveä, ja yläreunasta pitää päästä sisään.
 
 ## Värit
 
