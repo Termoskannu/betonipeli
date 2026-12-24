@@ -66,6 +66,7 @@ Kypärän väri kertoo tehtävän:
 | Korkomies | vihreä |
 | Hiertäjä | violetti, ajaa punaista ajettavaa hiertokonetta |
 | Työnjohtaja | valkoinen, viikset ja kahvikuppi kopin ovella |
+| Big A (pomo) | punainen, iso vartalo, viikset, vihaiset kulmat ja megafoni laatan takareunalla |
 
 ## Hahmot
 
@@ -89,7 +90,7 @@ Kypärän väri kertoo tehtävän:
 ## Huumori
 
 - Työmaahuumori puhekuplissa, esim. "Kahvitauko on pyhä. Laatta kerkiää."
-- Ei kiroilua eikä tupakointia. Sarjakuvamainen merkkikiroilu puhekuplassa (esim. 🤬💢 #@%!) on sallittu.
+- Ei kiroilua eikä tupakointia. Sarjakuvamainen merkkikiroilu puhekuplassa (esim. 🤬💢 #@%!) on sallittu. Ainoa poikkeus on Big A:n motto "Saatanan tunarit!".
 
 ## Kuvakulma
 
