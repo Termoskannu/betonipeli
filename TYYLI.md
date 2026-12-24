@@ -90,7 +90,7 @@ Kypärän väri kertoo tehtävän:
 ## Huumori
 
 - Työmaahuumori puhekuplissa, esim. "Kahvitauko on pyhä. Laatta kerkiää."
-- Ei kiroilua eikä tupakointia. Sarjakuvamainen merkkikiroilu puhekuplassa (esim. 🤬💢 #@%!) on sallittu. Ainoa poikkeus on Big A:n motto "Saatanan tunarit!".
+- Ei kiroilua eikä tupakointia. Sarjakuvamainen merkkikiroilu puhekuplassa (esim. 🤬💢 #@%!) on sallittu.
 
 ## Kuvakulma
 

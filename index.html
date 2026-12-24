@@ -2684,7 +2684,7 @@ function pxBoss(g,list){if(!pxBG||!pxBG.door)return;const x=pxBG.door[0]-OX,y=px
    Hoputtaa ja huutaa megafoniin sen mukaan, mitä valussa pitää juuri nyt tehdä. Ei vaikuta pelin kulkuun eikä tallennu.
    Uusi huuto: lisää rivi BIGA-tauluun oikean tilanteen kohdalle (enintään noin 38 merkkiä, jotta se mahtuu puhelimeen). */
 const BIGA={
-  motto:['Saatanan tunarit!'],/* Big A:n motto: ensimmäinen huuto, uudet viat laatassa ja välillä muuten vain */
+  motto:['Vatun tunarit!'],/* Big A:n motto: ensimmäinen huuto, uudet viat laatassa ja välillä muuten vain */
   0:['Betonia muottiin! Ei tässä koko päivää ole!','Levitä, levitä! Auto odottaa!','Lisää massaa! Mitä te säästelette?!'],
   3:['Korko kohdilleen! Ei sinne päin!','Mittaa se korko! Silmä ei ole laseri!'],
   1:['Liippa käteen ja liippaamaan!','Liippaa! Haluan nähdä naamani siitä!','Pitkää vetoa! Ei sitä silitetä!'],
@@ -2717,10 +2717,10 @@ const BIGA_TAPAUS={
   soitto:()=>[['huuto',2.8,bigAPick('Mitä velliä tämä on?!','Tämähän on hernekeittoa!','Kuka tämän massan on sekoittanut?!')],['luuri',1.8,''],
     ['luuri',2.8,bigAPick('BETONIASEMA! Tilasin betonia, en puuroa!','Haloo! Missä tästä on sementti?!','Kuka siellä nukkuu sekoittimen ääressä?!')],
     ['luuri',2.6,bigAPick('Öö... reseptin mukaan se on hyvää.','Hetki, yhdistän... tuut tuut.','Se on ihan normaalia massaa.'),BIGA_ASEMA],
-    ['luuri',2.8,bigAPick('Seuraava kuorma kuntoon, TAI TULEN SINNE!','Reseptin?! Kenen, mummosi?!','Saatanan tunarit!')]],
+    ['luuri',2.8,bigAPick('Seuraava kuorma kuntoon, TAI TULEN SINNE!','Reseptin?! Kenen, mummosi?!','Vatun tunarit!')]],
   asema:()=>[['huuto',2.8,bigAPick('Nyt riitti! Lähden betoniasemalle!','Tämän massan minä vien takaisin ITSE!')],['ulos'],['aja'],['poissa',1.6,''],
     ['poissa',2.8,bigAPick('KUKA TÄÄLLÄ VASTAA LAADUSTA?!','TÄTÄKÖ TE KUTSUTTE BETONIKSI?!')],['poissa',2.4,bigAPick('Anteeksi, Big A! Korjataan heti!','Apua, se tuli tänne!'),BIGA_ASEMA],
-    ['poissa',2.6,bigAPick('Saatanan tunarit!','ENSI KERRALLA TULEN AIKAISEMMIN!')],['palaa'],['huuto',2.8,bigAPick('Noin! Nyt tulee kunnon betonia!','Asia hoidettu. Mitä te tuijotatte? Töihin!')]]};
+    ['poissa',2.6,bigAPick('Vatun tunarit!','ENSI KERRALLA TULEN AIKAISEMMIN!')],['palaa'],['huuto',2.8,bigAPick('Noin! Nyt tulee kunnon betonia!','Asia hoidettu. Mitä te tuijotatte? Töihin!')]]};
 /* tapaukset valua kohti: useimmiten ei mitään, muuten puhelu, käynti asemalla tai molemmat */
 const bigAPlan=()=>{const q=Math.random();return q<0.6?[]:q<0.8?['soitto']:q<0.9?['asema']:['soitto','asema']};
 const bigAKehu=c=>/^kehu|^loppu$/.test(c);
