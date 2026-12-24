@@ -67,6 +67,7 @@ Kypärän väri kertoo tehtävän:
 | Hiertäjä | violetti, ajaa punaista ajettavaa hiertokonetta |
 | Työnjohtaja | valkoinen, viikset ja kahvikuppi kopin ovella |
 | Big A (pomo) | valkoinen, iso vartalo, viikset, vihaiset kulmat ja megafoni laatan takareunalla, taustalla musta Range Rover |
+| Vanha konkari (yksi porukasta) | oman tehtävänsä väri, valkoinen tukka, parta ja tuuheat kulmakarvat |
 
 ## Hahmot
 

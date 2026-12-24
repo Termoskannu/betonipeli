@@ -1791,7 +1791,7 @@ const PXUK=[
 ".....BBBBBnn.BBBBnn.....",
 ".....NNNNNNN.NNNNNN.....",
 ];
-const PXHAIR=[['#9a5c34','#6e3e22'],['#3c2a1e','#261a12'],['#b8b2a8','#8c867c'],['#d89a3a','#a86c22']];
+const PXHAIR=[['#9a5c34','#6e3e22'],['#3c2a1e','#261a12'],['#b8b2a8','#8c867c'],['#d89a3a','#a86c22'],['#f6f3ec','#c2bcb0']];/* 4 = vanhan konkarin valkoinen tukka */
 function pxUkko(o){
   o=Object.assign({hel:'#ffc21a',look:0,beard:false,tool:null,skin:0},o);
   const OX=8,OY=5,W=40,H=48,g=Array.from({length:H},()=>Array(W).fill(null));
@@ -1841,6 +1841,7 @@ function pxUkko(o){
   if(o.pose==='cheer'){for(let y=19;y<=31;y++){for(let x=1;x<=5;x++)base[y][x]='.';for(let x=19;x<=23;x++)base[y][x]='.'}
     base[19][5]='Y';base[19][18]='y';}
   if(o.fringe){for(const x of[6,7,8,9,10,13,14])pt(x,7,'R');pt(6,8,'r');pt(7,8,'R');pt(8,8,'r')}
+  if(o.old){/* vanha konkari: tuuheat valkoiset kulmat */for(const x of[7,8,9,14,15,16])pt(x,9,'R');pt(6,9,'r');pt(17,9,'r')}
   if(o.glasses){for(const[x,y]of[[7,10],[10,10],[7,11],[10,11],[13,10],[16,10],[13,11],[16,11],[11,10],[12,10],[8,12],[9,12],[14,12],[15,12]])pt(x,y,'o')}
   if(o.stache){for(const x of[9,10,11,12,13,14])pt(x,13,'R');pt(10,14,'m');pt(13,14,'S');pt(11,14,'m');pt(12,14,'m')}
   const armShift=(x0,x1,dy)=>{if(!dy)return;const ys=[];for(let y=22;y<=31;y++)ys.push(y);const old=base.map(r=>r.slice());
@@ -1855,7 +1856,7 @@ function pxUkko(o){
     [[12,"......RR......RR......".slice(0)]];
     for(const[x,y,c]of[[6,12,bd],[17,12,bd],[6,13,bc],[17,13,bd],[7,13,bc],[16,13,bc],[8,13,bc],[9,13,bc],[14,13,bc],[15,13,bd],[6,14,bd],[7,14,bc],[8,14,bc],[9,14,bc],[10,14,bc],[11,14,bc],[12,14,bc],[13,14,bc],[14,14,bc],[15,14,bd],[16,14,bd],[17,14,bd],[7,15,bd],[8,15,bc],[9,15,bc],[10,15,bc],[11,15,bc],[12,15,bc],[13,15,bd],[14,15,bd],[15,15,bd],[16,15,bd],[9,16,bd],[10,16,bd],[11,16,bd],[12,16,bd],[13,16,bd]])set(OX+x,OY+y,c);
     set(OX+10,OY+13,pal.m);set(OX+11,OY+13,pal.m);set(OX+12,OY+13,pal.m);set(OX+13,OY+13,pal.m);
-    set(OX+10,OY+12,bc);set(OX+13,OY+12,bc);set(OX+11,OY+12,bd);set(OX+12,OY+12,bd)}
+    set(OX+10,OY+12,bc);set(OX+13,OY+12,bc);set(OX+11,OY+12,bd);set(OX+12,OY+12,bd);if(o.old&&o.mouth==='open'){set(OX+11,OY+14,pal.M);set(OX+12,OY+14,pal.M)}}
   // alueen hattu siviilille: cowboyhattu, olkihattu tai kirjava huivi
   if(o.civ&&o.civ.hat){const C=o.civ,hc=C.hatc||'#a8723a',hd=pxDrk(hc,0.3),hl=pxLit(hc,0.25),S2=(x,y,c)=>set(OX+x,OY+y,c);
     if(C.hat==='cow'){for(let x=0;x<24;x++){S2(x,5,x===0||x===23?hd:hl);S2(x,6,hd)}for(let y=-3;y<5;y++)for(let x=6;x<18;x++){if(y===-3&&x>10&&x<13)continue;S2(x,y,y>=3?'#3a2418':x<8?hl:x>15?hd:hc)}}
@@ -2591,11 +2592,55 @@ function pxToast(s){const f=((pxT*2.4+s.seed)|0)%2;return[{pose:'cheer',eyes:f?'
 /* betonilätäkkö levittäjän jalkoihin */
 function pxPuddle(g,px,py,r){r=Math.max(2,Math.min(7,r));for(const[rr,c]of[[r+1,'#8a8c86'],[r,'#b8bab4']]){g.fillStyle=c;for(let j=-rr*0.5-1;j<=rr*0.5+1;j++){const hw=Math.round(rr*Math.sqrt(Math.max(0,1-(j/(rr*0.5+1))**2)));g.fillRect(Math.round(px-hw),Math.round(py+j),hw*2+1,1)}}
   const q=(pxT*14)%r;g.fillStyle='#dcdeda';for(let a=0;a<16;a++){const an=a/16*6.283;g.fillRect(Math.round(px+Math.cos(an)*q),Math.round(py+Math.sin(an)*q*0.5),1,1)}}
+/* ---- vanha konkari: porukan noin 65-vuotias mies, joka hokee omiaan ----
+   Yksi palkatuista työmiehistä. Tekee työnsä kuten muutkin, joten ei vaikuta pelin kulkuun eikä tallennu.
+   Uusi juttu: lisää loppu KONK_KANADA- tai KONK_IMU-tauluun (enintään noin 40 merkkiä, jotta se mahtuu puhelimeen). */
+const KONK=[['Törötörö!'],['Täh?']];
+/* jutut: alku ja sen perään aina eri loppu omassa kuplassaan */
+const KONK_KANADA=['...karhu piti linjarin toista päätä.','...pakkasta oli 50, ja oltiin T-paidassa.','...laatta oli kahdella aikavyöhykkeellä.','...hirvi käveli laatan yli. Sai potkut.','...majava söi muotit. Kahdesti.',
+  '...vatupassi jäätyi. Mentiin arvaamalla.','...massaan meni siirappia. Hyvin piti.','...pomo puhui englantia. Nyökyteltiin.','...liippa veistettiin itse. Kirveellä.','...kaukalo valettiin erätauolla.'];
+const KONK_IMU=['...imuri vei veden, hatun ja työnjohtajan.','...laatta oli kuiva ennen kuin auto lähti.','...imuri vei kahvitkin. Juotiin betonia.','...saappaat jäi laattaan. Siellä ne on.','...ei ollut kännyköitä. Huudettiin vaan.',
+  '...selkä oli suora ja lattia vino.','...naapurin mattokin lähti imuriin.','...lattia oli niin suora, että itketti.','...Jammukin oli vasta kesäpoika.','...minulla oli vielä molemmat polvet.'];
+const KONK_JUTUT=[...KONK_KANADA.map(t=>['Kanadassa 69, kun tehtiin...',t]),...KONK_IMU.map(t=>['Sillon imubetonin aikaan...',t]),['Kanadassa 69, kun tehtiin...','...sillon imubetonin aikaan...','...niin mitä minä olinkaan sanomassa?']];
+/* pakka: sama juttu tulee uudestaan vasta, kun kaikki on kerrottu, eikä samaa alkua kuulla monta kertaa putkeen */
+let konkPakka=[],konkAlku='';
+const konkJuttu=()=>{if(!konkPakka.length)konkPakka=KONK_JUTUT.map(j=>[Math.random(),j]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
+  let i=konkPakka.findIndex(j=>j[0]!==konkAlku);if(i<0)i=0;const j=konkPakka.splice(i,1)[0];konkAlku=j[0];return j};
+const PXKONK={look:4,old:1,stache:1,beard:true,fringe:0,wide:1,skin:0};
+const konkD=t=>1.7+t.length*0.045;/* kuplan kesto sekunteina: pitempi teksti ehditään lukea */
+let konk={job:null};
+/* pitkään laatalla viihtyvät ensin: liippaaja, korkomies, jälkihoitaja, levittäjä, hiertäjä */
+const konkari=()=>{for(const r of[1,3,2,0,4]){const h=helpers.find(o=>o.role===r&&!o.mach);if(h)return h}return null};
+const konkSays=()=>konk.job===job&&konk.say&&!konk.mute?konk.say[0]:'';
+function konkSay(L){konk.say=L.slice();konk.t=0;konk.mute=false;
+  if(L[0]==='Törötörö!')[233,294,233,294].forEach((f,q)=>beep(f,0.13,'sawtooth',0.03,q*0.15));
+  else if(L[0]==='Täh?')beep(170,0.22,'triangle',0.07,0,300);
+  else for(let q=0;q<5;q++)beep(130+Math.random()*40,0.1,'triangle',0.05,q*0.16,110)}
+/* Big A:n huuto kestää: puhuuko hän juuri nyt ja missä */
+const bigATalks=()=>bigA.job===job&&(bigA.ev?!!bigA.ev[0][2]:!!bigA.txt&&bigA.t<2.8);
+function konkStep(h,x,y){
+  if(!job||HD.attract||st.tut<TUT.length)return;/* kuten Big A: ei alkuruudussa eikä harjoituksessa */
+  if(konk.job!==job)konk={job,say:null,t:0,wait:5,last:-1,big:false,end:false};
+  const K=konk,dt=HD.hold()||HD.intro>0?0:pxDt,big=bigATalks();if(!dt)return;
+  /* kuplat eivät saa mennä päällekkäin: Big A jyrää ja ilmoitusnauha peittää. Keskeytynyt juttu jatkuu, kun on taas tilaa */
+  const by=pad+(finishing>0?N*cs*0.72:0),block=(big&&Math.abs(bigA.x-x)<230&&Math.abs(by-y)<60)||(!finishing&&pxT-banT<0.2&&y<pad+70);
+  if(K.big&&!big&&!K.say&&!finishing&&Math.random()<0.35)K.wait=0,K.tah=true;K.big=big;
+  if(K.say){K.t+=dt;const next=()=>{K.say.shift();K.t=0;if(!K.say.length){K.say=null;K.wait=7+Math.random()*6}};
+    if(h.leaving||h.gone||(finishing>0&&!K.end))K.say=null;
+    else if(block){if(!K.mute){K.mute=true;if(K.t>1.2)next();else K.t=0}else K.t=0}
+    else if(K.mute){K.mute=false;K.t=0}else if(K.t>konkD(K.say[0]))next();
+    if(K.say||!finishing)return}
+  if(h.leaving||h.gone||block)return;
+  if(finishing>0){if(!K.end){K.end=true;konkSay(KONK[0])}return}
+  K.wait-=dt;if(K.wait>0)return;
+  /* ensin juttu, sitten vuorotellen lyhyitä hokemia ja juttuja, kuitenkin juttuja enemmän */
+  const lyh=K.tah||(K.last===2&&Math.random()<0.55),i=K.tah?1:Math.random()*2|0;K.tah=false;K.last=lyh?i:2;konkSay(lyh?KONK[i]:konkJuttu())}
 /* ---- apulaiset ---- */
 function pxHelper(g,h,i,list){
   const party=finishing>0,pq=THK&&party?thPartyXY(i+1):null,x=pq?pq[0]:hX(h),y=pq?pq[1]:pad+h.y*cs,s=pxState(h),moving=pxTrack(s,x,y),role=h.role;
   if(h.mach){list.push({y,f:()=>pxMachine(g,h,x,y,s,moving)});return}
-  const look=pxCrewLook(role,helpers.filter((o,j)=>j<i&&o.role===role&&!o.mach).length);
+  const look=pxCrewLook(role,helpers.filter((o,j)=>j<i&&o.role===role&&!o.mach).length),vk=h===konkari();
+  if(vk){Object.assign(look,PXKONK);konkStep(h,x,y)}
   const hq=h.q>=0,tgt=hq||(role===3?h.t>=0:h.t>=0&&h.t<N*N),working=!moving&&!h.leaving&&tgt&&(role!==3||hq||(h.w||0)>0);
   let op={},bob=0;
   const kj=!party&&toast();
@@ -2607,7 +2652,9 @@ function pxHelper(g,h,i,list){
   else[op,bob]=pxIdle(s,role===1||role===3);
   const urgent=working&&role===1&&h.t>=0&&ph[h.t]===1&&now-t0[h.t]>SET()*0.55;
   if(urgent){op=Object.assign({},op,{eyes:'wide',mouth:'grit'})}
+  const vs=vk&&konkSays();if(vs)op=Object.assign({},op,{eyes:vs==='Täh?'?'wide':op.eyes==='blink'?'open':op.eyes,mouth:(pxT*6|0)%2?'open':'flat'});
   if(role===0&&!hq&&!moving&&!party&&behind()&&!s.emo&&Math.random()<pxDt*0.5)pxEmote(s,'!');
+  if(vs)list.push({y:y+0.1,f:()=>pxSpeech(g,x,y-(role===4&&!kj&&!h.leaving?72:50),vs,konk.t)});
   list.push({y,f:()=>{
     if(role===4&&kj){/* kuski nousee koneen viereen */const mx=Math.round(x-42),my=Math.round(y-44);pxShadowE(g,x,y+4,40,6);g.drawImage(pxRiderBack(),mx,my);g.drawImage(pxRider(),mx,my);HD.cast(pxRider(),x,y+4,mx,my);pxUkkoAt(g,'c4',Object.assign({},look,{tool:null}),op,x,y+12,0,bob,s);return}
     if(role===4&&!h.leaving){pxRide(g,look,party?{pose:'cheer',eyes:'happy',mouth:'open',armUp:(pxT*5|0)%2}:working?{eyes:'focus',mouth:'flat'}:op,x,y,s,working||party?pxT*16:moving?pxT*8:0,working||moving);return}
