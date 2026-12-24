@@ -8,6 +8,8 @@ Peli toimii selaimessa: pelaa osoitteessa https://termoskannu.github.io/betonipe
 
 iPhonella: avaa pelin osoite Safarissa ja valitse **Jaa → Lisää Koti-valikkoon**. Peli aukeaa omasta kuvakkeestaan koko näytölle.
 
+Isoja karttoja voi zoomata nipistämällä, hiiren rullalla tai napeista − ja +, ja lähennettyä karttaa siirretään sormella.
+
 ## Miten peliä kehitetään
 
 Koko peli on yhdessä tiedostossa, `index.html`. Koodia ei tarvitse kirjoittaa itse: kerro Claudelle (esim. Claude Code), mitä haluat muuttaa, ja se tekee muutoksen ja tallentaa sen tänne.
