@@ -1378,7 +1378,7 @@ function endJob(){
   rows.push(['Suoruusluokka '+CO[cl]+' (vaadittu '+CO[job.cls]+')',clsOK?'✓':'✗',clsOK]);
   rows.push(['Laatu '+q+' % (vaadittu '+job.minQ+' %)',qOK?'✓':'✗',qOK]);
   rows.push(['Aika '+mmss(el)+' / '+mmss(job.time),late?'myöhässä':'✓',!late]);
-  if(job.pad)rows.push(['KJKK, kaikki jauhot kiinni',job.kj?'✓':'jäi saamatta',!!job.kj]);
+  if(job.pad)rows.push([job.kj?'KJKK: kaikki jauhot kiinni, kaljat juotu':'KJKK: kaikki jauhot kiinni',job.kj?'✓':'jäi saamatta',!!job.kj]);
   if(clsOK&&qOK){rd=Math.round((3+Math.round(job.size/4)+(job.tr?1:0)+job.cls+(cl-job.cls)*2+(q>=98?1:0))*repMul(job))}else if(job.tut){rd=2}else{pay*=0.5;rd=-8}
   if(job.tut&&st.tut<5)st.tut=5;
   if(late){pay*=0.7;rd-=4}
