@@ -24,7 +24,7 @@ Työnjako:
 - **Urakat ja maine:** kohteet kasvavat kartan vaiheiden mukana. Maine avaa koneita, ja huono työ laskee sitä.
 - **Sää:** helle, viileä, sade (kastuneet ruudut hierretään lyhyessä ikkunassa), pakkanen.
 - **Valuyhtiö:** kartta korttelista kaupunkiin, Suomeen ja pyöritettävälle maapallolle, jolla mantereet valitaan vapaassa järjestyksessä. Betoniasemat, maastot ja tekniikat, erikoisvalut tehdään käsin.
-- **Kohteensa näköiset valut:** silta, stadion, pato, lentokenttä, satama, moottoritieliittymä, laskeutumisalusta, terassi, leikkipaikka ja autotallin pohja valetaan omaan muotoonsa omassa ympäristössään, ja valmiina ne näyttävät oikealta kohteelta. Muut erikoisvalut ovat liukuvaluja.
+- **Kohteensa näköiset valut:** jokainen nimetty valu valetaan omaan muotoonsa omassa ympäristössään, ja valmiina se näyttää oikealta kohteelta (85 kohdetta: talot, torit, laiturit, asemat, sauna, navetta, linna, oopperatalo, kuuasema ja niin edelleen). Työmaan taulussa näkyy jo valun aikana kuva valmiista kohteesta. Kuun ja Marsin tonteilla on omat kohteensa, kuten aurinkovoimala ja mönkijätalli.
 - **Maamerkit:** jokaisella mantereella on muutama tunnettu kohde oikealla paikallaan (esim. Kiinan muuri, Fuji, Eiffel-torni, Gizan pyramidit, Uluru). Ne jäävät pystyyn, kun niiden ympäristö valetaan.
 - **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus.
 - **Tavoitteet:** päivän tehtävät, saavutukset ja porukan tasot.
