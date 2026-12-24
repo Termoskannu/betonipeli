@@ -8,6 +8,8 @@ Peli toimii selaimessa: pelaa osoitteessa https://termoskannu.github.io/betonipe
 
 iPhonella: avaa pelin osoite Safarissa ja valitse **Jaa → Lisää Koti-valikkoon**. Peli aukeaa omasta kuvakkeestaan koko näytölle.
 
+Isoja karttoja voi zoomata nipistämällä, hiiren rullalla tai napeista − ja +, ja lähennettyä karttaa siirretään sormella.
+
 ## Miten peliä kehitetään
 
 Koko peli on yhdessä tiedostossa, `index.html`. Koodia ei tarvitse kirjoittaa itse: kerro Claudelle (esim. Claude Code), mitä haluat muuttaa, ja se tekee muutoksen ja tallentaa sen tänne.
@@ -23,7 +25,7 @@ Työnjako:
 - **Työmaa:** levitys → korko → liippaus → (hierto) → jälkihoito. Betoni kovettuu ajan kanssa, joten porukan ja ajoituksen hallinta on peli.
 - **Urakat ja maine:** kohteet kasvavat kartan vaiheiden mukana. Maine avaa koneita, ja huono työ laskee sitä.
 - **Sää:** helle, viileä, sade (kastuneet ruudut hierretään lyhyessä ikkunassa), pakkanen.
-- **Valuyhtiö:** kartta korttelista kaupunkiin, Suomeen ja pyöritettävälle maapallolle, jolla mantereet valitaan vapaassa järjestyksessä. Betoniasemat, maastot ja tekniikat, erikoisvalut tehdään käsin. Isoja karttoja voi zoomata nipistämällä, hiiren rullalla tai napeista − ja +, ja lähennettyä karttaa siirretään sormella.
+- **Valuyhtiö:** kartta korttelista kaupunkiin, Suomeen ja pyöritettävälle maapallolle, jolla mantereet valitaan vapaassa järjestyksessä. Betoniasemat, maastot ja tekniikat, erikoisvalut tehdään käsin.
 - **Kohteensa näköiset valut:** silta, stadion, pato, lentokenttä, satama, moottoritieliittymä, laskeutumisalusta, terassi, leikkipaikka ja autotallin pohja valetaan omaan muotoonsa omassa ympäristössään, ja valmiina ne näyttävät oikealta kohteelta. Muut erikoisvalut ovat liukuvaluja.
 - **Maamerkit:** jokaisella mantereella on muutama tunnettu kohde oikealla paikallaan (esim. Kiinan muuri, Fuji, Eiffel-torni, Gizan pyramidit, Uluru). Ne jäävät pystyyn, kun niiden ympäristö valetaan.
 - **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus.
