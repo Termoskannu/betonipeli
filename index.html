@@ -463,6 +463,11 @@ body.cine .dock *,body.cine .wrap>*:not(.fig) *,body.title .dock *,body.title .w
 #hdflow b{display:block;font-size:34px;font-variant-numeric:tabular-nums;margin:3px 0 6px}
 #hdflow em{display:block;width:84px;height:6px;margin-left:auto;background:#2b1d1a;border:1px solid #2b1d1a}#hdflow u{display:block;height:100%;background:currentColor;transform-origin:right}
 #hdflow[data-l="1"]{color:#ffd65a}#hdflow[data-l="2"]{color:#ff9a3c}#hdflow[data-l="2"] b{font-size:40px}#hdflow[data-l="3"]{color:#ff6a4a}#hdflow[data-l="3"] b{font-size:48px}
+#mzoom{position:fixed;z-index:2;left:max(10px,calc(50% - 290px));bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px}
+#mzoom[hidden]{display:none}
+#mzoom button{width:48px;height:48px;border-radius:6px;border:3px solid #2b1d1a;background:#ffd65a;color:#2b1d1a;font:900 26px/1 Archivo,system-ui,sans-serif;padding:0;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 #c89a1a,0 3px 0 2px #4a3022}
+#mzoom button:disabled{background:#cdbb92;color:#8a7657;box-shadow:0 3px 0 #a8976f,0 3px 0 2px #4a3022}
+#mzoom button:focus-visible{outline:3px solid #fff6dc;outline-offset:2px}
 #hdcmp{position:fixed;z-index:2;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(580px,calc(100% - 20px));display:flex;gap:6px;pointer-events:none}
 #hdcmp button{pointer-events:auto;position:relative;min-height:32px;padding:0 10px;border-radius:6px;border:2px solid #2b1d1a;background:rgba(43,29,26,.72);color:#f4e6c4;font-weight:800;font-size:12.5px;cursor:pointer}
 #hdcmp button::after{content:'';position:absolute;inset:-6px -3px}
@@ -884,7 +889,38 @@ function applyAt(x,y){
   if(tool===0&&Math.random()<0.5)splats.push({x,y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,t:0});
   if(tool===2)for(let q=0;q<2;q++)mist.push({x:x+(Math.random()-.5)*r*cs*1.6,y:y+(Math.random()-.5)*r*cs*1.6,t:0});
 }
-const pos=e=>{const r=cv.getBoundingClientRect();return HD.inv(e.clientX-r.left-OX,e.clientY-r.top-OY)};
+/* ===== Kartan zoomaus: nipistys, rulla ja napit. Ruutu = maailma * z + (x, y), jossa maailma on kartta ilman zoomausta (CSS-pikseleinä) ===== */
+const MZ={z:1,x:0,y:0,to:null,k:'',p:new Map(),pan:false,mv:0,
+  /* lähimmillään tontti on noin 72 px, joten pienten karttojen (piha) zoomaus jää pois */
+  max(){if(view!=='map'||pxHubOn())return 1;mLayout();const m=Math.min(3,72/mCs);return m<1.3?1:m},
+  clamp(){this.x=Math.max(VW*(1-this.z),Math.min(0,this.x));this.y=Math.max(VH*(1-this.z),Math.min(0,this.y))},
+  /* zoomaa niin, että ruudun kohta (sx, sy) pysyy paikallaan */
+  at(z,sx,sy){z=Math.max(1,Math.min(this.max(),z));const f=z/this.z;this.x=sx-(sx-this.x)*f;this.y=sy-(sy-this.y)*f;this.z=z;this.clamp()},
+  step(d){const c=this.to?this.to.z:this.z,z=Math.max(1,Math.min(this.max(),d>0?c*1.6:c/1.6));this.to={z:z<1.1?1:z}},
+  tick(){const k=PI()+'|'+co().sc+'|'+VW,m=this.max();if(this.k!==k){this.k=k;this.z=1;this.x=this.y=0;this.to=null}
+    if(this.to){const e=HDCALM?1:Math.min(1,pxDt*10),d=this.to.z-this.z;if(Math.abs(d)<.01||e===1){this.at(this.to.z,VW/2,OY+W/2);this.to=null}else this.at(this.z+d*e,VW/2,OY+W/2)}
+    this.at(this.z,0,0);const b=$('mzoom'),t=this.to?this.to.z:this.z;b.hidden=m<=1||pxCoOpen;b.firstChild.disabled=t<=1.001;b.lastChild.disabled=t>=m-.001},
+  base(){ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr)},
+  frame(){this.tick();const z=this.z;ctx.setTransform(dpr*z,0,0,dpr*z,Math.round((this.x+OX*z)*dpr),Math.round((this.y+OY*z)*dpr));try{drawMap();HD.map()}finally{this.base()}},
+  inv(x,y){return{x:(x+OX-this.x)/this.z-OX,y:(y+OY-this.y)/this.z-OY}},
+  mid(){const[a,b]=[...this.p.values()];return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))}}};
+{const b=document.createElement('div');b.id='mzoom';b.hidden=true;b.innerHTML='<button type="button" aria-label="Loitonna karttaa">−</button><button type="button" aria-label="Lähennä karttaa">+</button>';document.body.appendChild(b);
+  b.firstChild.onclick=()=>{SFX.click();MZ.step(-1)};b.lastChild.onclick=()=>{SFX.click();MZ.step(1)};
+  const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},P=MZ.p;
+  /* nämä ajetaan ennen pelin omia kuuntelijoita: kaksi sormea zoomaa, yksi siirtää lähennettyä karttaa, muu menee pelille */
+  cv.addEventListener('pointerdown',e=>{if(e.isPrimary)P.clear();if(MZ.max()<=1){P.clear();return}
+    P.set(e.pointerId,xy(e));MZ.to=null;MZ.mv=0;
+    if(P.size>1){MZ.pan=false;down=false;mDown=null;try{cv.setPointerCapture(e.pointerId)}catch(_){}e.stopImmediatePropagation();return}
+    /* työn alla olevan tontin pyyhkäisy nopeuttaa porukkaa myös lähennettynä */
+    const q=pos(e),n=mN(),i=Math.floor((q.x-mPad)/mCs),j=Math.floor((q.y-mPad)/mCs);MZ.pan=MZ.z>1.01&&!(i>=0&&j>=0&&i<n&&j<n&&co().act.some(a=>a.k===j*n+i))});
+  cv.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const v=xy(e);
+    if(P.size>1){const a=MZ.mid();P.set(e.pointerId,v);const c=MZ.mid();MZ.x+=c.x-a.x;MZ.y+=c.y-a.y;MZ.at(MZ.z*c.d/a.d,c.x,c.y);e.stopImmediatePropagation();return}
+    P.set(e.pointerId,v);if(!MZ.pan)return;e.stopImmediatePropagation();const dx=v[0]-o[0],dy=v[1]-o[1];MZ.mv+=Math.hypot(dx,dy);
+    if(mDown){mDown.moved=MZ.mv;if(MZ.mv<12)return}MZ.x+=dx;MZ.y+=dy;MZ.clamp()});
+  const up=e=>{if(!P.delete(e.pointerId))return;if(P.size)MZ.pan=true;else if(e.type==='pointercancel')mDown=null};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{if(MZ.max()<=1)return;e.preventDefault();MZ.to=null;const[x,y]=xy(e);MZ.at(MZ.z*Math.exp(-Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?20:1)))*(e.ctrlKey?.012:.004)),x,y)},{passive:false})}
+const pos=e=>{const r=cv.getBoundingClientRect();if(view==='map')return MZ.inv(e.clientX-r.left-OX,e.clientY-r.top-OY);return HD.inv(e.clientX-r.left-OX,e.clientY-r.top-OY)};
 const gauge=()=>0.5-0.5*Math.cos(hold.t*Math.PI*2*(1.1-0.1*st.up[3]));
 cv.addEventListener('pointerdown',e=>{if(HD.skip())return;if(finishing>0&&HD.act()&&!HD.attract){if(finishing>1.9)finishing=99;return}if(HD.hold())return;if(box&&!box.open&&view==='site'){openBox();return}down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(view==='map'){mDown={moved:0};mapSwipe(last.x,last.y);return}
@@ -2224,7 +2260,7 @@ void main(){vec2 S=v*uR;vec2 P=(S-uR*.5)/uCam.z+uR*.5+uCam.xy;
  c=mix(c,c*c*(3.-2.*min(c,1.)),.22);c=min(c,.72)+(1.-exp(-max(c-.72,0.)*2.4))*.27;
  vec2 q=v-.5;c*=1.-dot(q*vec2(.9,1.),q)*uVig;c+=(hs(S+fract(uT)*91.)-.5)*.016;gl_FragColor=vec4(c,1);}`;
 const HDMAP=HDN+`
-uniform vec2 uR;uniform float uT,uHub,uLon,uTilt,uPl,uDay;uniform vec3 uGlb;uniform vec4 uBx;
+uniform vec2 uR;uniform float uT,uHub,uLon,uTilt,uPl,uDay;uniform vec3 uGlb,uZm;uniform vec4 uBx;
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mix(vn(i.xy+f.xy+i.z*17.),vn(i.xy+f.xy+(i.z+1.)*17.),f.z);return a;}
 void main(){vec2 P=floor(v*uR/2.)*2.+1.;vec4 o=vec4(0);
  if(uHub>.5){vec2 d=(P-uGlb.xy)/uGlb.z;float r=length(d);vec3 at=uPl<.5?vec3(.25,.55,1.):uPl<1.5?vec3(.5,.55,.65):vec3(1.,.45,.22);vec2 sn=normalize(vec2(-.6,-.62));
@@ -2236,7 +2272,7 @@ void main(){vec2 P=floor(v*uR/2.)*2.+1.;vec4 o=vec4(0);
   vec2 sp=vec2(uR.x*.06,uR.y*.17);float z=length(P-sp);o.rgb+=vec3(1.,.85,.6)*(exp(-z/16.)*1.1+exp(-z/90.)*.35)+vec3(1.,.9,.7)*exp(-abs(P.y-sp.y)/2.)*exp(-abs(P.x-sp.x)/90.)*.4;
   float st=step(.9982,hs(floor(P/2.)))*step(1.04,r);o.rgb+=vec3(.8,.9,1.)*st*(.5+.5*sin(uT*2.+hs(floor(P/2.)+4.)*40.));
   float ni=fb(P*.006+vec2(uT*.004,3.));if(r>1.)o.rgb+=mix(vec3(.10,.05,.26),vec3(.03,.16,.24),vn(P*.004))*smoothstep(.45,.85,ni)*.7;}
- else{vec2 w=vec2(uT*3.2,uT*1.1);float c=fb((P-w)*.0068),s=fb((P-w-vec2(26.,38.))*.0068);float sh=smoothstep(.56,.68,s)*.24;o=vec4(vec3(.05,.04,.16)*sh,sh);
+ else{P=(P-uZm.xy)/uZm.z;vec2 w=vec2(uT*3.2,uT*1.1);float c=fb((P-w)*.0068),s=fb((P-w-vec2(26.,38.))*.0068);float sh=smoothstep(.56,.68,s)*.24;o=vec4(vec3(.05,.04,.16)*sh,sh);
   vec2 e=max(uBx.xy-P,P-uBx.zw);float ed=smoothstep(-10.,70.,max(e.x,e.y));float a=smoothstep(.565,.60,c)*mix(.08,.72,ed);vec3 k=mix(vec3(.80,.84,.95),vec3(1.),smoothstep(.60,.72,c));k*=mix(vec3(1.),vec3(1.,.93,.84),.7);
   if(uPl>.5)a=0.;o=vec4(k*a+o.rgb*(1.-a),a+o.a*(1.-a));
   o.rgb+=vec3(1.,.72,.34)*exp(-length(P/uR-vec2(-.05,-.02))*2.6)*.30;}
@@ -2356,14 +2392,14 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
   spark(x,y,n,cols,v,gr){for(let i=0;i<n&&this.hp.length<260;i++){const a=Math.random()*6.28,s=(v||120)*(.35+Math.random()*.8);this.hp.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.8-(gr===0?0:60),t:0,d:.5+Math.random()*.8,r:1+Math.random()*2.4,c:cols[i%cols.length],g:gr})}},
   /* ---- kartta ja pallo: pilvet, valo ja ilmakehä kartan päällä ---- */
   map(){if(!this.act()){return}this.size();const g=this.g;this.c.style.display='';if(cv.nextSibling!==this.c)cv.after(this.c);const hub=pxHubOn(),L=hub?pxHubLay():{cx:0,cy:0,R:1},n=mN();
-    this.use(this.pM,{uF:-1,uR:[this.vw,this.vh],uT:(HDCALM?0:pxT)%5000,uHub:hub?1:0,uLon:pxHub.lon*Math.PI/180,uTilt:pxHub.tilt*Math.PI/180,uPl:PI(),uDay:1,uGlb:[L.cx+OX,L.cy+OY,L.R],uBx:hub?[0,0,0,0]:[OX+mPad,OY+mPad,OX+mPad+n*mCs,OY+mPad+n*mCs]});g.disable(g.BLEND);this.draw(null);
+    this.use(this.pM,{uF:-1,uR:[this.vw,this.vh],uT:(HDCALM?0:pxT)%5000,uHub:hub?1:0,uLon:pxHub.lon*Math.PI/180,uTilt:pxHub.tilt*Math.PI/180,uPl:PI(),uDay:1,uGlb:[L.cx+OX,L.cy+OY,L.R],uZm:[MZ.x,MZ.y,MZ.z],uBx:hub?[0,0,0,0]:[OX+mPad,OY+mPad,OX+mPad+n*mCs,OY+mPad+n*mCs]});g.disable(g.BLEND);this.draw(null);
     /* juuri valmistunut tontti välähtää */
     const c=co(),k=c.sc+'|'+PI();if(this.dk!==k||!this.ds){this.dk=k;this.ds=new Set();for(let q=0;q<n*n;q++)if(c.done[q])this.ds.add(q)}else if(!hub)for(let q=0;q<n*n;q++)if(c.done[q]&&!this.ds.has(q)){this.ds.add(q);const[x,y]=mXY(q);this.pops=(this.pops||[]).concat({x,y,t:0});this.spark(x,y,10,['#ffd65a','#fff6c8'],90)}
     ctx.save();ctx.globalCompositeOperation='lighter';for(const p of this.pops||[]){p.t+=pxDt*1.3;const a=1-p.t;if(a<=0)continue;this.glow(p.x,p.y,mCs*(.8+p.t*1.6),'#ffd65a',a*.8);ctx.globalAlpha=a;pxRing(ctx,p.x,p.y,mCs*(.4+p.t*1.3),mCs*(.4+p.t*1.3),'#fff6c8')}this.pops=(this.pops||[]).filter(p=>p.t<1);
     for(const p of this.hp){if(p.m)continue;p.t+=pxDt;p.x+=p.vx*pxDt;p.y+=p.vy*pxDt;p.vy+=200*pxDt;const b=Math.max(0,1-p.t/p.d);this.glow(p.x,p.y,p.r*3,p.c,b*.6);ctx.globalAlpha=b;pxR(ctx,p.x,p.y,2,2,p.c)}this.hp=this.hp.filter(p=>p.t<p.d);ctx.restore()},
   /* ---- siirtymä: betoni valuu vanhan näkymän päälle ja laskee pois ---- */
   snap(){if(!this.act()||HDCALM||!this.drawn||this.attract)return;const t=performance.now();if(this.old&&t-this.oldT<400)return;const old=pxCanvas(VW,VH),og=old.getContext('2d');
-    try{if(view==='site'){if(!job&&!pxLastJob)return;this.site();og.drawImage(this.c,0,0,VW,VH);og.drawImage(cv,0,0,VW,VH)}else{drawMap();this.map();og.drawImage(cv,0,0,VW,VH);og.drawImage(this.c,0,0,VW,VH)}this.old=old;this.oldT=t}catch(e){this.old=null}},
+    try{if(view==='site'){if(!job&&!pxLastJob)return;this.site();og.drawImage(this.c,0,0,VW,VH);og.drawImage(cv,0,0,VW,VH)}else{MZ.frame();og.drawImage(cv,0,0,VW,VH);og.drawImage(this.c,0,0,VW,VH)}this.old=old;this.oldT=t}catch(e){this.old=null}},
   wipe(){if(!this.act()||HDCALM||!this.old||this.attract)return;const old=this.old;this.old=null;let o=$('hdwipe');if(o)o.remove();o=document.createElement('canvas');o.id='hdwipe';const w=Math.ceil(VW/3),h=Math.ceil(VH/3);
     o.width=w;o.height=h;document.querySelector('.fig').appendChild(o);const g=o.getContext('2d'),n=Math.ceil(w/5)+1,dl=[],tex=this.wt||(this.wt=(()=>{const c=pxCanvas(128,128),q=c.getContext('2d');for(let y=0;y<128;y++)for(let x=0;x<128;x++){const v=pxVn(x,y,5,2)*.6+pxVn(x,y,2,3)*.4;q.fillStyle=v>.62?'#b9bbb5':v>.42?'#a3a59f':v>.3?'#8f918b':'#7b7d78';q.fillRect(x,y,1,1)}return c})()),pt=g.createPattern(tex,'repeat');for(let i=0;i<n;i++)dl.push(pxVn(i,0,3,view.length)*.5+Math.random()*.12);
     const t0=performance.now();this.whoosh();const fr=()=>{const t=(performance.now()-t0)/1000;if(t>1.25||!o.isConnected){o.remove();return}g.clearRect(0,0,w,h);
@@ -2482,7 +2518,8 @@ HD.init();
 
 function draw(){
   if(layView!==view)layout();
-  if(view==='map'){drawMap();HD.map();HD.drawn=true;return}
+  if(view==='map'){MZ.frame();HD.drawn=true;return}
+  if(!$('mzoom').hidden)$('mzoom').hidden=true;
   if(HD.act())HD.site();else pxDrawSite();HD.drawn=true;
 }
 
@@ -3299,10 +3336,10 @@ function drawMap(){
   /* uuden aseman paikat sykkivät */
   if(placing||moving>=0){const pu=0.15+0.2*(0.5+0.5*Math.sin(pxT*6));ctx.fillStyle='#ffd65a';ctx.globalAlpha=pu;const in2=Math.max(1,Math.round(2*k));
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*n+i,tt=terr(i,j);if(!mValid(i,j)||c.plants.includes(q)||((tt===3||tt===5)&&!c.done[q]))continue;ctx.fillRect(mPad+i*mCs+in2,mPad+j*mCs+in2,mCs-2*in2,mCs-2*in2)}ctx.globalAlpha=1;
-    cBanner(ctx,placing?'Napauta paikkaa uudelle asemalle':'Napauta uutta paikkaa · siirto '+fmt(moveCost()),'#ffc21a',6)}
+    ctx.save();MZ.base();cBanner(ctx,placing?'Napauta paikkaa uudelle asemalle':'Napauta uutta paikkaa · siirto '+fmt(moveCost()),'#ffc21a',6);ctx.restore()}
   if(moving>=0){const[x,y]=mXY(moving),R=mCs*0.6+((pxT*8|0)%2);pxRing(ctx,x,y,R,R,'#ffc21a');pxRing(ctx,x,y,R+1,R+1,'#ffc21a')}
-  ctx.textAlign='center';ctx.font='900 13px Archivo,system-ui,sans-serif';ctx.lineJoin='round';
-  for(const f of floats){ctx.globalAlpha=Math.max(0,1-f.t);ctx.lineWidth=4;ctx.strokeStyle='#2b1d1a';ctx.strokeText(f.s,f.x,f.y-f.t*30);ctx.fillStyle=f.col;ctx.fillText(f.s,f.x,f.y-f.t*30)}
+  ctx.textAlign='center';ctx.font='900 '+13/MZ.z+'px Archivo,system-ui,sans-serif';ctx.lineJoin='round';
+  for(const f of floats){ctx.globalAlpha=Math.max(0,1-f.t);ctx.lineWidth=4/MZ.z;ctx.strokeStyle='#2b1d1a';ctx.strokeText(f.s,f.x,f.y-f.t*30/MZ.z);ctx.fillStyle=f.col;ctx.fillText(f.s,f.x,f.y-f.t*30/MZ.z)}
   ctx.globalAlpha=1;ctx.textAlign='start'}
 /* valuyhtiön paneeli: kartan valmiusaste ylimmäksi */
 /* paneeli on oletuksena kiinni, jotta kartta näkyy; avautuu otsikosta, sulkeutuu aseman sijoittamisen ajaksi */
