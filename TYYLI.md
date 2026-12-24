@@ -66,7 +66,7 @@ Kypärän väri kertoo tehtävän:
 | Korkomies | vihreä |
 | Hiertäjä | violetti, ajaa punaista ajettavaa hiertokonetta |
 | Työnjohtaja | valkoinen, viikset ja kahvikuppi kopin ovella |
-| Big A (pomo) | punainen, iso vartalo, viikset, vihaiset kulmat ja megafoni laatan takareunalla |
+| Big A (pomo) | valkoinen, iso vartalo, viikset, vihaiset kulmat ja megafoni laatan takareunalla, taustalla musta Range Rover |
 
 ## Hahmot
 

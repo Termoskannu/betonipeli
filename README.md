@@ -31,7 +31,7 @@ Työnjako:
 - **Maamerkit:** jokaisella mantereella on muutama tunnettu kohde oikealla paikallaan (esim. Kiinan muuri, Fuji, Eiffel-torni, Gizan pyramidit, Uluru). Ne jäävät pystyyn, kun niiden ympäristö valetaan.
 - **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus.
 - **Työmaaperehdytykset:** kun omalla työmaalla on uusi vaara (esim. helle, vesi, hiertokone, Kuu), työnjohtaja käy ennen valua läpi kolme sääntöä ja yhden kysymyksen. Kukin aihe tulee kerran, ja käydyt löytyvät Tavoitteiden perehdytyskortista.
-- **Big A:** kiukkuinen pomo kulkee laatan reunalla ja huutaa megafoniin, mitä pitää tehdä seuraavaksi ja mihin on kiire. Kun valu etenee hyvin, hän leppyy ja alkaa kehua porukkaa. Hän tulee mukaan harjoituksen jälkeen eikä vaikuta palkkaan tai laatuun.
+- **Big A:** kiukkuinen pomo kulkee laatan reunalla ja huutaa megafoniin, mitä pitää tehdä seuraavaksi ja mihin on kiire. Kun valu etenee hyvin, hän leppyy ja alkaa kehua porukkaa. Jos betoni ei miellytä, hän soittaa betoniasemalle tai ajaa sinne itse mustalla Range Roverillaan huutamaan. Hän tulee mukaan harjoituksen jälkeen eikä vaikuta palkkaan tai laatuun.
 - **Tavoitteet:** päivän tehtävät, saavutukset ja porukan tasot.
 
 Tallennus on selaimen muistissa (localStorage, avain `betoni3`). Keskeneräinen urakka tallentuu mukana, joten se jatkuu, kun peli avataan uudelleen. Kalusto-valikon kohdasta **Tallennus** pelin voi viedä tekstinä talteen tai toiseen laitteeseen ja tuoda takaisin.
