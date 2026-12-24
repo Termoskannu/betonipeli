@@ -29,6 +29,8 @@ Kohderyhmä: yläasteikäisistä ylöspäin. Huumori on työmaamaista, mutta pel
 | Märkä | Tumma, kuprulainen betoni |
 | Liipattu | Vaaleampi, vaakasuorat liippausjäljet |
 | Hierretty | Hiertokoneen kaarikuviot |
+| Sirotettu (sirotelattia) | Rakeinen harmaanruskea jauho, joka tummuu kosteudesta |
+| Koneliipattu (sirotelattia) | Tumma, kiiltävä pinta ja kaarikuviot |
 | Jälkihoidettu | Hieman tummempi, tasainen pinta |
 
 Valmiissa laatassa ei näy ruudukkoa, vaan se on yhtä betonia. Vaihe leviää rosoisesti ruutujen yli eikä suorakaiteina.

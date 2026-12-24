@@ -23,6 +23,7 @@ Työnjako:
 ## Pelin rakenne lyhyesti
 
 - **Työmaa:** levitys → korko → liippaus → (hierto) → jälkihoito. Betoni kovettuu ajan kanssa, joten porukan ja ajoituksen hallinta on peli.
+- **Padec-sirotelattiat:** hallit, varastot, autotallit ja muut sisälattiat. Liippauksen jälkeen levitetään sirote, ja se ajetaan kiinni koneella. Kun kaikki jauhot ovat kiinni, porukka saa KJKK-kaljat ja tekee loppuvalun 25 % nopeammin. Pikakokeilu: alkuruudun näytösvalu Sirotelattia.
 - **Urakat ja maine:** kohteet kasvavat kartan vaiheiden mukana. Maine avaa koneita, ja huono työ laskee sitä.
 - **Sää:** helle, viileä, sade (kastuneet ruudut hierretään lyhyessä ikkunassa), pakkanen.
 - **Valuyhtiö:** kartta korttelista kaupunkiin, Suomeen ja pyöritettävälle maapallolle, jolla mantereet valitaan vapaassa järjestyksessä. Betoniasemat, maastot ja tekniikat, erikoisvalut tehdään käsin.
