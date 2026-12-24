@@ -29,6 +29,7 @@ Työnjako:
 - **Kohteensa näköiset valut:** jokainen nimetty valu valetaan omaan muotoonsa omassa ympäristössään, ja valmiina se näyttää oikealta kohteelta (85 kohdetta: talot, torit, laiturit, asemat, sauna, navetta, linna, oopperatalo, kuuasema ja niin edelleen). Työmaan taulussa näkyy jo valun aikana kuva valmiista kohteesta. Kuun ja Marsin tonteilla on omat kohteensa, kuten aurinkovoimala ja mönkijätalli.
 - **Maamerkit:** jokaisella mantereella on muutama tunnettu kohde oikealla paikallaan (esim. Kiinan muuri, Fuji, Eiffel-torni, Gizan pyramidit, Uluru). Ne jäävät pystyyn, kun niiden ympäristö valetaan.
 - **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus.
+- **Työmaaperehdytykset:** kun omalla työmaalla on uusi vaara (esim. helle, vesi, hiertokone, Kuu), työnjohtaja käy ennen valua läpi kolme sääntöä ja yhden kysymyksen. Kukin aihe tulee kerran, ja käydyt löytyvät Tavoitteiden perehdytyskortista.
 - **Tavoitteet:** päivän tehtävät, saavutukset ja porukan tasot.
 
 Tallennus on selaimen muistissa (localStorage, avain `betoni3`). Keskeneräinen urakka tallentuu mukana, joten se jatkuu, kun peli avataan uudelleen. Kalusto-valikon kohdasta **Tallennus** pelin voi viedä tekstinä talteen tai toiseen laitteeseen ja tuoda takaisin.

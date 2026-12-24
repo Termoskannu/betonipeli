@@ -491,6 +491,15 @@ body.demo #mapB,body.demo #openB,body.demo #goalB{display:none}
 .hdt button:active{transform:translateY(4px);box-shadow:0 1px 0 #1e120c}
 @media(max-height:560px){#splash.hdt{padding-top:14px}#hdlogo{width:min(50vw,340px)}.hdt .play{min-height:48px}}
 @media (prefers-reduced-motion:reduce){#hdcard.go{animation:hdf 2.5s both!important}@keyframes hdf{0%,80%{opacity:1}100%{opacity:0}}}
+/* työmaaperehdytys */
+.inbos{display:flex;align-items:flex-end;gap:10px;margin:6px 0 10px}.inbos img{width:80px;height:96px;flex:none;image-rendering:pixelated}
+.inbos p{margin:0 0 22px;padding:9px 12px;background:#fffaf0;color:#2b1d1a;border:3px solid #2b1d1a;border-radius:6px;font-weight:700;font-size:14px;line-height:1.35}
+.inr{margin:0 0 12px;padding-left:18px;font-size:14px;line-height:1.4}.inr li{margin:0 0 5px}.inr li::marker{color:#ffc21a}
+.inq{display:block;font-size:15px;line-height:1.35}
+.ina{display:grid;gap:8px;margin:8px 0}.ina button{min-height:44px;padding:8px 12px;text-align:left;font:inherit;font-size:14px;font-weight:700;line-height:1.3;color:#2b1d1a;background:#f4e6c4;border:3px solid #2b1d1a;border-radius:6px;cursor:pointer}
+.ina button:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}.ina button:disabled{cursor:default;opacity:.55}.ina button.ok{background:#8fdc7a;opacity:1}.ina button.no{background:#ff9a86;opacity:1}
+.ina button.ok::before{content:'✓ '}.ina button.no::before{content:'✗ '}
+.inx{font-size:14px;line-height:1.4;margin:0 0 10px}#inSkip{margin-top:0}
 </style>
 <div class="modal" id="modal" hidden><div class="mcard" id="mcard"></div></div>
 
@@ -4042,7 +4051,7 @@ function specialDialog(s){
    (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
    '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
   $('modal').hidden=false;
-  $('spGo').onclick=()=>{$('modal').hidden=true;startJob(f);setView('site')};
+  $('spGo').onclick=()=>{$('modal').hidden=true;induct(f,()=>{startJob(f);setView('site')})};
 }
 function renderCo(){
   const c=co(),done=mComplete(),last=c.sc>=SC.length-1,n=mN(),need=new Set();
@@ -4096,7 +4105,7 @@ $('coPanel').addEventListener('click',e=>{
   save();renderCo();
 });
 function newPlanet(){
-  const old=PL().n,nPI=(PI()+1)%PLANETS.length,p=(st.pres||0)+1,keep={snd:st.snd,stats:st.stats,ach:st.ach,xp:st.xp,daily:st.daily,hv:st.hv};st=fresh();Object.assign(st,keep);st.pres=p;st.pIdx=nPI;st.mapV=3;st.tut=TUT.length;st.m=500;job=null;inc('planets');applyPlanet();save();
+  const old=PL().n,nPI=(PI()+1)%PLANETS.length,p=(st.pres||0)+1,keep={snd:st.snd,stats:st.stats,ach:st.ach,xp:st.xp,daily:st.daily,hv:st.hv,ind:st.ind};st=fresh();Object.assign(st,keep);st.pres=p;st.pIdx=nPI;st.mapV=3;st.tut=TUT.length;st.m=500;job=null;inc('planets');applyPlanet();save();
   $('mcard').innerHTML='<h2>'+old+' on valettu umpeen!</h2><div class="sub">Koko taivaankappale on nyt yhtä betonilaattaa.</div><table><tr><td>Seuraava kohde</td><td>'+PL().n+'</td></tr><tr><td>Pysyvä tuottobonus</td><td class="good">+'+Math.round((presMul()-1)*100)+' %</td></tr></table><div class="sub">'+PL().d+' Porukan tasot ja saavutukset säilyvät.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Aloita: '+PL().n+'</button>';
   $('modal').hidden=false;setView('site');tabsUI();renderRows();
 }
@@ -4194,7 +4203,7 @@ function tileDialog(k,x,y){
     (job?'<div class="sub">Sinulla on valu kesken. Tee se ensin valmiiksi.</div>':'')+
     '<button class="btn" id="tlGo" style="width:100%;margin-top:10px"'+(job?' disabled':'')+'>Valan itse</button><button class="reset" id="mOk" style="width:100%">Ei nyt</button>';
   $('modal').hidden=false;SFX.click();
-  $('tlGo').onclick=()=>{$('modal').hidden=true;startJob(f);setView('site')};
+  $('tlGo').onclick=()=>{$('modal').hidden=true;induct(f,()=>{startJob(f);setView('site')})};
 }
 function regProg(ri){const n=mN();let a=0,d=0;for(let k=0;k<n*n;k++){if(!mValid(k%n,(k/n)|0)||regOf(k)!==ri)continue;a++;if(co().done[k])d++}return a?d/a:1}
 const regNextOK=()=>isGlobe()&&co().reg.every(ri=>regProg(ri)>=0.4)&&co().reg.length<REG.length;
@@ -4234,6 +4243,7 @@ const ACH=[
  {id:'a12',n:'Erikoismies',d:'5 erikoisvalua',k:'specials',t:5,r:50000},
  {id:'a13',n:'Tonttikuningas',d:'500 tonttia valuyhtiöllä',k:'lots',t:500,r:1000000},
  {id:'a14',n:'Planeetanvalaja',d:'Valaa planeetta umpeen',k:'planets',t:1,r:0},
+ {id:'a16',n:'Turvallisuus ensin',d:'Käy 6 työmaaperehdytystä',k:'induct',t:6,r:800},
  {id:'a15',n:'Aurinkokunnan urakoitsija',d:'Valaa neljä planeettaa',k:'planets',t:4,r:0}];
 const DPOOL=[{k:'okJobs',t:3,n:'Tee 3 hyväksyttyä urakkaa'},{k:'korkoOk',t:15,n:'Ota 15 korkoa oikein'},{k:'cellsMe',t:150,n:'Valmista itse 150 työvaihetta'},
  {k:'fastJobs',t:1,n:'Valmista urakka 30 % etuajassa'},{k:'wxJobs',t:1,n:'Onnistu urakassa erikoissäässä'},{k:'clsA',t:1,n:'Tee A-luokan laatta'},{k:'perfect',t:1,n:'Tee virheetön laatta'}];
@@ -4262,10 +4272,85 @@ function goalsHTML(){
   h+=d.tasks.map((t,i)=>({t,i,o:goalRank(t.cl,dProg(t)>=t.t)})).sort((a,b)=>a.o-b.o).map(({t,i})=>{const p=dProg(t);return row(t.n,p+' / '+t.t,p,t.t,t.cl?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-cd="'+i+'"'+(p<t.t?' disabled':'')+'>Lunasta</button>','d'+i)}).join('');
   h+='<h3 style="margin:14px 0 0;font-size:16px">Saavutukset</h3>';
   h+=ACH.map(a=>({a,o:goalRank(st.ach[a.id],(st.stats[a.k]||0)>=a.t)})).sort((x,y)=>x.o-y.o).map(({a})=>{const p=Math.min(a.t,st.stats[a.k]||0),done=st.ach[a.id];return row(a.n,a.d+(a.r?' · palkkio '+fmt(a.r*presMul()):''),p,a.t,done?'<span class="good" style="font-weight:800">✓</span>':'<button class="buy" data-ca="'+a.id+'"'+(p<a.t?' disabled':'')+'>'+(p<a.t?p+' / '+a.t:'Lunasta')+'</button>',a.id)}).join('');
+  h+=inCardHTML();
   h+='<h3 style="margin:14px 0 0;font-size:16px">Porukan tasot</h3><div class="sub">Työmiehet kehittyvät tehdessään. Jokainen taso nopeuttaa sen tehtävän tekijöitä 6 %.</div>';
   h+=TOOLS.map((t,r)=>{const L=lvlOf(r);return row(t.n+'t · taso '+L.l,'+'+Math.round((lvlMul(r)-1)*100)+' % nopeus · '+L.x+' / '+L.need+' kokemusta',L.x,L.need,'')}).join('');
   return h+'<button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';
 }
+/* ===== Työmaaperehdytykset: työnjohtaja käy työmaan vaarat läpi ennen valua =====
+   Jokainen aihe tulee kerran, kun siihen sopiva työmaa osuu kohdalle, ja enintään yksi valua kohti. Kello ei käy perehdytyksen aikana.
+   st.ind[id]: 1 = ohitettu, 2 = käyty. Uusi aihe: yksi rivi INDUCT-tauluun. on = milloin (f = urakka), r = säännöt, q = kysymys, a = vastaukset (oikea ensin), x = perustelu. */
+if(!st.ind)st.ind={};
+const inShp=(...s)=>f=>s.includes(f.shape),inWx=w=>f=>!PI()&&f.wx===w;
+const INDUCT=[
+ {id:'yleis',n:'Yleisperehdytys',on:()=>!PI(),hi:'Tervetuloa työmaalle! Kahvit on kopissa, mutta ensin nämä.',
+  r:['Kypärä, huomiovaatteet, suojalasit ja turvakengät ovat päällä koko ajan.','Märkä betoni syövyttää ihoa. Käytä kumihanskoja ja saappaita, ja pese roiskeet heti pois.','Jos näet vaaran, korjaa se tai kerro minulle heti.'],
+  q:'Märkää betonia roiskahti silmään. Mitä teet?',a:['Huuhdon heti runsaalla vedellä ja lähden lääkäriin','Pyyhin hanskalla ja jatkan','Odotan, että se kuivuu'],x:'Betoni on vahvasti emäksistä. Huuhtelu alkaa heti, ja silmä näytetään aina lääkärille.'},
+ {id:'kuu',n:'Kuutyömaa',on:()=>PI()===1,hi:'Täällä kypärä on oikeasti pakollinen.',
+  r:['Avaruuspuku tarkistetaan parin kanssa ennen ilmalukkoa.','Kuupöly on terävää. Harjaa puku ennen kuin tulet sisään.','Painovoima on kuudesosa Maan painovoimasta: älä hypi laatan yli.'],
+  q:'Puvun painemittari alkaa laskea. Mitä teet?',a:['Ilmoitan radiolla ja menen heti ilmalukkoon','Liippaan ensin loppuun','Avaan kypärän ja katson'],x:'Laatta odottaa, happi ei.'},
+ {id:'mars',n:'Marstyömaa',on:()=>PI()===2,hi:'Punaista pölyä riittää, joten kuuntele tarkkaan.',
+  r:['Seuraa myrskyvaroitusta. Myrskyssä mennään suojaan.','Sido työkalut ja peitteet kiinni ennen myrskyä.','Kulje köyden varassa, kun näkyvyys katoaa.'],
+  q:'Hiekkamyrsky nousee, etkä näe koppia. Mitä teet?',a:['Seuraan turvaköyttä suojaan','Lähden arvaamalla oikeaan suuntaan','Huudan kovempaa'],x:'Köysi vie perille silloinkin, kun mitään ei näy. Huutoa ei kuule kukaan.'},
+ {id:'tunneli',n:'Tunnelityömaa',on:inShp('tunnel'),hi:'Vuoren sisällä on omat sääntönsä.',
+  r:['Ilmoittaudu sisään ja ulos, niin tiedämme, ketkä ovat tunnelissa.','Tuuletus on päällä aina, kun koneet käyvät.','Katso poistumisreitti valmiiksi ennen työn alkua.'],
+  q:'Tuuletus sammuu kesken valun. Mitä teet?',a:['Sammutan koneet ja menen ulos','Jatkan, kun valot kuitenkin palavat','Avaan takin'],x:'Pakokaasu ei näy eikä häkä haise. Ulos ensin, vianetsintä sitten.'},
+ {id:'kiito',n:'Lentokenttätyömaa',on:inShp('airport','icerun'),hi:'Täällä isoin ajoneuvo ei ole betoniauto.',
+  r:['Liiku vain sovitulla alueella ja luvan kanssa.','Pidä radio auki koko ajan.','Kerää irtoroskat heti: ne voivat rikkoa lentokoneen moottorin.'],
+  q:'Kiitotielle jäi raudoituslangan pätkä. Mitä teet?',a:['Pysyn alueellani ja ilmoitan siitä radiolla','Juoksen hakemaan sen','Annan olla, se on pieni'],x:'Pienikin roska on vaarallinen, mutta kiitotielle ei mennä ilman lupaa.'},
+ {id:'rata',n:'Ratatyömaa',on:inShp('station','bullet','track'),hi:'Juna ei väistä eikä ehdi pysähtyä.',
+  r:['Raiteille ei mennä ilman ratatyöstä vastaavan lupaa.','Ajolanka on hengenvaarallinen ilman kosketustakin.','Pidä pumpun puomi ja pitkät työkalut kaukana ajolangasta.'],
+  q:'Liippa putosi raiteille. Mitä teet?',a:['Ilmoitan ja odotan lupaa','Käyn nopeasti hakemassa','Ongin sen pitkällä metalliputkella'],x:'Liippoja saa kaupasta lisää.'},
+ {id:'vesi',n:'Työ veden äärellä',on:inShp('bridge','dock','harbour','canal','dam','jungle','pengu'),hi:'Betonisaappailla ei uida.',
+  r:['Pelastusliivit ovat päällä veden äärellä.','Pelastusrengas ja köysi ovat aina käden ulottuvilla.','Veden äärellä ei työskennellä yksin.'],
+  q:'Kaveri putoaa veteen. Mitä teet ensin?',a:['Hälytän apua ja heitän pelastusrenkaan','Hyppään perään saappaat jalassa','Katson, osaako hän uida'],x:'Rengas auttaa heti, eikä veteen joudu toista autettavaa.'},
+ {id:'korkea',n:'Työ korkealla',on:inShp('stadium','castle','tower','mill','flats','office'),hi:'Täällä alas on pidempi matka kuin kahville.',
+  r:['Kaiteet ovat paikoillaan ennen kuin työ alkaa.','Jos kaidetta ei voi käyttää, kiinnitä valjaat.','Aukot peitetään kannella, joka ei pääse liikkumaan.'],
+  q:'Kaide on irrotettu nostojen ajaksi. Mitä teet?',a:['Pysyn poissa reunalta, kunnes kaide on takaisin','Kävelen varovasti','Nojaan siihen, mitä kaiteesta on jäljellä'],x:'Varovaisuus ei pysäytä putoamista, kaide pysäyttää.'},
+ {id:'liik',n:'Työ liikenteen seassa',on:inShp('hiway','junction','parking','gas','fast'),hi:'Autoilijat katsovat puhelinta, joten me katsomme autoja.',
+  r:['Pysy suoja-aitojen sisäpuolella.','Pidä huomiovaatteet puhtaina, jotta heijastimet näkyvät.','Älä kulje peruuttavan auton takana. Kuljettaja ei näe sinua.'],
+  q:'Betoniauto peruuttaa pumpulle. Missä seisot?',a:['Sivulla, missä kuljettaja näkee minut','Auton takana neuvomassa','Auton ja pumpun välissä'],x:'Jos et näe kuljettajaa peilistä, hän ei näe sinua.'},
+ {id:'hierto',n:'Hiertokone',on:f=>!!f.tr,hi:'Tässä laatassa on hiertopinta. Kone on voimakas.',
+  r:['Pidä kädet ja jalat kaukana siivistä.','Pidä kahvasta molemmin käsin: kone pysähtyy, kun irrotat otteen.','Sammuta kone ja irrota virta ennen kuin puhdistat siivet.'],
+  q:'Hiertokoneen siipeen tarttui kökkö. Mitä teet?',a:['Sammutan koneen, irrotan virran ja puhdistan sitten','Potkaisen sen irti vauhdissa','Kaavin lastalla koneen käydessä'],x:'Siivet eivät erota kökköä varpaista.'},
+ {id:'helle',n:'Helletyö',on:inWx('helle'),hi:'Tänään betoni kuivuu nopeasti, ja niin kuivuu porukkakin.',
+  r:['Juo vettä pitkin päivää, älä vasta janoisena.','Pidä tauot varjossa.','Suojaa niska ja iho auringolta.'],
+  q:'Työkaveria huimaa ja hän puhuu sekavia. Mitä teet?',a:['Vien varjoon, viilennän ja soitan 112','Käsken juoda kahvia','Annan hänelle kevyemmän liipan'],x:'Sekavuus helteessä voi olla lämpöhalvaus, ja se on hätätilanne.'},
+ {id:'pakkas',n:'Pakkastyö',on:inWx('pakk'),hi:'Betoni ei saa jäätyä, eivätkä varpaat.',
+  r:['Pukeudu kerroksittain ja vaihda märät hanskat kuiviin.','Hiekoita kulkutiet ennen työn alkua.','Käy lämmittelemässä kopissa säännöllisesti.'],
+  q:'Kulkutie on aamulla jäässä. Mitä teet?',a:['Hiekoitan sen ennen kuin työ alkaa','Kaadan päälle vettä','Luistelen'],x:'Liukastuminen on työmaan tavallisimpia tapaturmia.'},
+ {id:'sade',n:'Sadepäivän työ',on:inWx('sade'),hi:'Kohta tulee vettä niskaan. Katsotaan sähköt kuntoon.',
+  r:['Nosta jatkojohdot ja liitokset pois lammikoista.','Kävele rauhassa: märkä muovi ja teräs ovat liukkaita.','Ukkosella pumpun puomi lasketaan alas ja työ keskeytyy.'],
+  q:'Jatkojohdon liitos lojuu lätäkössä. Mitä teet?',a:['Katkaisen virran ensin ja siirrän liitoksen sitten','Nostan sen märin käsin','Peitän sen betonilla'],x:'Vesi ja sähkö: virta pois ennen kuin kosket mihinkään.'},
+ {id:'pumppu',n:'Betonipumppu',on:f=>!PI()&&f.size>=9,hi:'Laatat kasvavat, ja niin kasvaa pumppukin.',
+  r:['Puomin alla ei seisoskella.','Letkun pää voi heilahtaa, kun pumppaus alkaa tai tukos aukeaa.','Pidä puomi kaukana sähkölinjoista.'],
+  q:'Letku tukkeutuu, ja pumppari yrittää avata tukosta. Missä olet?',a:['Kaukana letkun päästä','Kurkistan letkuun','Pidän letkun päätä sylissä'],x:'Kun tukos aukeaa, letku iskee kovaa. Letkun päähän ei kurkistella.'}];
+const inBonus=()=>Math.round(dReward()/2);
+/* ennen omaa valua: jos työmaalla on uusi vaara, perehdytys ensin. go = valun aloitus */
+function induct(f,go){const t=st.tut<5?null:INDUCT.find(t=>!st.ind[t.id]&&t.on(f));if(t)inShow(t,go,f.n);else go()}
+function inShow(t,go,site){
+  const m=$('mcard'),paid=st.ind[t.id]===2,ops=t.a.map((s,i)=>({s,ok:!i,o:Math.random()})).sort((a,b)=>a.o-b.o);
+  const boss=pxSpr('boss',{hel:'#f4f6f8',look:2,stache:1,tool:'pl'},0).toDataURL();
+  m.innerHTML='<h2>'+t.n+'</h2><div class="sub">Työmaaperehdytys'+(site?' · '+site:'')+'</div><div class="inbos"><img src="'+boss+'" alt="Työnjohtaja"><p>'+t.hi+'</p></div><ul class="inr">'+t.r.map(s=>'<li>'+s+'</li>').join('')+'</ul>'+
+    '<b class="inq" id="inQ">'+t.q+'</b><div class="ina" role="group" aria-labelledby="inQ">'+ops.map((o,i)=>'<button data-ia="'+i+'">'+o.s+'</button>').join('')+'</div>'+
+    '<div class="inx" id="inX" aria-live="polite">'+(paid?'':'<span class="sub">Oikeasta vastauksesta '+fmt(inBonus())+'.</span>')+'</div>'+
+    '<button class="btn" id="inGo" style="width:100%" hidden>'+(site?'Aloita valu':'Takaisin')+'</button><button class="reset" id="inSkip" style="width:100%">'+(site?'Ohita perehdytys':'Takaisin')+'</button>';
+  $('modal').hidden=false;m.scrollTop=0;
+  const bs=[...m.querySelectorAll('[data-ia]')];
+  bs.forEach((b,i)=>b.onclick=()=>{
+    const ok=ops[i].ok,first=st.ind[t.id]!==2;bs.forEach((q,j)=>{q.disabled=true;if(ops[j].ok)q.classList.add('ok');else if(j===i)q.classList.add('no')});
+    let won=0;if(first){st.ind[t.id]=2;inc('induct');if(ok){won=inBonus();st.m+=won}save()}
+    ok?SFX.korkoOk():SFX.korkoBad();
+    $('inX').innerHTML='<b class="'+(ok?'good':'badc')+'">'+(ok?'Oikein!'+(won?' +'+fmt(won):''):'Ei ihan.')+'</b> '+t.x;
+    $('inSkip').hidden=true;$('inGo').hidden=false;$('inGo').focus({preventScroll:true});$('inGo').scrollIntoView({block:'nearest'})});
+  $('inGo').onclick=()=>{SFX.click();$('modal').hidden=true;go()};
+  $('inSkip').onclick=()=>{SFX.click();if(!st.ind[t.id]){st.ind[t.id]=1;save()}$('modal').hidden=true;go()};
+}
+/* perehdytyskortti Tavoitteissa: käydyt voi kerrata ja ohitetut käydä jälkikäteen */
+function inCardHTML(){const seen=INDUCT.filter(t=>st.ind[t.id]),done=seen.filter(t=>st.ind[t.id]===2).length,left=INDUCT.length-seen.length;
+  return '<h3 style="margin:14px 0 0;font-size:16px">Perehdytyskortti · '+done+' / '+INDUCT.length+'</h3><div class="sub">Työnjohtaja perehdyttää, kun työmaalla on uusi vaara.'+(left?' Vielä edessä: '+left+'.':'')+'</div>'+
+    seen.map(t=>{const d=st.ind[t.id]===2;return'<div class="row"><div><b>'+t.n+(d?' ✓':'')+'</b><span>'+(d?'Käyty':'Ohitettu')+'</span></div><button class="buy" data-in="'+t.id+'">'+(d?'Kertaa':'Käy nyt')+'</button></div>'}).join('')}
+
 function openGoals(){$('mcard').innerHTML=goalsHTML();$('modal').hidden=false}
 /* lunastuksen jälkeen rivit liukuvat uusille paikoilleen */
 function refreshGoals(){const m=$('mcard'),y=m.scrollTop,was={};m.querySelectorAll('[data-g]').forEach(e=>was[e.dataset.g]=e.offsetTop);openGoals();m.scrollTop=y;
@@ -4276,6 +4361,7 @@ $('mcard').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.cd!=null){const t=daily().tasks[+b.dataset.cd];if(t.cl||dProg(t)<t.t)return;t.cl=1;st.m+=dReward();st.rep=Math.min(100,st.rep+1);SFX.win();save();refreshGoals()}
   else if(b.dataset.ca!=null){const a=ACH.find(x=>x.id===b.dataset.ca);if(!a||st.ach[a.id]||(st.stats[a.k]||0)<a.t)return;st.ach[a.id]=1;st.m+=Math.round(a.r*presMul());SFX.win();save();refreshGoals()}
+  else if(b.dataset.in!=null){const t=INDUCT.find(x=>x.id===b.dataset.in);if(t){SFX.click();inShow(t,openGoals)}}
 });
 
 let prev=performance.now(),uiT=0,saveT=0;
