@@ -78,6 +78,8 @@ Kypärän väri kertoo tehtävän:
 ## Kartta ja alkutarina
 
 - Kaupunkikartta on samaa pikselityyliä: tontit, talot, metsä, rannat ja valmiit laatat yhtenäisenä betonina.
+- Mantereilla on 5–9 isoa maamerkkiä, ei enempää: kartta pysyy luettavana. Vuoret, metsät ja kasvit seuraavat oikeaa maantiedettä.
+- Uusi maamerkki koodissa: piirto `pxLm…`, paikka ja varatut tontit `PXLM`, maasto `PXGT`. Erikoiskohteen tontin päälle ei laiteta maamerkkiä.
 - Alkutarina on pikselihuone yöllä, ja maapallo pyörii pikselipallona.
 
 ## Huumori
