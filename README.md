@@ -32,7 +32,7 @@ Työnjako:
 - **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus.
 - **Työmaaperehdytykset:** kun omalla työmaalla on uusi vaara (esim. helle, vesi, hiertokone, Kuu), työnjohtaja käy ennen valua läpi kolme sääntöä ja yhden kysymyksen. Kukin aihe tulee kerran, ja käydyt löytyvät Tavoitteiden perehdytyskortista.
 - **Big A:** kiukkuinen pomo kulkee laatan reunalla ja huutaa megafoniin, mitä pitää tehdä seuraavaksi ja mihin on kiire. Kun valu etenee hyvin, hän leppyy ja alkaa kehua porukkaa. Jos betoni ei miellytä, hän soittaa betoniasemalle tai ajaa sinne itse mustalla Range Roverillaan huutamaan. Hän tulee mukaan harjoituksen jälkeen eikä vaikuta palkkaan tai laatuun.
-- **Vanha konkari:** yksi palkatuista työmiehistä on noin 65-vuotias, valkopartainen ja tuuheakulmainen. Hän tekee työnsä kuten muutkin ja hokee samalla omiaan: "Törötörö!", "Täh?" ja "Kanadassa 69, kun tehtiin... sillon imubetonin aikaan!" Hän on mukana, kun porukassa on vähintään yksi palkattu mies.
+- **Vanha konkari:** yksi palkatuista työmiehistä on noin 65-vuotias, valkopartainen ja tuuheakulmainen. Hän tekee työnsä kuten muutkin ja hokee samalla omiaan: "Törötörö!" ja "Täh?" Lisäksi hän kertoo juttuja, jotka alkavat "Kanadassa 69, kun tehtiin..." tai "Sillon imubetonin aikaan..." ja päättyvät joka kerta eri tavalla. Sama juttu tulee uudestaan vasta, kun kaikki on kerrottu. Hän on mukana, kun porukassa on vähintään yksi palkattu mies.
 - **Tavoitteet:** päivän tehtävät, saavutukset ja porukan tasot.
 
 Tallennus on selaimen muistissa (localStorage, avain `betoni3`). Keskeneräinen urakka tallentuu mukana, joten se jatkuu, kun peli avataan uudelleen. Kalusto-valikon kohdasta **Tallennus** pelin voi viedä tekstinä talteen tai toiseen laitteeseen ja tuoda takaisin.
