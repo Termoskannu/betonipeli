@@ -1915,10 +1915,6 @@ function pxUkko(o){
     const u=o.up?0:14;if(o.up){for(let y=23;y<33;y++)for(let x=25;x<30;x++)g[OY+y][OX+x]=null;for(let y=17;y<24;y++)for(let x=25;x<29;x++)T(x,y,x<27?pal.y:pal.g)}
     for(let x=21;x<31;x++){const h=x<24?1:Math.round(1+(x-23)*0.62);for(let y=-h;y<=h;y++)T(x,13+y+u,x===30?(Math.abs(y)<h?'#5a2028':'#ffffff'):x<24?'#3a3c44':y<-h/3?'#ffffff':y>h/3?'#c8ccd0':'#e0382c')}
     for(const[x,y,c]of[[24,16,'#fcfbf4'],[25,16,'#fcfbf4'],[26,16,'#e8e5da'],[24,17,'#e8e5da'],[25,17,'#c6c1b2']])T(x,y+u,c)}
-  if(o.tool==='puh'){/* Bossman puhelimessa: luuri korvalla */
-    for(let y=23;y<33;y++)for(let x=25;x<30;x++)g[OY+y][OX+x]=null;for(let y=17;y<24;y++)for(let x=25;x<29;x++)T(x,y,x<27?pal.y:pal.g);
-    for(let y=8;y<16;y++)for(let x=21;x<24;x++)T(x,y,x===21?'#4a5058':'#22262a');T(23,7,'#5e646a');T(23,6,'#5e646a');
-    for(const[x,y,c]of[[24,12,'#fcfbf4'],[25,12,'#e8e5da'],[24,13,'#fcfbf4'],[25,13,'#e8e5da'],[24,14,'#e8e5da'],[25,14,'#c6c1b2'],[25,15,'#e8e5da'],[26,15,'#c6c1b2'],[25,16,'#e8e5da'],[26,16,'#c6c1b2']])T(x,y,c)}
   if(o.tool==='rc'){/* pumpparin kauko-ohjain vatsan edessä, antenni ylös */
     for(let y=24;y<28;y++)for(let x=8;x<15;x++)T(x,y,y===24?'#4a5058':'#2b3034');T(9,25,'#e0382c');T(13,25,'#3fb950');T(11,26,'#ffc21a');for(let y=18;y<24;y++)T(14,y,'#5e646a');T(14,17,'#e0382c');
     for(const[x,y]of[[7,25],[7,26],[15,25],[15,26]])T(x,y,'#fcfbf4')}
@@ -2701,7 +2697,7 @@ function pxBoss(g,list){if(!pxBG||!pxBG.door)return;const x=pxBG.door[0]-OX,y=px
   let op={},bob=0;if(finishing>0){[op,bob]=pxParty(s);op.tool=null}else if((pxT%6)>4.6)op={sip:1,eyes:'blink'};else[op,bob]=pxIdle(s,false);
   list.push({y,f:()=>{pxUkkoAt(g,'boss',look,op,x,y,1,bob,s);if(!finishing&&(pxT%6)<4)for(let i=0;i<3;i++){const a=((pxT*0.8+i/3)%1);g.globalAlpha=0.7*(1-a);pxR(g,x-13+Math.sin(a*6+i)*1.5,y-26-a*10,1,1,'#ffffff');g.globalAlpha=1}}})}
 /* ---- Bossman: kiukkuinen pomo laatan takareunalla ----
-   Käy vain osassa valuista: ajaa itse maasturilla paikalle, viipyy hetken ja ajaa pois. Muuten työmaalla ei näy häntä eikä autoa.
+   Käy vain osassa valuista: ajaa itse maasturilla paikalle, huutaa kerran tai kaksi ja jatkaa matkaa. Muuten työmaalla ei näy häntä eikä autoa.
    Hoputtaa ja huutaa megafoniin sen mukaan, mitä valussa pitää juuri nyt tehdä. Ei vaikuta pelin kulkuun eikä tallennu.
    Uusi huuto: lisää rivi BIGA-tauluun oikean tilanteen kohdalle (enintään noin 38 merkkiä, jotta se mahtuu puhelimeen). */
 const BIGA={
@@ -2731,24 +2727,10 @@ const BIGA={
   kehu6:['Hyvin menee! Sitten sirote pintaan!'],kehu4:['Upea pinta! Hierretään se loppuun!'],kehu2:['Kaunis pinta! Enää ruiskutus!'],
   loppu:['Loistavaa työtä! Kaljat minun piikkiin!','Olen ylpeä teistä, porukka!','Hyvä! Älkää kertoko, että kehuin.'],
   loppuhuono:['No jaa. Kelpaa.','Hmph. Olen nähnyt huonompiakin.']};
-/* Betonin laatu ei miellytä: osassa valuista Bossman soittaa levityksen aikana betoniasemalle tai ajaa sinne itse Range Roverilla huutamaan.
-   Vaihe = [mitä tekee, kesto sekunteina, teksti, puhuja]. Vain huumoria, ei vaikuta betoniin. */
-const BIGA_ASEMA='BETONIASEMA',bigAPick=(...a)=>a[Math.random()*a.length|0];
-const BIGA_TAPAUS={
-  soitto:()=>[['huuto',2.8,bigAPick('Mitä velliä tämä on?!','Tämähän on hernekeittoa!','Kuka tämän massan on sekoittanut?!')],['luuri',1.8,''],
-    ['luuri',2.8,bigAPick('BETONIASEMA! Tilasin betonia, en puuroa!','Haloo! Missä tästä on sementti?!','Kuka siellä nukkuu sekoittimen ääressä?!')],
-    ['luuri',2.6,bigAPick('Öö... reseptin mukaan se on hyvää.','Hetki, yhdistän... tuut tuut.','Se on ihan normaalia massaa.'),BIGA_ASEMA],
-    ['luuri',2.8,bigAPick('Seuraava kuorma kuntoon, TAI TULEN SINNE!','Reseptin?! Kenen, mummosi?!','Vatun tunarit!')]],
-  asema:()=>[['huuto',2.8,bigAPick('Nyt riitti! Lähden betoniasemalle!','Tämän massan minä vien takaisin ITSE!')],['ulos'],['aja'],['poissa',1.6,''],
-    ['poissa',2.8,bigAPick('KUKA TÄÄLLÄ VASTAA LAADUSTA?!','TÄTÄKÖ TE KUTSUTTE BETONIKSI?!')],['poissa',2.4,bigAPick('Anteeksi, Bossman! Korjataan heti!','Apua, se tuli tänne!'),BIGA_ASEMA],
-    ['poissa',2.6,bigAPick('Vatun tunarit!','ENSI KERRALLA TULEN AIKAISEMMIN!')],['tulee'],['huuto',2.8,bigAPick('Noin! Nyt tulee kunnon betonia!','Asia hoidettu. Mitä te tuijotatte? Töihin!')]],
-  tulo:()=>[['tulee']],
-  lahto:()=>[['huuto',2.8,bigAPick('Minä lähden. Te ette!','Seuraava työmaa odottaa! Jatkakaa!','Palaan, kun vähiten odotatte!')],['ulos'],['aja']]};
-/* käynnit: kuinka suuressa osassa valuista hän tulee, missä kohdassa valua (HD.prog) ja montako sekuntia hän viipyy */
-const BIGA_KAYNTI=1/3,bigAVisit=()=>Math.random()<BIGA_KAYNTI?0.03+Math.random()*0.5:null,bigAStay=()=>45+Math.random()*30;
-const bigACar=e=>!!e&&/aja|poissa|tulee/.test(e[0]);/* autossa tai asemalla */
-/* tapaukset käyntiä kohti: useimmiten ei mitään, muuten puhelu, käynti asemalla tai molemmat */
-const bigAPlan=()=>{const q=Math.random();return q<0.6?[]:q<0.8?['soitto']:q<0.9?['asema']:['soitto','asema']};
+/* Käynti: BIGA_KAYNTI = kuinka suuressa osassa valuista hän tulee, bigAVisit = missä kohdassa valua (HD.prog), bigAHuudot = montako kertaa hän huutaa.
+   Käynnin vaiheet: tulee (ajaa paikalle), ulos (kävelee autolle), aja (ajaa pois). */
+const BIGA_KAYNTI=1/6,bigAVisit=()=>Math.random()<BIGA_KAYNTI?0.05+Math.random()*0.8:null,bigAHuudot=()=>Math.random()<0.5?1:2;
+const bigACar=e=>e==='aja'||e==='tulee';
 const bigAKehu=c=>/^kehu|^loppu$/.test(c);
 /* 0 = kiukkuinen, 1 = leppynyt. Nousee valun edetessä, kun vikoja on enintään kymmenesosassa laattaa ja aikataulu pitää */
 function bigAMood(){const q=stats(),el=(now-job.start)/job.time,pr=HD.prog();if(q.bad>q.L*0.1||el>1||el>pr+0.35)return 0;return Math.max(0,Math.min(1,(pr-0.25)/0.45))}
@@ -2783,7 +2765,7 @@ function bigACase(){
   if(toast())return'kalja';const rs=rainState();
   if(rs==='win'&&rw.some(v=>v))return'marka';if(fpTodo())return'jaljet';
   let a=0,b=0,c=0,bad=0;for(let k=0;k<N*N;k++){if(vd[k])continue;if(def[k])bad++;const age=now-t0[k],p=ph[k];if(p===1&&age>SET()*0.6)a=1;else if(job.tr&&p===2&&!needSr(k)&&age>HARD()*0.6)b=1;else if(p===src(2)&&!(def[k]&2)&&!rw[k]&&age>SPRAY()*0.65)c=1}
-  const nw=bad>(bigA.bad||0);bigA.bad=bad;if(nw||!bigA.c)return'motto';
+  const nw=bad>(bigA.bad||0);bigA.bad=bad;if(nw)return'motto';
   if(a)return'kiire';if(b)return'kajahtaa';if(c&&rs!=='rain')return'halkeaa';
   if(Math.random()<bigA.mood*0.9){const n='kehu'+nextTool();return BIGA[n]&&Math.random()<0.4?n:'kehu'}
   const left=job.time-(now-job.start);if(Math.random()<0.4){if(left<0)return'myohassa';if(left<job.time*0.2)return'loppuu'}
@@ -2803,31 +2785,26 @@ function bigAAnsPick(g,bx,by,txt){g.font='800 12px Archivo,system-ui,sans-serif'
   for(const h of men){const[x,y]=bigAAnsXY(h);if(out.length<3&&!used.some(u=>Math.abs(mid(x,w)-mid(u[0],u[2]))<(w+u[2])/2&&y>u[1]-u[3]&&u[1]>y-23)){used.push([x,y,w,23]);out.push([h,0])}}
   if(!out.length)out.push([men[0],bigAAnsXY(men[0])[0]<bx?-1:1]);/* aivan Bossmanin kuplan alla: vastaus puhujan viereen */
   return out}
-function bigAShout(c){const B=bigA,L=BIGA[c]||BIGA.muu;let i=Math.random()*L.length|0;if(L[i]===B.txt)i=(i+1)%L.length;B.c=c;B.txt=L[i];B.t=0;B.wait=4+Math.random()*3;bigAAns();
+function bigAShout(c){const B=bigA,L=BIGA[c]||BIGA.muu;let i=Math.random()*L.length|0;if(L[i]===B.txt)i=(i+1)%L.length;B.c=c;B.txt=L[i];B.t=0;B.wait=--B.left>0?3+Math.random()*2:0.6;bigAAns();
   if(bigAKehu(c)){[392,494,587].forEach((f,q)=>beep(f,0.12,'triangle',0.05,q*0.11));return}
   for(let q=0;q<4;q++)beep(150+Math.random()*70,0.09,'sawtooth',0.045,q*0.12,105)}
-function bigAStep(ev){const B=bigA,e=ev[0];B.evT=0;B.chk=0.5;if(!e){if(B.car>0)B.here=false;/* ajoi pois */B.ev=null;B.t=9;B.txt='';B.wait=3+Math.random()*2;return}
-  if(e[0]==='aja'||e[0]==='tulee')nburst(0.9,'lowpass',240,0.16);if(e[0]==='tulee'){B.here=true;B.car=-(pxRoverXY()[0]+OX+PXRR.w+4);for(const[f,t]of[[370,0.5],[466,0.5],[370,0.85],[466,0.85]])beep(f,t<0.8?0.16:0.4,'square',0.03,t)}/* tööt */
-  B.ev=ev;B.c='tapaus';B.txt=e[2]||'';if(e[2]&&!e[3])bigAAns();if(e[0]==='luuri'&&!e[2])for(let q=0;q<3;q++)beep(440,0.3,'sine',0.04,q*0.5);
-  else if(e[2])for(let q=0;q<4;q++)e[3]?beep(300+Math.random()*90,0.07,'square',0.018,q*0.11):beep(150+Math.random()*70,0.09,'sawtooth',e[0]==='poissa'?0.02:0.045,q*0.12,105)}
+function bigAStep(ev){const B=bigA;B.ev=ev;B.evT=0;if(!ev||ev==='ulos')return;nburst(0.9,'lowpass',240,0.16);
+  if(ev==='tulee'){B.here=true;B.car=-(pxRoverXY()[0]+OX+PXRR.w+4);for(const[f,t]of[[370,0.5],[466,0.5],[370,0.85],[466,0.85]])beep(f,t<0.8?0.16:0.4,'square',0.03,t)}}/* tööt */
 function pxBigA(g,list){
   if(!job||HD.attract||st.tut<TUT.length)return;/* ei alkuruudussa eikä harjoituksessa */
   const lo=Math.max(pad+14,-OX+26),hi=Math.min(pad+N*cs-14,VW-OX-26),home=!!THK;/* kohteen muotoisessa valussa hän seisoo autonsa vieressä */
-  if(bigA.job!==job)bigA={job,here:false,at:bigAVisit(),stay:bigAStay(),lamp:null,x:0,tx:null,walk:2,idle:0,t:9,wait:1.5,chk:0,mood:0,txt:'',c:'',plan:bigAPlan(),ev:null,evT:0,car:0};
+  if(bigA.job!==job)bigA={job,here:false,at:bigAVisit(),left:bigAHuudot(),lamp:null,x:0,tx:null,walk:2,idle:0,t:9,wait:1.5,chk:0,mood:0,txt:'',c:'',ev:null,evT:0,car:0};
   const B=bigA,s=pxBigS,dt=HD.hold()||HD.intro>0?0:pxDt;B.t+=dt;B.idle=down?0:B.idle+dt;
-  if(!B.here){if(B.at!=null&&dt&&!finishing&&HD.prog()>=B.at){B.at=null;bigAStep(BIGA_TAPAUS.tulo())}else return}
-  if(finishing>0&&!bigACar(B.ev&&B.ev[0])&&!/^loppu(huono)?$/.test(B.c)){B.ev=null;const q=stats();bigAShout(q.bad<=q.L*0.1&&now-job.start<=job.time?'loppu':'loppuhuono')}
-  if(B.ev&&dt){const e=B.ev[0],rx=pxRoverXY()[0],gone=VW-OX+10-rx,cx=rx+48;B.evT+=dt;
-    if(e[0]==='ulos'){const d=cx-B.x;B.x+=Math.sign(d)*Math.min(Math.abs(d),dt*80)}
-    else if(e[0]==='aja')B.car+=dt*(30+B.evT*110);
-    else if(e[0]==='tulee'){B.car=Math.min(0,B.car+dt*Math.min(170,16-B.car*1.4));B.x=cx;B.tx=null;B.walk=0.4;B.wait=0.8}
-    if(e[0]==='ulos'?Math.abs(cx-B.x)<1:e[0]==='aja'?B.car>=gone:e[0]==='tulee'?B.car>=0:B.evT>=e[1]){if(e[0]==='aja')B.car=gone;bigAStep(B.ev.slice(1));if(!B.here)return}
-    else if(e[0]==='luuri'&&B.evT>1){B.chk-=dt;if(B.chk<=0){B.chk=0.5;const c=bigACase();if(BIGA_NYT.includes(c)){B.ev=null;bigAShout(c)}}}/* kiire laatalla katkaisee puhelun */}
-  const ev=B.ev?B.ev[0]:null,away=!!ev&&(ev[0]==='ulos'||bigACar(ev)),talk=ev?!!ev[2]:B.t<(finishing>0?9:2.8)&&!!B.txt,ban=!finishing&&pxT-banT<0.2;
-  if(!ev&&dt)B.stay-=dt;
-  if(!ev&&!talk&&dt){B.wait-=dt;B.chk-=dt;if(B.chk<=0||B.wait<=0){B.chk=0.5;B.mood=bigAMood();const c=bigACase();const nyt=BIGA_NYT.includes(c),q=stats();if(B.wait<=0&&!nyt&&B.plan.length&&pumping()&&q.a>q.L*0.12&&q.a<q.L*0.8){bigAStep(BIGA_TAPAUS[B.plan.shift()]());B.wait=3}
-    else if(B.wait<=0&&B.stay<=0&&!finishing)bigAStep(BIGA_TAPAUS.lahto());
-    else if(B.wait<=0||(nyt&&c!==B.c))bigAShout(c)}}
+  if(!B.here){if(B.at!=null&&dt&&!finishing&&HD.prog()>=B.at){B.at=null;bigAStep('tulee')}else return}
+  if(finishing>0&&!bigACar(B.ev)&&!/^loppu(huono)?$/.test(B.c)){B.ev=null;const q=stats();bigAShout(q.bad<=q.L*0.1&&now-job.start<=job.time?'loppu':'loppuhuono')}
+  if(B.ev&&dt){const rx=pxRoverXY()[0],cx=rx+48;B.evT+=dt;
+    if(B.ev==='ulos'){const d=cx-B.x;B.x+=Math.sign(d)*Math.min(Math.abs(d),dt*80);if(Math.abs(cx-B.x)<1)bigAStep('aja')}
+    else if(B.ev==='aja'){B.car+=dt*(30+B.evT*110);if(B.car>=VW-OX+10-rx){B.here=false;B.ev=null;return}}
+    else{B.car=Math.min(0,B.car+dt*Math.min(170,16-B.car*1.4));B.x=cx;B.tx=null;B.walk=0.4;B.wait=0.8;if(B.car>=0)bigAStep(null)}}
+  const ev=B.ev,away=!!ev,talk=!ev&&B.t<(finishing>0?9:2.8)&&!!B.txt,ban=!finishing&&pxT-banT<0.2;
+  if(!ev&&!talk&&dt){B.wait-=dt;B.chk-=dt;
+    if(B.left<=0){if(B.wait<=0&&!finishing)bigAStep('ulos')}
+    else if(B.chk<=0||B.wait<=0){B.chk=0.5;B.mood=bigAMood();const c=bigACase();if(B.wait<=0||(B.c&&c!==B.c&&BIGA_NYT.includes(c)))bigAShout(c)}}
   /* kävelee reunaa pitkin pelaajan perässä. Kohteen muotoisessa valussa pysyy autonsa vieressä */
   if(away);
   else if(ban&&!home){/* ilmoitusnauhan alla kupla ei mahdu pään päälle: reunaan ja kupla viereen */B.tx=B.x-lo<hi-B.x?lo:hi;B.walk=0.5;const d=B.tx-B.x;B.x+=Math.sign(d)*Math.min(Math.abs(d),dt*90)}
@@ -2841,20 +2818,18 @@ function pxBigA(g,list){
   if(away)s.flip=0;
   const nice=!ev&&bigAKehu(B.c)&&(talk||B.mood>0);
   if(talk&&nice){/* kehuu ilman megafonia, käsi ilmassa */const f=(pxT*4|0)%4;op={eyes:'happy',mouth:f%2?'open':'smile',armL:[0,-2,-3,-2][f]};bob=f===2?-1:0}
-  else if(ev&&ev[0]==='luuri'){const f=(pxT*7|0)%4,me=talk&&!ev[3];op={tool:'puh',skin:me||ev[3]?2:0,eyes:'mad',mouth:me?(f%2?'open':'grit'):'flat',armL:me?[0,-3,0,-3][f]:0};bob=me&&f%2?-1:0}
   else if(talk){const f=(pxT*7|0)%4;op={up:1,skin:2,eyes:'mad',mouth:f%2?'open':'grit',armL:[0,-3,0,-3][f]};bob=f%2?-1:0}
   else if(moving){[op,bob]=pxWalkOp(s);op.eyes=nice?'open':'mad';op.mouth=nice?'smile':'flat'}
   else if(nice)[op,bob]=pxIdle(s,false);
   else op={eyes:'mad',mouth:(pxT%4)<1?'grit':'flat',lookDir:(pxT%3)<1.5?-1:1,step:(pxT*3|0)%3===0?1:0};/* naputtaa jalkaa */
   if(B.ans){const A=B.ans;A.t+=dt;if(A.t>3.2)B.ans=null;else if(A.t>=A.w)list.push({y:1e6,f:()=>{
-    if(!A.who){const off=bigACar(ev);A.who=bigAAnsPick(g,off?VW-OX-10:side?x+side*36:x,off?y-2:side?y+4:y-50,talk?B.txt:'');A.who.forEach((h,q)=>{beep(230+q*45,0.08,'square',0.02,q*0.05);beep(190+q*45,0.12,'square',0.02,0.12+q*0.05)})}
+    if(!A.who){A.who=bigAAnsPick(g,side?x+side*36:x,side?y+4:y-50,talk?B.txt:'');A.who.forEach((h,q)=>{beep(230+q*45,0.08,'square',0.02,q*0.05);beep(190+q*45,0.12,'square',0.02,0.12+q*0.05)})}
     for(const[h,sd]of A.who){const q=bigAAnsXY(h);if(q)pxSpeech(g,q[0]+sd*13,q[1]+(sd?42:0),BIGA_VASTAUS,A.t-A.w,null,sd)}}})}
-  pxRoverAt(g,list,B.car,!!ev&&/aja|tulee/.test(ev[0]));
-  /* autossa ja asemalla häntä ei näy: huuto kuuluu ruudun reunan takaa */
-  if(bigACar(ev)){if(talk)list.push({y,f:()=>pxSpeech(g,VW-OX-10,y-2,ev[2],B.evT,ev[3]||'BOSSMAN',-1)});return}
+  pxRoverAt(g,list,B.car,bigACar(ev));
+  if(bigACar(ev))return;/* ratissa */
   list.push({y,f:()=>{pxUkkoAt(g,'biga',{hel:'#f4f6f8',look:1,stache:1,big:1,tool:'mega'},op,x,y,s.flip,bob,null);
-    if(talk&&!nice&&!finishing&&op.tool!=='puh')for(let q=0;q<3;q++){/* huudon aallot megafonista */const a=(pxT*2.2+q/3)%1,d=s.flip?-1:1,h=Math.round(4+a*7);g.globalAlpha=1-a;pxR(g,x+d*(17+a*14),y-30-h/2,2,h,'#fff6c8');g.globalAlpha=1}
-    if(side&&talk)pxSpeech(g,x+side*36,y+4,B.txt,ev?B.evT:B.t,ev&&ev[3]||'BOSSMAN',side);else pxSpeech(g,x,y-(talk?50:46),talk?B.txt:'',ev?B.evT:B.t,talk&&ev&&ev[3]||'BOSSMAN')}})}
+    if(talk&&!nice&&!finishing)for(let q=0;q<3;q++){/* huudon aallot megafonista */const a=(pxT*2.2+q/3)%1,d=s.flip?-1:1,h=Math.round(4+a*7);g.globalAlpha=1-a;pxR(g,x+d*(17+a*14),y-30-h/2,2,h,'#fff6c8');g.globalAlpha=1}
+    if(side&&talk)pxSpeech(g,x+side*36,y+4,B.txt,B.t,'BOSSMAN',side);else pxSpeech(g,x,y-(talk?50:46),talk?B.txt:'',B.t,'BOSSMAN')}})}
 /* ---- pumppuauto, betoniauto ja puomi ---- */
 const pxTruckXY=()=>[Math.round(pad+74+HD.tx),Math.round(pad-100)];
 let pxDrumC=null,pxDrumI=null;
