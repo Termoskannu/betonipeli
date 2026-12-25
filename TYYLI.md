@@ -66,7 +66,7 @@ Kypärän väri kertoo tehtävän:
 | Korkomies | vihreä |
 | Hiertäjä | violetti, ajaa punaista ajettavaa hiertokonetta |
 | Työnjohtaja | valkoinen, viikset ja kahvikuppi kopin ovella |
-| Bossman (pomo) | valkoinen, iso vartalo, viikset, vihaiset kulmat ja megafoni laatan takareunalla, taustalla musta Range Rover |
+| Bossman (pomo) | valkoinen, iso vartalo, viikset, vihaiset kulmat ja megafoni laatan takareunalla, ajaa itse mustaa Range Roveria, paikalla vain osassa valuista |
 
 ## Hahmot
 
