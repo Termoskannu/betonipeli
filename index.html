@@ -4063,7 +4063,7 @@ function pxRegLot(items,i,j,x,y,k,t,inside,rg){const hs=(a)=>pxHs(i,j,a),put=(o,
   if(t===0&&!inside&&rg!=='AN'&&hs(71)>(rg==='AF'?0.62:0.7)){for(let q=0;q<1+(hs(77)>0.6);q++){const sz=12+hs(72+q)*5|0;put(pxClimTree(rg,i,j,hs(73+q),sz,k),x+(6+hs(74+q)*16)*k,y+(8+hs(75+q)*16)*k)}return true}
   return t===0}
 /* ---- kerros 1: maa koko ruudulle ---- */
-let pxMG=null,pxMD=null,pxMS=null,pxMTr=[],pxMSeen=new WeakMap();
+let pxMG=null,pxMD=null,pxMS=null,pxMTr=[];
 function pxMapGKey(){return[VW,VH,OX,OY,W,mPad,mCs,mN(),co().sc,st.pres||0].join('|')}
 function pxMapDone(){const c=co();let h=0;for(const k in c.done)if(c.done[k])h=(h*31+(+k)+1)%1000003;return h}
 function pxMapGround(){
@@ -4162,17 +4162,31 @@ function pxMapShade(key){
     /* pallon valo ja reuna valmiiksi */const gg=g.createRadialGradient(R0*0.76,R0*0.72,R0*0.05,R0,R0,R0);gg.addColorStop(0,'rgba(255,255,255,.16)');gg.addColorStop(0.7,'rgba(0,0,0,0)');gg.addColorStop(1,'rgba(0,0,0,.45)');
     g.save();g.beginPath();g.arc(R0,R0,R0,0,7);g.clip();g.fillStyle=gg;g.fillRect(0,0,S,S);g.restore();pxRing(g,R0,R0,R0+2,R0+2,'rgba(120,180,255,.7)');pxRing(g,R0,R0,R0+3,R0+3,'rgba(120,180,255,.4)')}
   cv.key=key;return cv}
-/* ---- betoniautot ajavat asemalta uudelle tontille ja palaavat, kun tontti valmistuu ---- */
+/* ---- betoniautot kiertävät lähimmän aseman ja työmaan väliä koko valun ajan: lastaus, ajo, purku, paluu ----
+   Myös pelaajan oma kesken oleva valu saa autot. tr.a = porukan työ (tai oma urakka), tr.s = vaihe, tr.w = odotus sekunteina */
+const pxOwnK=()=>job&&job.sc===co().sc?(job.tile!=null?job.tile:job.special!=null?job.special:-1):-1;
 function pxMapTrucks(c,n,k){
-  const lxy=q=>[mPad+(q%n)*mCs,mPad+((q/n)|0)*mCs],near=q=>{let b=-1,bd=1e9;for(const p of c.plants){const d=Math.hypot(p%n-q%n,((p/n)|0)-((q/n)|0));if(d<bd){bd=d;b=p}}return b};
-  for(const a of c.act){if(pxMSeen.get(a)===a.k)continue;for(const tr of pxMTr)if(tr.a===a&&!tr.back){tr.back=1;tr.t=0}pxMSeen.set(a,a.k);const p=near(a.k);if(p<0)continue;
-    const[px,py]=lxy(p),[lx,ly]=lxy(a.k);pxMTr.push({x0:px+14*k,y0:py+30*k,x1:lx+22*k,y1:ly+28*k,t:0,d:1.2+Math.hypot(lx-px,ly-py)/(mCs*5),a,back:0})}
-  for(const tr of pxMTr){if(!tr.back&&!c.act.includes(tr.a)){tr.back=1;tr.t=0}tr.t+=pxDt}
-  pxMTr=pxMTr.filter(tr=>!(tr.back&&tr.t>tr.d));if(pxMTr.length>40)pxMTr.splice(0,pxMTr.length-40)}
+  const own=pxOwnK(),K=a=>a===job?own:a.k,near=q=>{let b=-1,bd=1e9;for(const p of c.plants){const d=Math.hypot(p%n-q%n,((p/n)|0)-((q/n)|0));if(d<bd){bd=d;b=p}}return b},
+    at=(q,x,y)=>[mPad+(q%n)*mCs+x*k,mPad+((q/n)|0)*mCs+y*k],sites=c.act.slice();
+  if(own>=0&&!c.act.some(a=>a.k===own))sites.push(job);
+  if(!c.plants.length){pxMTr=[];return}
+  const per=sites.length>16?1:2;
+  for(const a of sites.slice(0,40)){let m=pxMTr.filter(tr=>tr.a===a).length;for(;m<per;m++){const p=near(K(a)),[x,y]=at(p,14,30),[u,v]=at(K(a),22,28);
+    pxMTr.push({a,p,x,y,f:u<x?1:0,s:'load',w:m*(1.2+Math.hypot(u-x,v-y)/(mCs*2.4))})}}
+  for(const tr of pxMTr){const on=sites.includes(tr.a);tr.mv=0;
+    if(!on&&tr.s!=='back'){if(tr.s==='load'){tr.end=1;continue}tr.s='back'}
+    if(tr.s==='pour'&&tr.k!==K(tr.a))tr.s='back';
+    if(tr.s==='load'||tr.s==='pour'){if((tr.w-=pxDt)>0)continue;if(tr.s==='load')tr.p=near(K(tr.a));tr.s=tr.s==='load'?'go':'back'}
+    if(!c.plants.includes(tr.p))tr.p=near(on?K(tr.a):tr.p);
+    const go=tr.s==='go',[X,Y]=go?at(K(tr.a),22,28):at(tr.p,14,30),dx=X-tr.x,dy=Y-tr.y,d=Math.hypot(dx,dy),q=mCs*(go?2.2:2.7)*pxDt;
+    if(Math.abs(dx)>1)tr.f=dx<0?1:0;
+    if(d<=q){tr.x=X;tr.y=Y;if(go){tr.s='pour';tr.k=K(tr.a);tr.w=1.5}else if(on){tr.s='load';tr.w=.9}else tr.end=1}
+    else{tr.x+=dx/d*q;tr.y+=dy/d*q;tr.mv=1}}
+  pxMTr=pxMTr.filter(tr=>!tr.end)}
 function drawMap(){
   const c=co(),n=mN(),gl=c.sc===GLOBE,sp=specials();mLayout();ctx.imageSmoothingEnabled=false;
   const t=performance.now()/1000;pxDt=pxLastT?Math.min(0.05,Math.max(0,t-pxLastT)):0;pxLastT=t;pxT+=pxDt;
-  const gk=pxMapGKey();if(!pxMG||pxMG.key!==gk){pxMG=pxMapGround();pxMD=null;pxMS=null;pxMTr=[];pxMSeen=new WeakMap()}
+  const gk=pxMapGKey();if(!pxMG||pxMG.key!==gk){pxMG=pxMapGround();pxMD=null;pxMS=null;pxMTr=[]}
   const dk=gk+'|'+pxMapDone();if(!pxMD||pxMD.key!==dk)pxMD=pxMapDoneLayer(pxMG);
   const sk=dk+'|'+[(c.tech||[]).join(''),c.plants.join('.'),c.truck,(c.reg||[]).join('.')].join('|');if(!pxMS||pxMS.key!==sk)pxMS=pxMapShade(sk);
   const k=pxMK(),S=n*mCs,cx=mPad+S/2,lxy=q=>[mPad+(q%n)*mCs,mPad+((q/n)|0)*mCs];
@@ -4196,8 +4210,9 @@ function drawMap(){
   for(const a of c.act){const[x,y]=lxy(a.k);spr.push({y:y+8*k,d:()=>pxPut(ctx,pxMPump(k),x+3*k,y-6*k)});
     for(let w=0;w<2;w++){const ph=pxT*3+w*1.7+a.k,wx=x+(8+w*10+Math.sin(ph)*3)*k,wy=y+(14+w*4)*k,hop=((pxT*6+w*3)|0)%2,o=pxMMan(['#f07a22','#3fae4a','#8a62e0','#3e8fe0','#f2f0ea','#ffc21a'][(a.k+w*2)%6],Math.cos(ph)<0?1:0,z);
       spr.push({y:wy+o.h,d:()=>pxPut(ctx,o,wx-o.w/2+4*k,wy-hop*z)})}}
-  for(const tr of pxMTr){const f=Math.min(1,tr.t/tr.d),e=f*f*(3-2*f),fx=tr.back?1-e:e,x=tr.x0+(tr.x1-tr.x0)*fx,y=tr.y0+(tr.y1-tr.y0)*fx,flip=(tr.x1-tr.x0)*(tr.back?-1:1)<0?1:0,bump=f<1&&((pxT*12|0)%2)?1:0;
-    spr.push({y:y+12*k,d:()=>pxPut(ctx,pxMMix(k,flip),x-11*k,y-2*k-bump)})}
+  {const q=pxOwnK();if(q>=0&&!busy.has(q)&&c.plants.length){const[x,y]=lxy(q);spr.push({y:y+8*k,d:()=>pxPut(ctx,pxMPump(k),x+3*k,y-6*k)})}}
+  /* menevät ajavat alempaa kaistaa ja palaavat ylempää, jotta autot eivät mene päällekkäin */
+  for(const tr of pxMTr){const y=tr.y+(tr.s==='back'?-5*k:0),bump=tr.mv&&((pxT*12|0)%2)?1:0;spr.push({y:y+12*k,d:()=>pxPut(ctx,pxMMix(k,tr.f),tr.x-11*k,y-2*k-bump)})}
   for(const s of sp){const[x,y]=lxy(s.k),dn=c.done[s.k];spr.push({y:y+24*k,d:()=>{if(dn)ctx.globalAlpha=0.6;pxPut(ctx,pxMSign(k),x+5*k,y+2*k-(dn?0:((pxT*2|0)%2)));ctx.globalAlpha=1}})}
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*n+i;if(!mValid(i,j)||!regOpen(q)||c.done[q]||busy.has(q)||!selfTile(q)||isSpec(q))continue;const r=Math.max(3,Math.round(mCs*0.18)),h=pxHelmet(r),x=mPad+(i+0.5)*mCs,y=mPad+(j+0.5)*mCs;
     spr.push({y:y+h.height/2,d:()=>{pxShadowE(ctx,x,y+h.height*0.45,Math.round(h.width*0.4),1);ctx.drawImage(h,Math.round(x-h.width/2),Math.round(y-h.height/2))}})}
