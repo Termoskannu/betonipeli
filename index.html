@@ -868,7 +868,95 @@ const BG={asph:(x,y,u,v,T)=>T.asph(x,y),snow:null,
  pave:(a,b,m)=>(x,y)=>(x%22<1||y%22<1)?m:((x/22|0)+(y/22|0))%2?a:b,
  rows:(a,b)=>(x,y)=>x%26<13?a:b};
 const crowd=(K,L)=>L.forEach(([u,v,s,h,p,k,t],i)=>K.p(['ihm',s,h||['#6b4a2e','#2a211c','#d9b45a'][i%3],p||'#2f5a88',k||['#f1c7a8','#8d5a3a','#c98d6a','#e0a988'][i%4],t||''].join('|'),u,v));
+/* ===== Kaupungit ilmasta: mannervalut =====
+   Mantereilla yksi valu on kokonainen kaupunki, lentokenttä tai tehdasalue. Talot ovat pieniä, ja niiden tyyli tulee mantereesta (TSC).
+   mini|0.5|nimi|... piirtää minkä tahansa esineen pienennettynä. kt = pieni talo: leveys, korkeus, malli, väri, siemen. */
+tp('mini',([z,...a])=>Math.ceil(thProp(a.join('|'))[0]*z),([z,...a])=>Math.ceil(thProp(a.join('|'))[1]*z),(r,e,p,l,[z,n,...a],L)=>{z=+z;
+  const o=q=>q&&q.clip?Object.assign({},q,{clip:(u,v)=>q.clip(u/z,v/z)}):q,m={rr:(x,y,w,h,d,c,q)=>r(x*z,y*z,Math.max(1,w*z),Math.max(1,h*z),d*z,c,o(q)),ell:(x,y,a,b,c,q)=>e(x*z,y*z,Math.max(.8,a*z),Math.max(.8,b*z),c,o(q)),
+    poly:(P,c,q)=>p(P.map(([x,y])=>[x*z,y*z]),c,o(q)),line:(a,b,c,d,w,k)=>l(a*z,b*z,c*z,d*z,Math.max(.8,w*z),k),px:(x,y,c)=>L.px(x*z,y*z,c),ramp:c=>L.ramp(c)};TP[n][2](m.rr,m.ell,m.poly,m.line,a,m)});
+tp('kt',a=>+a[0],a=>+a[1],(r,e,p,l,[w,h,k='t',c='#b8563e',s=0])=>{w=+w;h=+h;s=+s;const W=['#f4ead0','#ecd8b0','#f6f2e8','#e8c8a0'][s%4],win=(y0,y1,a,b,dx,dy)=>{for(let y=y0;y<y1;y+=dy)for(let x=3;x<w-3;x+=dx)r(x,y,2,2,0,(x*7+y*3+s*5|0)%4?a:b,TF)};
+  if(k==='t'){const m=h*.52|0;r(1,m-1,w-2,h-m,0,W);p([[0,m+1],[w*.16,1],[w*.84,1],[w,m+1]],c);r(w*.16,m*.5,w*.68,1,0,pxDrk(c,.2),TF);win(m+3,h-2,'#4a7a98','#ffe08a',5,5)}
+  else if(k==='s'){r(1,2,w-2,h-3,1,c);r(3,4,w-6,h*.34,0,pxDrk(c,.12),TF);win(h*.34+8,h-2,'#5a3420','#5a3420',6,6)}
+  else if(k==='m'){r(1,2,w-2,h-4,h*.36,'#e8ecf0');r(4,h*.5,w-8,2,0,c,TF);win(h*.28,h*.45,'#4a90b8','#ffe08a',5,9)}
+  else{const g=k==='l';r(1,1,w-2,h-2,g?2:0,c);r(2,2,w-4,6,0,pxLit(c,.35),TF);r(w*.3,3,w*.3,3,0,g?'#d9412b':'#8d969c',TF);win(11,h-3,g?'#a8e0f4':'#4a6a80','#ffe08a',4,g?4:5)}});
+tp('khalli',a=>+a[0]||70,a=>+a[1]||44,(r,e,p,l,[w=70,h=44,c='#c8d0d8',k='#d9412b'])=>{w=+w;h=+h;const m=h*.62;r(1,m-2,w-2,h-m+1,0,c);const n=Math.round(w/17),q=(w-2)/n;for(let i=0;i<n;i++){p([[1+i*q,m],[1+i*q,3],[1+(i+1)*q,12],[1+(i+1)*q,m]],i%2?'#8496a4':'#9aaab8');r(2+i*q,4,2,m-6,0,'#a8e0f4',TF)}r(1,m,w-2,3,0,k,TF);for(let x=6;x<w-9;x+=13)r(x,m+6,7,h-m-8,0,'#4a5a68',TF)});
+tp('ltorni',30,72,(r,e,p,l)=>{p([[10,26],[20,26],[23,71],[7,71]],'#e2ded2');for(const y of[36,48])r(13,y,4,4,0,'#3a5468',TF);p([[1,12],[29,12],[25,25],[5,25]],'#5aa8d0');r(0,9,30,4,1,'#f4f0e4');r(4,24,22,3,0,'#d9412b');r(14,1,2,9,0,'#8d969c')});
+tp('piippu',14,62,(r,e,p,l)=>{p([[2,61],[4,8],[10,8],[12,61]],'#d8d0c4');for(const y of[10,22])r(3.6,y,7,5,0,'#d9412b',TF)});
+tp('pauto',a=>a[1]?6:10,a=>a[1]?10:6,(r,e,p,l,[c='#d9412b',v])=>{r(0,0,v?6:10,v?10:6,1.5,c);v?r(1,3,4,3,0,'#2f4454',TF):r(5,1,3,4,0,'#2f4454',TF)});
+/* lo = matalat talot, hi = keskustan tornit, mark = maamerkit, lot = korttelin maa, park = puu */
+const TSC={
+ EU:{lo:['t|#b8563e','t|#a84a34','t|#c8704a','t|#8a4a3a','k|#d8c8a8'],hi:['k|#e0d0b0','k|#c8b498','l|#5e86a8'],mark:['mini|.6|kirkko','mini|.42|torni','mini|.5|kello'],lot:['#cbbfa4','#beb296'],park:0},
+ AS:{lo:['t|#3a5a6a','t|#a8302a','k|#d8d0c0','k|#c8a890','t|#4a6a5a'],hi:['l|#3a7ac8','l|#7a5ac8','l|#3a9a9a','l|#c8507a'],mark:['mini|.36|pagodi','mini|.5|helmitorni','mini|.36|pagodi'],lot:['#c4beb4','#b6b0a8'],park:'mini|.36|kirsikka'},
+ AF:{lo:['s|#d8a468','s|#c98a56','s|#e8c890','s|#d8a468','s|#b87a4a'],hi:['k|#e8d0a0','k|#d8b080','l|#4a8aa0'],mark:['mini|.46|kupolitorni','mini|.45|minitorni','mini|.46|kupolitorni'],lot:['#dcb880','#d0a870'],park:'mini|.32|palmu'},
+ AM:{lo:['k|#a8583e','t|#5d6b78','k|#c8b8a0','t|#7a3a2e','k|#8a9aa6'],hi:['l|#4a6a88','l|#5e86a8','l|#3a8a9a','k|#b87a5a'],mark:['mini|.24|pilvi','mini|.27|pilvi','mini|.22|pilvi'],lot:['#b8bab8','#acaeae'],park:0},
+ AU:{lo:['t|#8a9aa6','t|#c8643a','t|#5a8a7a','t|#d8a84a','k|#e8dcc8'],hi:['l|#3a8ab0','l|#4a6a88','k|#e0d0b8'],mark:['mini|.3|ooppera','mini|.24|pilvi','mini|.3|ooppera'],lot:['#dcb48c','#d0a67c'],park:'mini|.36|eukalyptus'},
+ SA:{lo:['k|#e8507a','t|#c8643a','k|#ffc21a','k|#3fae8a','k|#7a8ad8','t|#d97a3a'],hi:['l|#3a9a7a','k|#f0e0c0','l|#4a7ac0'],mark:['mini|.6|kirkko','mini|.4|pyoranpyora','mini|.6|kirkko'],lot:['#d4c09a','#c6b08a'],park:'mini|.32|palmu'},
+ AN:{lo:['m|#ff7a2a','m|#3a7ac8','m|#d9412b','m|#3fae4a'],hi:['m|#ffc21a','l|#6a9ac0'],mark:['mini|.45|asema','mini|.5|kupu','mini|.4|lautanen'],lot:['#d4e0e8','#c4d4de'],park:'mini|.5|jaalohkare'}};
+const tsRg=()=>{const J=pxJob();return J&&J.reg>=0?PXRG[J.reg]:'EU'},tsCt=()=>TSC[tsRg()]||TSC.EU;
+/* pellot ja kylätiet ilmasta katsottuna. Aavikolla, lumella ja viidakossa jää mantereen oma maa. */
+const tsFar=(x,y,u,v,T)=>{const rg=tsRg();if(rg==='AN'||rg==='AF'||rg==='AU'||v<0)return null;const a=x+y*.22,b=y-x*.16,i=Math.floor(a/58),j=Math.floor(b/42),fx=a-i*58,fy=b-j*42;if(fx<2||fy<2)return'#4a7a3a';const n=pxHs(i,j,9);if(n<.3)return null;
+  const c=n<.45?['#d8bc62','#ccae54']:n<.62?['#86b44c','#78a642']:n<.78?['#a8c060','#9ab254']:['#5c9440','#528a38'];return c[((n*50|0)%2?fx:fy)%6<3?0:1]},
+ tsTie=(x,y,u,v,T,R)=>{for(const[a,b]of R){if(Math.abs(u-a)<b)return Math.abs(u-a)<.005&&y%14<8?'#f2ede2':T.asph(x,y)}return null};
+/* kaupungin talot, kadut, puistot ja autot. f = laatan muoto, o.c = keskusta, o.mark = maamerkkien paikat, o.dn = kuinka laaja tornikeskusta */
+function tsCity(K,f,o){const C=tsCt(),z=K.z,P=.098,Q=.112,W=.020,[cu,cv]=o.c||[.5,.5],dn=o.dn||.24,M=o.mark||[],ins=(a,b,c,d)=>f(a+.004,b+.004)&&f(c-.004,b+.004)&&f(a+.004,d-.004)&&f(c-.004,d-.004),
+   near=(u,v)=>M.some(([a,b])=>Math.abs(u-a)<.10&&v>b-.17&&v<b+.03),park=(i,j)=>pxHs(i,j,21)<.13;
+  const at=(u,v)=>{const i=Math.floor(u/P),j=Math.floor(v/Q);return[i,j,u-i*P,v-j*Q]};
+  const G=new Map(),full=(i,j)=>{const k=i*99+j;if(!G.has(k))G.set(k,ins(i*P+W,j*Q+W,i*P+P-W,j*Q+Q-W));return G.get(k)};/* vajaat reunakorttelit ovat puistoa */
+  K.floor((u,v,x,y)=>{const w=o.way&&o.way(u,v,x,y);if(w)return w;const[i,j,a,b]=at(u,v);if(a<W||b<W)return(Math.abs(a-W/2)<.0018&&y%9<4&&b>=W)||(Math.abs(b-W/2)<.0018&&x%9<4&&a>=W)?'#e8dcb0':pxHs(x,y,7)>.92?'#747882':'#686c76';
+    if(a<W+.004||b<W+.004)return'#dcd6c8';if(park(i,j)||!full(i,j)||near(i*P+P/2,j*Q+Q))return tsRg()==='AN'?'#f0f6fa':pxHs(x,y,3)>.8?'#82bc56':'#6cab48';return C.lot[(i+j&1)]});
+  const kz=n=>Math.max(5,Math.round(n*z));
+  for(let j=0;j<9;j++)for(let i=0;i<11;i++){const a=i*P+W,b=j*Q+W,c=a+P-W,d=b+Q-W,m=(a+c)/2;if(!full(i,j)||(o.no&&o.no(m,d))||near(m,d))continue;const h=pxHs(i,j,33),h2=pxHs(i,j,34),s=h*97|0;
+    if(park(i,j)){for(const[p,q]of[[-.02,-.03],[.02,-.012],[-.008,0]])C.park?K.p(C.park,m+p,d+q):K.p('mini|.5|pensas',m+p,d+q);continue}
+    const g=Math.hypot(m-cu,(d-cv)*.9),up=g<dn&&h<1.05-g/dn*.7;
+    if(up){const t=C.hi[s%C.hi.length].split('|');K.p('kt|'+kz(21+h2*5)+'|'+kz(t[0]==='m'?26:38+(1-g/dn)*34*(.5+h2*.5))+'|'+t.join('|')+'|'+s%4,m,d-.008)}
+    else{const T=q=>{const t=C.lo[(s+q*3)%C.lo.length].split('|');return t.join('|')+'|'+(s+q)%4};if(h2<.45)K.p('kt|'+kz(25)+'|'+kz(24+h*5)+'|'+T(0),m,d-.008);
+      else{K.p('kt|'+kz(13)+'|'+kz(19+h*6)+'|'+T(0),m-.0205,d-.008);K.p('kt|'+kz(13)+'|'+kz(18+h2*7)+'|'+T(1),m+.0205,d-.010);if(h>.4)K.p('kt|'+kz(12)+'|'+kz(16)+'|'+T(2),m-.0205,b+.040)}}}
+  M.forEach(([u,v],q)=>K.p(C.mark[q%C.mark.length],u,v));
+  const CC=['#d9412b','#ffc21a','#3a7ac8','#f4f6f8','#3fae4a','#ff7a2a'];for(let q=0;q<26;q++){const i=pxHs(q,1,41)*10|0,j=pxHs(q,2,41)*9|0,t=pxHs(q,3,41),vt=q%2,u=vt?i*P+W*.5:i*P+t*P,v=vt?j*Q+t*Q:j*Q+W*.8;if(f(u,v)&&f(u,v-.03)&&f(u-.02,v)&&f(u+.02,v)&&!(o.no&&o.no(u,v)))K.p('pauto|'+CC[q%6]+(vt?'|v':''),u,v)}}
+const tsJoki=u=>.53+.07*Math.sin(u*6.6),tsSilta=u=>Math.abs(u-.25)<.075||Math.abs(u-.75)<.075,tsRanta=u=>.70+.10*Math.sin(u*6.2+.6),
+ tsKentta=(u,v)=>rc(u,v,.03,.02,.21,1)||rc(u,v,.79,.02,.97,1)||rc(u,v,.2,.22,.8,.38)||rc(u,v,.2,.80,.8,.94)||rc(u,v,.36,0,.64,.82),
+ tsPalmu=(u,v)=>rc(u,v,.42,0,.58,.98)||[.34,.58,.82].some(q=>Math.abs(v-q-.55*(u-.5)*(u-.5))<.068&&Math.abs(u-.5)<.46)||((u-.5)/.27)**2+((v-.10)/.12)**2<1;
 const TS={
+/* --- mantereet: kokonaiset kaupungit, lentokentät ja tehdasalueet --- */
+metro:{m:250,tf:1.2,n:'Kokonainen kaupunki',of:['Pääkaupunki','Megakaupunki','Miljoonakaupunki','Pilvenpiirtäjäkaupunki','Vuoristokaupunki','Outbackin kaupunki','Tutkimuskaupunki'],w:(u,v)=>rc(u,v,.02,.05,.98,.96)&&Math.abs(u-.5)+Math.abs(v-.5)<.84||rc(u,v,.40,0,.60,1),
+ bg:(x,y,u,v,T)=>tsTie(x,y,u,v,T,v>.9?[[.5,.035]]:[])||tsFar(x,y,u,v,T),pre:K=>{K.t(.05,1.12,26);K.t(.93,1.14,28);K.t(.80,1.08,22,1)},
+ fin:K=>tsCity(K,TS.metro.w,{c:[.5,.48],dn:.36,mark:[[.44,.56],[.83,.34],[.15,.79]]})},
+rivercity:{m:250,tf:1.3,n:'Kaupunki joen molemmin puolin',of:['Jokikaupunki','Savannin jokikaupunki','Viidakkokaupunki','Jäätikkökaupunki'],w:(u,v)=>rc(u,v,.02,.03,.98,.97)&&(Math.abs(v-tsJoki(u))>.062||tsSilta(u)),
+ bg:(x,y,u,v,T)=>{const d=Math.abs(v-tsJoki(u));return d<.064?T.water(x,y,1):d<.078?'#d8c08a':tsFar(x,y,u,v,T)},pre:K=>{K.p('mini|.34|jokilaiva',.5,.60);K.t(.08,1.12,26);K.t(.90,1.10,28)},
+ fin:K=>{const no=(u,v)=>Math.abs(v-tsJoki(u))<.085||Math.abs(v-.10-tsJoki(u))<.06;tsCity(K,TS.rivercity.w,{c:[.5,.28],dn:.26,mark:[[.44,.34],[.55,.90],[.93,.90]],no,way:(u,v,x,y)=>Math.abs(v-tsJoki(u))<.075&&tsSilta(u)?(Math.abs(Math.abs(u-(u<.5?.25:.75))-.066)<.005?'#f2ede2':Math.abs(u-(u<.5?.25:.75))<.003&&y%12<7?'#ffc21a':'#7a7e88'):Math.abs(v-tsJoki(u))<.082?'#e4dcc8':null});K.p('mini|.34|jokilaiva',.5,.60)}},
+coastcity:{m:250,tf:1.15,n:'Rannikkokaupunki ja satamalaiturit',of:['Rannikkokaupunki','Satamakaupunki','Rantakaupunki','Jääsatama'],w:(u,v)=>v>=0&&u>=.02&&u<.98&&v>.03&&v<tsRanta(u)||rc(u,v,.12,.6,.27,.97)||rc(u,v,.60,.5,.75,.93)||rc(u,v,.40,0,.60,.2),
+ bg:(x,y,u,v,T)=>v>.35?T.shore((tsRanta(u)+.035-v)*T.SW,x,y,(X,Y)=>T.grass(X,Y)):tsFar(x,y,u,v,T),pre:K=>{K.p('mini|.5|purje',.42,.96);K.p('mini|.4|lautta',.88,1.06);K.p('mini|.5|purje|#ff8a4a',.05,1.08);K.p('mini|.45|vene',.50,1.12)},
+ fin:K=>{tsCity(K,TS.coastcity.w,{c:[.5,.36],dn:.30,mark:[[.44,.45],[.93,.45],[.06,.45]],no:(u,v)=>v>tsRanta(u)-.005,way:(u,v,x,y)=>v>tsRanta(u)-.03?(y%16<1||x%16<1?'#a89a80':'#d8c8a4'):null});['#2f7cc8','#d9412b','#3fae4a','#f2b41c'].forEach((c,q)=>{K.p('mini|.7|laatikko|'+c,.16+q%2*.07,.86+(q>>1)*.09)});K.p('mini|.5|telakone',.675,.80);K.p('mini|.55|kioski',.675,.91);if(tsRg()!=='AN'){K.p('mini|.5|rantavarjo',.42,.79);K.p('mini|.5|rantavarjo|#3a7ac8',.90,.70)}}},
+ringcity:{m:250,tf:1.15,n:'Pyöreä kaupunki ja kehätiet',of:['Vanhakaupunki','Temppelikaupunki','Savannikaupunki','Esikaupunki','Karnevaalikaupunki','Puutarhakaupunki','Jääkaupunki'],w:(u,v)=>ci(u,v,.5,.52,.47)||rc(u,v,.40,0,.60,.2)||rc(u,v,.41,.8,.59,1),
+ bg:(x,y,u,v,T)=>tsTie(x,y,u,v,T,v>.9?[[.5,.035]]:[])||tsFar(x,y,u,v,T),pre:K=>{K.t(.05,.16,26);K.t(.95,.14,26,1);K.t(.06,1.08,28);K.t(.94,1.10,26)},
+ fin:K=>{const C=tsCt(),kz=n=>Math.max(5,Math.round(n*K.z)),X=.5,Y=.52,RI=[.135,.255,.375];
+  K.floor((u,v,x,y)=>{const d=Math.hypot(u-X,v-Y),t=Math.atan2(v-Y,u-X),k=((t/.7854%1)+1)%1,e=Math.min(k,1-k)*.7854*d;if(RI.some(q=>Math.abs(d-q)<.013)||(d>.13&&e<.012)||d>.47)return RI.some(q=>Math.abs(d-q)<.0018)&&(t*d*346|0)%9<4?'#e8dcb0':'#686c76';
+   if(d<.122)return tsRg()==='AN'?'#f0f6fa':d>.112?'#dcd6c8':pxHs(x,y,3)>.8?'#82bc56':'#6cab48';return C.lot[(Math.floor(t/.7854)+(d>.255?1:0)+(d>.375?1:0))&1]});
+  [[.197,9,1],[.318,17,0],[.425,24,0]].forEach(([d,n,up],g)=>{for(let q=0;q<n;q++){const t=q/n*6.2832+.2,u=X+Math.cos(t)*d,v=Y+Math.sin(t)*d+.028,k=((t/.7854%1)+1)%1;if(Math.min(k,1-k)*.7854*d<.022)continue;const h=pxHs(q,g,33),s=h*97|0,T=(up?C.hi:C.lo)[s%(up?C.hi:C.lo).length].split('|');if(h<.12){C.park?K.p(C.park,u,v):K.p('mini|.6|pensas',u,v);continue}K.p('kt|'+kz(up?21:22)+'|'+kz(up&&T[0]!=='m'?36+h*14:24+h*5)+'|'+T.join('|')+'|'+s%4,u,v)}});
+  K.p(C.mark[0],X,Y+.06);['#d9412b','#ffc21a','#3a7ac8','#f4f6f8','#3fae4a','#ff7a2a','#7a5ac8','#e8507a','#d9412b'].forEach((c,q)=>{const t=q*.7+.35,d=RI[q%3];K.p('pauto|'+c+(Math.abs(Math.cos(t))>.7?'|v':''),X+Math.cos(t)*d,Y+Math.sin(t)*d+.008)})}},
+hub:{m:300,tf:1.5,n:'Kaksi kiitotietä ja terminaalit',of:['Suurlentokenttä','Kansainvälinen lentokenttä','Aavikon lentokenttä','Jättilentokenttä','Vuoriston lentokenttä','Erämaan lentokenttä','Jäälentokenttä'],w:tsKentta,
+ bg:(x,y,u,v,T)=>null,pre:K=>{K.p('mini|.6|tuulipumppu',.29,.60);K.t(.70,.62,20);K.t(.72,.72,18);K.t(.28,.76,18);K.t(.05,1.14,24);K.t(.94,1.14,24,1)},
+ fin:K=>{K.floor((u,v,x,y)=>{const a=u<.5?u:1-u,W='#f6f6f0';if(a<.21){const d=Math.abs(a-.12);if(d>.062)return d<.068?W:null;if(v<.10&&v>.05||v>.90&&v<.95)return(x/5|0)%2&&d<.052?W:'#565a66';return d<.005&&y%26<15?W:'#565a66'}
+   if(Math.abs(v-.30)<.004&&(u<.36||u>.64)||Math.abs(v-.87)<.004)return'#ffc21a';if((Math.abs(u-.385)<.004||Math.abs(u-.615)<.004)&&v>.30&&v<.87)return'#ffc21a';return null});
+  K.p('ltorni',.5,.165);const pl=(c,u,v)=>K.p('mini|.5|kone|'+c,u,v);
+  for(const[v,w]of[[.36,124],[.80,124]])K.p('khalli|'+Math.round(w*.62*K.z)+'|'+Math.round(42*K.z)+'|#e6e2d6|#2f6fc0',.5,v);K.p('mini|.52|telakone',.44,.20);
+  K.p('kt|'+Math.round(22*K.z)+'|'+Math.round(122*K.z)+'|l|#5e86a8|1',.5,.70);
+  [['#d9412b',.415,.50],['#3fae4a',.415,.64],['#ffc21a',.585,.50],['#7a5ac8',.585,.64],['#2f6fc0',.12,.44],['#ff7a2a',.88,.78],['#3a7ac8',.28,.93],['#e8507a',.70,.36]].forEach(q=>pl(...q));
+  for(const[u,v,c]of[[.40,.86,'#ffc21a'],[.56,.91,'#f4f6f8'],[.26,.27,'#ffc21a'],[.62,.24,'#d9412b']])K.p('pauto|'+c,u,v)}},
+indust:{m:250,tf:1.1,n:'Kokonainen tehdasalue',of:['Tehdaskaupunki','Teknologiakaupunki','Kaivoskaupunki','Autotehtaat','Voimala-alue'],w:(u,v)=>rc(u,v,.02,.04,.98,.60)||rc(u,v,.02,.5,.62,.97)||rc(u,v,.40,0,.60,.2),
+ bg:(x,y,u,v,T)=>u>.60&&v>.58&&v<1.0?(u>.66&&v>.64&&v<.94?T.water(x,y):'#b8a888'):tsFar(x,y,u,v,T),pre:K=>{K.t(.08,1.13,26);K.t(.92,1.12,26,1);K.p('mini|.5|vene',.82,.86)},
+ fin:K=>{const H=(w,h,c,k,u,v)=>K.p('khalli|'+Math.round(w*K.z)+'|'+Math.round(h*K.z)+'|'+c+'|'+k,u,v);
+  K.floor((u,v,x,y)=>{if(Math.abs(v-.335)<.022||Math.abs(v-.645)<.022&&u<.62||Math.abs(u-.5)<.022&&v<.66)return Math.abs(v-.335)<.002&&x%12<6||Math.abs(v-.645)<.002&&x%12<6?'#ffc21a':'#686c76';if(v>.90&&v<.94)return Math.abs(v-.91)<.003||Math.abs(v-.93)<.003?'#d0d4d8':x%8<3?'#6a4a34':'#8f8272';return x%28<1||y%28<1?'#a8aaa4':null});
+  K.p('piippu',.10,.17);K.p('piippu',.17,.17);H(120,52,'#d8c8a8','#d9412b',.24,.295);H(100,48,'#c8d0d8','#3a7ac8',.74,.29);K.p('piippu',.90,.22);K.p('mini|.6|sailio',.93,.30);
+  H(76,50,'#e0d8c8','#3fae4a',.15,.585);H(76,46,'#c8d0d8','#ffc21a',.375,.58);for(const[u,v]of[[.60,.47],[.72,.47],[.84,.47],[.66,.57],[.78,.57],[.90,.57]])K.p('mini|.46|sailio|#e4e8ec|'+((u*50|0)%2?'v':''),u,v);
+  H(104,54,'#d8d0c4','#ff7a2a',.21,.86);K.p('piippu',.42,.78);K.p('piippu',.48,.78);['#2f7cc8','#d9412b','#3fae4a','#f2b41c','#ff7a2a','#7a5ac8'].forEach((c,q)=>K.p('mini|.6|laatikko|'+c,.42+q%3*.062,.82+(q>2?.052:0)));K.p('mini|.38|juna|380|#3a7ac8',.30,.945);
+  ['#d9412b','#f4f6f8','#ffc21a','#3a7ac8'].forEach((c,q)=>K.p('mini|.3|rekkah|'+c,[.12,.62,.88,.34][q],[.345,.34,.35,.655][q]))}},
+palmisle:{m:200,tf:1.7,n:'Palmun muotoinen saari',of:['Palmusaari','Saarikaupunki'],w:tsPalmu,
+ bg:(x,y,u,v,T)=>{const d=(.03-v)*T.SW+(pxVn(x,2,30,63)-.5)*18;if(d>0)return T.shore(d,x,y,T.grass);for(const q of[.012,.03])for(const[a,b]of[[q,0],[-q,0],[0,q],[0,-q]])if(tsPalmu(u+a,v+b))return q<.02?'#ecd49a':'#7ad0dc';return T.water(x,y)},
+ pre:K=>{K.p('mini|.5|purje',.06,.22);K.p('mini|.5|purje|#ff8a4a',.93,.24);K.p('mini|.4|vene|#ffc21a',.28,1.10);K.p('mini|.45|lautta',.78,1.14)},
+ fin:K=>{const C=tsCt(),kz=n=>Math.max(5,Math.round(n*K.z));K.floor((u,v,x,y)=>{if(Math.abs(u-.5)<.022)return Math.abs(u-.5)<.002&&y%12<6?'#ffc21a':'#686c76';const f=[.34,.58,.82].find(q=>Math.abs(v-q-.55*(u-.5)*(u-.5))<.068);if(f&&Math.abs(v-f-.55*(u-.5)*(u-.5))<.010)return'#8a8c90';return pxHs(x,y,3)>.8?'#8cc25c':'#74b04c'});
+  for(const q of[.34,.58,.82])for(const s of[-1,1])for(let i=0;i<4;i++){const u=.5+s*(.125+i*.095),v=q+.55*(u-.5)*(u-.5),h=pxHs(i+q*10,s,33);K.p('kt|'+kz(19)+'|'+kz(19+h*4)+'|'+C.lo[(h*31|0)%C.lo.length]+'|'+(h*9|0)%4,u,v-.012);K.p('kt|'+kz(17)+'|'+kz(17+h*4)+'|'+C.lo[(h*17|0)%C.lo.length]+'|'+(h*7|0)%4,u+s*.012,v+.056);K.p('mini|.3|palmu',u+s*.045,v+.05)}
+  for(const[u,v,h]of[[.34,.13,44],[.42,.10,62],[.58,.11,70],[.66,.14,48]])K.p('kt|'+kz(22)+'|'+kz(h)+'|'+C.hi[(h>>1)%C.hi.length]+'|1',u,v);K.p(C.mark[0],.5,.985);['#d9412b','#ffc21a','#f4f6f8','#3a7ac8'].forEach((c,q)=>K.p('pauto|'+c+'|v',.5+(q%2?.012:-.012),.26+q*.17))}},
 /* --- piha ja kortteli --- */
 carport:{n:'Autokatos ja ajotie',of:['Autokatos'],w:(u,v)=>rc(u,v,.10,.02,.90,.62)||rc(u,v,.18,.6,.82,1),bg:(x,y,u,v,T)=>v>1&&u>.18&&u<.82?T.asph(x,y):null,
  pre:K=>{K.t(.05,.98,40);K.t(.95,1.02,40,1);K.p('pensas',.07,.72);K.p('kukat',.93,.76)},
@@ -1177,7 +1265,7 @@ function tsPre(P,T){const s=TS[THK],{spr,U,V,w,h,sx0,sy0,SW,fill,sand,grass,tree
     k:(u,v)=>{const x=U(u),y=V(v),r=15+((u*97+v*31)*7|0)%9;P.ell(x,y,r,r*.62|0,pxH(pxLit(T.GR.G[3],.2)));P.ell(x+1,y+1,r-2,(r*.62|0)-1,pxH(pxDrk(T.GR.G[0],.2)));P.ell(x+2,y+3,r-4,Math.max(1,(r*.62|0)-3),pxH(T.GR.G[1]))}};
   if(s.pre)s.pre(K)}
 function tsFin(H){const s=TS[THK],{S,U,V,R,layer,ground,SW,list}=H,F=TF;let n=0;
-  const K={p(q,u,v,o){const[a,b,f]=thProp(q);S('ts'+q,a,b,U(u)-(a>>1),V(v)-b,f,o&&o.z!=null?V(o.z):V(v))},
+  const K={z:SW/346,p(q,u,v,o){const[a,b,f]=thProp(q);S('ts'+q,a,b,U(u)-(a>>1),V(v)-b,f,o&&o.z!=null?V(o.z):V(v))},
     pl:(q,u,v)=>K.p(q,u,v,{z:0}),t2:(u,v,z)=>K.p(z>32?'eukalyptus':'pensas',u,v),
     h:L=>L.forEach(([u,v],i)=>K.p('astro|'+['#ff7a2a','#3a7ac8','#3fae4a'][i%3],u,v)),
     top:(v,f)=>layer('katto'+n++,V(v),()=>f(R,U,V)),
@@ -1199,7 +1287,7 @@ function tsFin(H){const s=TS[THK],{S,U,V,R,layer,ground,SW,list}=H,F=TF;let n=0;
   s.fin(K)}
 /* työmaataulu: pieni kuva siitä, mitä valusta tulee. Kuva piirretään samoilla esineillä kuin valmis kohde. */
 let TH_S=null;
-function thSign(g){const SW=N*cs,W=108,H=94,key=[THK,SW,VW,VH].join();
+function thSign(g){const SW=N*cs,W=108,H=94,key=[THK,SW,VW,VH,(pxJob()||{}).reg].join();
   if(!TH_S||TH_S.key!==key){if(!pxBG)return;const y0=pad-58,h=Math.round(SW*H/W),c=pxCanvas(SW,h),q=c.getContext('2d'),L=[],cast=HD.castFlat;
     q.translate(-pad,-y0);q.drawImage(pxBG.cv,-OX,-OY);thMask();{const m=pxCanvas(SW,SW),k=m.getContext('2d');k.fillStyle='#b8b8b2';k.fillRect(0,0,SW,SW);k.globalCompositeOperation='destination-in';k.drawImage(THM.cv,0,0);q.drawImage(m,pad,pad)}
     THF=1;HD.castFlat=()=>{};try{thList(L,q);L.sort((a,b)=>a.y-b.y);for(const o of L)o.f()}finally{THF=0;HD.castFlat=cast}
@@ -1293,7 +1381,11 @@ function startJob(f){HD.snap();
   seed=Array.from({length:L},()=>Math.random());finishing=0;
   jobHeader(f);$('offers').hidden=true;layout();rebuildHelpers();save();HD.start(f);
 }
-function jobHeader(f){$('cName').textContent=f.n;$('cReq').textContent=(f.slip?'Liukuvalu '+f.size+' × '+f.len+' m · ':(f.shape&&f.shape!=='rect'?SHAPES[f.shape].n+' ':'')+f.size+' × '+f.size+' m · ')+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.pad?', sirotelattia':f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %'}
+/* mantereilla valun koko on nimellinen: f.mpc = montako metriä yksi ruutu esittää. Pelattavien ruutujen määrä ei muutu. */
+const NOM={airport:300,harbour:200,junction:150,desert:250,polar:150},nomOf=sh=>SC[co().sc].geo?TS[sh]&&TS[sh].m||NOM[sh]||100:0,
+ sizeM=f=>{const m=f.size*(f.mpc||1);return m>=1000?(m/1000).toFixed(1).replace('.',',')+' × '+(m/1000).toFixed(1).replace('.',',')+' km':m+' × '+m+' m'},
+ kokoM=f=>f.mpc?sizeM(f):SHAPES[f.shape||'rect'].n+', '+sizeM(f),nomRow=f=>f.mpc?'<tr><td>Mittakaava</td><td>1 ruutu = '+f.mpc+' × '+f.mpc+' m</td></tr>':'';
+function jobHeader(f){$('cName').textContent=f.n;$('cReq').textContent=(f.slip?'Liukuvalu '+f.size+' × '+f.len+' m · ':(f.shape&&f.shape!=='rect'&&!f.mpc?SHAPES[f.shape].n+' ':'')+sizeM(f)+' · ')+WX[f.wx||'norm'].n+' · luokka '+CO[f.cls]+(f.pad?', sirotelattia':f.tr?', hiertopinta':'')+', laatu ≥ '+f.minQ+' %'}
 function snapJob(){
   if(!job)return null;const r=a=>Array.from(a,v=>Math.round(v*1000)/1000),u=a=>Array.from(a);
   return{job,now:Math.round(now*1000)/1000,N,ph:u(ph),prog:r(prog),t0:r(t0),def:u(def),chk:u(chk),pt:u(pt),rw:u(rw),rp:r(rp),cov:u(cov),tsp:r(tsp),fp:r(fp),sr:u(sr),vd:u(vd),seed:r(seed)};
@@ -1411,7 +1503,7 @@ function endJob(){
   if(ok)for(let q=0;q<90;q++)confetti.push({x:W/2+(Math.random()-.5)*W*0.3,y:W*0.45,vx:(Math.random()-.5)*360,vy:-150-Math.random()*260,r:Math.random()*6,vr:(Math.random()-.5)*12,t:0,c:['#ffc21a','#3fb950','#4aa3ff','#ff6a1a','#fff'][q%5]});
   let spDone=false;if(ok&&job.special!=null&&co().sc===job.sc){co().done[job.special]=1;spDone=true;inc('specials')}
   if((ok||job.tut)&&job.tile!=null&&co().sc===job.sc){const c=co();c.done[job.tile]=1;c.act=c.act.filter(a=>a.k!==job.tile)}
-  if(!job.tut){inc('jobs');if(ok){inc('okJobs');if(cl>=2)inc('clsA');if(job.wx&&job.wx!=='norm')inc('wxJobs');if(1-el/job.time>=0.3)inc('fastJobs');if(q===100)inc('perfect');if(job.size>=20)inc('bigJobs')}}
+  if(!job.tut){inc('jobs');if(ok){inc('okJobs');if(cl>=2)inc('clsA');if(job.wx&&job.wx!=='norm')inc('wxJobs');if(1-el/job.time>=0.3)inc('fastJobs');if(q===100)inc('perfect');if(job.size>=20||job.mpc)inc('bigJobs')}}
   tipLearn(s,cl,late,ok);const tip=job.tut?null:moneyTip();
   $('mcard').innerHTML='<h2>'+(ok?'Urakka hyväksytty':job.tut?'Ensimmäinen valu tehty!':'Tilaaja ei ole tyytyväinen')+'</h2><div class="sub">'+job.n+'</div><table>'+
     rows.map(r=>'<tr><td>'+r[0]+'</td><td class="'+(r[2]?'good':'badc')+'">'+r[1]+'</td></tr>').join('')+
@@ -2203,7 +2295,7 @@ const TH_L=new Map();
 function thList(list,g){if(!THK)return;if(!thDone())list.push({y:-5000,f:()=>thSign(g)});const SW=N*cs,U=u=>Math.round(pad+u*SW),V=v=>Math.round(pad+v*SW),R=(x,y,w,h,c)=>pxR(g,x,y,w,h,c),
   S=(key,w,h,x,y,f,yy,flip)=>{const im=pxShape('th'+key+'_'+SW,()=>{const L=pxLib(1,w,h);f(L);return L.finish()});list.push({y:yy==null?y+h:yy,f:()=>{HD.castFlat(im,x,y,8);g.drawImage(im,x,y)}})};
   /* kiinteät merkinnät, kaiteet ja vaijerit piirretään kerran omalle kerrokselleen */
-  const layer=(id,y,f)=>{const k=[THK,thDone(),id,VW,VH,OX,OY,SW].join();let c=TH_L.get(k);if(!c){if(TH_L.size>11)TH_L.clear();c=pxCanvas(VW,VH);const o=g;g=c.getContext('2d');g.translate(OX,OY);f();g=o;TH_L.set(k,c)}list.push({y,f:()=>g.drawImage(c,-OX,-OY)})};
+  const layer=(id,y,f)=>{const k=[THK,thDone(),id,VW,VH,OX,OY,SW,(pxJob()||{}).reg].join();let c=TH_L.get(k);if(!c){if(TH_L.size>11)TH_L.clear();c=pxCanvas(VW,VH);const o=g;g=c.getContext('2d');g.translate(OX,OY);f();g=o;TH_L.set(k,c)}list.push({y,f:()=>g.drawImage(c,-OX,-OY)})};
   const ground=f=>layer('maa',-9999,f);
   const carS=(key,x,y,c,vert,up)=>S('car'+key,vert?20:34,vert?34:20,x,y,L=>{if(vert){const q=v=>up?v:34-v;L.rr(1,1,18,32,5,c);L.rr(3.5,Math.min(q(9),q(15)),13,6,2,'#2f4454');L.rr(3.5,Math.min(q(24),q(28)),13,4,1.5,'#2f4454');L.rr(4,Math.min(q(15.6),q(23.4)),12,7.6,1,pxLit(c,.2));for(const u of[3,13])L.rr(u,Math.min(q(1.4),q(3.6)),4,2,.5,'#fff6c8',{flat:true})}else{L.rr(1,1,32,18,5,c);L.rr(20,3.5,6,13,2,'#2f4454');L.rr(6,3.5,4,13,1.5,'#2f4454')}});
   if(TS[THK]){if(thDone())tsFin({S,U,V,R,layer,ground,SW,list,g:()=>g});return}
@@ -3179,7 +3271,7 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
   bars(v){document.body.classList.toggle('cine',v)},
   start(f){if(!this.act())return;this.tod=this.span(f)[0];this.lastSpan=null;this.wh&&(this.wh.fill(0),this.wv.fill(0));this.combo=0;this.best=0;this.rain=0;this.gloom=0;this.sweep=-9;this.after=0;this.nextBolt=3;if(this.attract||HDCALM){this.intro=0;this.tx=0;this.cut=true;return}this.pend=f;this.tx=-330;this.intro=this.introL=9},
   tick(dt){if(!this.act())return;
-    if(this.pend&&!$('splash')&&!$('intro')&&view==='site'){const f=this.pend;this.pend=null;this.introL=this.intro=2.7;this.cut=true;this.bars(true);const h=this.span(f)[0];this.card(f.size+' × '+(f.len||f.size)+' m · '+WX[f.wx||'norm'].n+' · klo '+Math.floor(h)+'.'+String(Math.floor((h%1)*60)).padStart(2,'0'),f.n,'in',2500);this.engine()}
+    if(this.pend&&!$('splash')&&!$('intro')&&view==='site'){const f=this.pend;this.pend=null;this.introL=this.intro=2.7;this.cut=true;this.bars(true);const h=this.span(f)[0];this.card((f.len?f.size+' × '+f.len+' m':sizeM(f))+' · '+WX[f.wx||'norm'].n+' · klo '+Math.floor(h)+'.'+String(Math.floor((h%1)*60)).padStart(2,'0'),f.n,'in',2500);this.engine()}
     if(!this.pend&&this.introL&&this.tx<0){const a=1-this.intro/this.introL;this.tx=-330*Math.pow(1-hdCl(a/.62,0,1),3);if(this.tx>-.5){this.tx=0;this.kick(0,.35);this.air();for(let i=0;i<10;i++){const[TX,TY]=pxTruckXY();this.spark(TX+Math.random()*150,TY+66,1,['#d8c4a0','#c8b48c'],50,-10)}}}
     if(!this.pend&&this.introL&&this.intro<=0){this.introL=0;this.tx=0;this.bars(false)}
     if(this.comboT>0){this.comboT-=dt;if(this.comboT<=0){this.combo=0;this.flowUI()}else{const u=$('hdflow').querySelector('u');if(u)u.style.transform='scaleX('+(this.comboT/1.5).toFixed(3)+')'}}
@@ -3310,19 +3402,19 @@ const SC_E=[
  {n:'Suomi',size:11,t:600,pay:2500,job:11,gr:2,sp:['Pato','Lentokenttä'],ki:3,ns:3},
  {n:'Maapallo',hub:1,size:1,t:1,pay:0,job:13,sp:[],ki:4},
  pxContSC({n:'Eurooppa',reg:0,ns:4,geo:{lon:14,lat:51,span:46},sp:['Satama','Vuoritunneli'],d:'Linnoja, tuulimyllyjä ja ristikkotaloja. Bonjour!',
-  tn:['Linnan piha','Tuulimyllyn perustus','Kanavan laituri','Torin kiveys','Rautatieasema','Viinitilan kellari']}),
+  tn:['Vanhakaupunki','Jokikaupunki','Suurlentokenttä','Rannikkokaupunki','Tehdaskaupunki','Pääkaupunki']}),
  pxContSC({n:'Aasia',reg:2,ns:8,geo:{lon:98,lat:42,span:96},sp:['Temppeliaukio','Luotijunan rata'],d:'Pagodeja, bambua, kirsikkapuita ja olkihattuja.',
-  tn:['Temppelin piha','Riisiterassin pato','Yötori','Luotijunan laituri','Satamalaituri','Kaupunkiaukio']}),
+  tn:['Temppelikaupunki','Palmusaari','Megakaupunki','Kansainvälinen lentokenttä','Satamakaupunki','Teknologiakaupunki']}),
  pxContSC({n:'Afrikka',reg:1,ns:7,geo:{lon:18,lat:3,span:76},sp:['Aavikkokaupunki','Savannin silta'],d:'Savannia, akaasioita, kirahveja ja olkikattoisia majoja.',
-  tn:['Kylän tori','Koulun piha','Kaivon reunus','Safarimajan terassi','Sadonkorjuuaukio','Kaupungin tori']}),
+  tn:['Savannikaupunki','Savannin jokikaupunki','Aavikon lentokenttä','Satamakaupunki','Kaivoskaupunki','Miljoonakaupunki']}),
  pxContSC({n:'Pohjois-Amerikka',reg:3,ns:6,geo:{lon:-100,lat:47,span:84},sp:['Pilvenpiirtäjä','Moottoritieliittymä'],d:'Pilvenpiirtäjiä, preeriaa, kaktuksia ja cowboyhattuja.',
-  tn:['Pilvenpiirtäjän pohja','Ostoskeskus','Pikaruokalan parkkipaikka','Moottoritie','Karjatilan tanner','Rantabulevardi']}),
+  tn:['Pilvenpiirtäjäkaupunki','Autotehtaat','Jättilentokenttä','Jokikaupunki','Esikaupunki','Rantakaupunki']}),
  pxContSC({n:'Etelä-Amerikka',reg:5,ns:9,geo:{lon:-60,lat:-20,span:68},sp:['Karnevaalikatu','Sademetsän silta'],d:'Sademetsää, laamoja, papukaijoja ja värikkäitä taloja.',
-  tn:['Karnevaaliaukio','Jalkapallokenttä','Kahvitilan piha','Vuoristokylän tori','Rantakatu','Sademetsän laituri']}),
+  tn:['Karnevaalikaupunki','Viidakkokaupunki','Vuoristokaupunki','Vuoriston lentokenttä','Rantakaupunki','Kaivoskaupunki']}),
  pxContSC({n:'Australia',reg:4,ns:10,geo:{lon:134,lat:-26,span:46},sp:['Oopperatalo','Outbackin lentokenttä'],d:'Punaista hiekkaa, kenguruita, koaloja ja Uluru.',
-  tn:['Grillikatos','Surffirannan bulevardi','Lammasfarmin piha','Outbackin huoltoasema','Satamalaituri','Kengurutarhan polku']}),
+  tn:['Rannikkokaupunki','Outbackin kaupunki','Puutarhakaupunki','Kaivoskaupunki','Saarikaupunki','Erämaan lentokenttä']}),
  pxContSC({n:'Etelämanner',reg:6,ns:11,geo:{polar:1,span:27},sp:['Napa-asema'],d:'Jäätä, pingviinejä ja tutkimusasemia. Pakkasta riittää!',
-  tn:['Tutkimusaseman pohja','Kiitotie jäälle','Pingviinien laituri','Lämpökeskus','Jäälaboratorio','Satelliittiasema']})];
+  tn:['Tutkimuskaupunki','Jäälentokenttä','Jääsatama','Voimala-alue','Jääkaupunki','Jäätikkökaupunki']})];
 const SC_MOON=[{n:'Kuu',hub:1,size:1,t:1,pay:0,job:7,sp:[],ki:4},
  pxPlanSC({n:'Rauhan meri',ns:21,hc:[30,8],sp:['Laskeutumisalusta'],d:'Tasainen laavatasanko, jonne ensimmäiset kävijät laskeutuivat.'}),
  pxPlanSC({n:'Myrskyjen valtameri',ns:22,hc:[-55,15],sp:['Kuuasema'],d:'Valtava tumma tasanko Kuun länsilaidalla.'}),
@@ -4264,7 +4356,7 @@ function mapTap(x,y){
 }
 function specialOffer(s){const c=co(),th=TH_OF[s.n];
   if(th){/* kohteensa näköinen erikoisvalu: koko kohde näkyy kerralla */const e=env(s.k),size=th==='junction'?14:Math.max(c.sc<2?14:16,SC[c.sc].job+3),cells=Math.round(size*size*shapeFill(th,size)),tr=KI()>=1;
-    return{n:s.n,size,shape:th,g:e.g,reg:e.r,tier:100,cls:Math.min(3,1+Math.floor(KI()/2)),minQ:85+KI()*2,tr,special:s.k,sc:c.sc,pay:Math.round(lotPay()*12),time:Math.round(jobTime(cells,size,tr)*(th==='junction'?2:1.3))/* silmukoissa on pitkät kävelymatkat */}}
+    return{n:s.n,size,mpc:nomOf(th),shape:th,g:e.g,reg:e.r,tier:100,cls:Math.min(3,1+Math.floor(KI()/2)),minQ:85+KI()*2,tr,special:s.k,sc:c.sc,pay:Math.round(lotPay()*12),time:Math.round(jobTime(cells,size,tr)*(th==='junction'?2:1.3))/* silmukoissa on pitkät kävelymatkat */}}
   const size=12,len=24+8*c.sc,cells=size*len;
   return{n:s.n,size,len,slip:1,g:'#6f7273',tier:100,cls:Math.min(3,1+Math.floor(KI()/2)),minQ:85+KI()*2,tr:KI()>=1,special:s.k,sc:c.sc,
     pay:Math.round(lotPay()*12),time:Math.round((25+cells*0.6)*1.45)}}
@@ -4273,7 +4365,7 @@ function specialDialog(s){
   if(c.done[s.k]){$('mcard').innerHTML='<h2>'+s.n+'</h2><div class="sub">Tämä erikoiskohde on valmis.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Sulje</button>';$('modal').hidden=false;return}
   const f=specialOffer(s),busy=!!job;
   $('mcard').innerHTML='<h2>Erikoisvalu: '+s.n+'</h2><div class="sub">'+(f.slip?'Liukuvalu: laatta valetaan pitkänä kaistana. Aina kun takareunan rivi on valmis, työmaa liukuu eteenpäin, valmis lattia jää taakse ja uutta soraa tulee perään. ':'Koko kohde valetaan kerralla sen omaan muotoon, ja valmiina se näyttää oikealta kohteelta. ')+'Valat kohteen itse omalla porukallasi ja koneillasi. Kartta ei valmistu ilman sitä.</div><table>'+
-   '<tr><td>Koko</td><td>'+(f.slip?'Liukuvalu '+f.size+' × '+f.len:SHAPES[f.shape].n+', '+f.size+' × '+f.size)+' m</td></tr><tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr>'+lvlRow(f)+'<tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+lvlTip(f)+
+   '<tr><td>Koko</td><td>'+(f.slip?'Liukuvalu '+f.size+' × '+f.len+' m':kokoM(f))+'</td></tr>'+nomRow(f)+'<tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr><tr><td>Aikaa</td><td>'+mmss(f.time)+'</td></tr>'+lvlRow(f)+'<tr><td>Palkkio</td><td class="good">'+fmt(f.pay)+'</td></tr></table>'+lvlTip(f)+
    (busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
    '<button class="btn" id="spGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita erikoisvalu</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
   $('modal').hidden=false;
@@ -4305,7 +4397,7 @@ function setView(v){
   if(v==='site'&&!job)v='map';if(v!==view){HD.snap();HD.wipe();HD.after=0;if(v==='map')HD.hide()}view=v;placing=false;moving=-1;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const m=v==='map';$('tools').hidden=m;document.querySelector('.phases').hidden=m;$('coPanel').hidden=!m;$('hint').hidden=m||st.tut<TUT.length;
   $('offers').hidden=true;
-  if(m){renderCo()}else if(job){$('cName').textContent=job.n;$('cReq').textContent=job.size+' × '+job.size+' m · vaatimus luokka '+CO[job.cls]+(job.pad?', sirotelattia':job.tr?', hiertopinta':'')+', laatu ≥ '+job.minQ+' %'}
+  if(m){renderCo()}else if(job){$('cName').textContent=job.n;$('cReq').textContent=sizeM(job)+' · vaatimus luokka '+CO[job.cls]+(job.pad?', sirotelattia':job.tr?', hiertopinta':'')+', laatu ≥ '+job.minQ+' %'}
   layout();
 }
 function mapHeader(){
@@ -4419,7 +4511,7 @@ function tileOffer(k){
   const size=S.job+jobGrow()+(tHash(k*3)<0.5?0:1),nm0=(TILE_P[PI()]||SC[c.sc].tn||TILE_N[Math.min(5,KI())]),nm1=nm0[Math.floor(tHash(k*11)*nm0.length)],shp=TH_OF[nm1]||pickShape(size),cells=Math.round(size*size*shapeFill(shp,size));
   const ki=KI(),cl=Math.min(3,Math.floor(ki*0.6+tHash(k*7)*1.3)),pad=PADN.test(nm1)&&(ki>0||st.jobs>=3),tr=pad||ki>=1&&tHash(k*5)<0.2+ki*0.08,wx0=ki===0&&st.jobs<2?'norm':pickWxEnv(e),wx=pad?{sade:'norm',pakk:'viil'}[wx0]||wx0:wx0;/* hallissa ei sada eikä pakasta */
   const nm=nm1||TER[t].n+': valu';
-  return{n:nm,size,shape:shp,g:e.g,tier:st.rep,cls:cl,minQ:MINQ[cl],tr,pad,wx,tile:k,sc:c.sc,reg:e.r,
+  return{n:nm,size,mpc:nomOf(shp),shape:shp,g:e.g,tier:st.rep,cls:cl,minQ:MINQ[cl],tr,pad,wx,tile:k,sc:c.sc,reg:e.r,
     pay:Math.round((lotPay()*TER[t].tm*3*size/(S.eco?S.job:S.job0||S.job)/* mantereilla pay kasvaa jo joka mantereella, joten koko nostaa palkkiota vain kartan sisällä */+cells*3*CM[cl])*(tr?1.35:1)*(pad?1.2:1)*WX[wx].pay),
     time:Math.round(jobTime(cells,size,tr,wx)*(pad?1.25:1)*(TS[shp]&&TS[shp].tf||1))};
 }
@@ -4428,7 +4520,7 @@ function tileDialog(k,x,y){
   if(!techOK(t)){addFloat(x,y,TER[t].n+': tarvitaan '+TECH[TER[t].tech].n,'#fff');SFX.wet();return}
   const f=tileOffer(k),e=env(k);
   $('mcard').innerHTML='<h2>'+f.n+'</h2><div class="sub">'+SC[c.sc].n+(isGlobe()?' · '+e.n:'')+' · '+(pxLMOf(k%n,(k/n)|0)||TER[t]).n+'</div><table>'+
-    '<tr><td>Koko</td><td>'+SHAPES[f.shape||'rect'].n+', '+f.size+' × '+f.size+' m</td></tr>'+
+    '<tr><td>Koko</td><td>'+kokoM(f)+'</td></tr>'+nomRow(f)+
     '<tr><td>Sää</td><td style="color:'+WX[f.wx||'norm'].c+'">'+WX[f.wx||'norm'].n+'</td></tr>'+
     '<tr><td>Vaatimus</td><td>luokka '+CO[f.cls]+(f.tr&&!f.pad?', hierto':'')+', laatu ≥ '+f.minQ+' %</td></tr>'+
     (f.pad?'<tr><td>Lattia</td><td>Padec-sirotelattia</td></tr>':'')+
@@ -4531,13 +4623,13 @@ const INDUCT=[
  {id:'tunneli',n:'Tunnelityömaa',on:inShp('tunnel'),hi:'Vuoren sisällä on omat sääntönsä.',
   r:['Ilmoittaudu sisään ja ulos, niin tiedämme, ketkä ovat tunnelissa.','Tuuletus on päällä aina, kun koneet käyvät.','Katso poistumisreitti valmiiksi ennen työn alkua.'],
   q:'Tuuletus sammuu kesken valun. Mitä teet?',a:['Sammutan koneet ja menen ulos','Jatkan, kun valot kuitenkin palavat','Avaan takin'],x:'Pakokaasu ei näy eikä häkä haise. Ulos ensin, vianetsintä sitten.'},
- {id:'kiito',n:'Lentokenttätyömaa',on:inShp('airport','icerun'),hi:'Täällä isoin ajoneuvo ei ole betoniauto.',
+ {id:'kiito',n:'Lentokenttätyömaa',on:inShp('airport','icerun','hub'),hi:'Täällä isoin ajoneuvo ei ole betoniauto.',
   r:['Liiku vain sovitulla alueella ja luvan kanssa.','Pidä radio auki koko ajan.','Kerää irtoroskat heti: ne voivat rikkoa lentokoneen moottorin.'],
   q:'Kiitotielle jäi raudoituslangan pätkä. Mitä teet?',a:['Pysyn alueellani ja ilmoitan siitä radiolla','Juoksen hakemaan sen','Annan olla, se on pieni'],x:'Pienikin roska on vaarallinen, mutta kiitotielle ei mennä ilman lupaa.'},
  {id:'rata',n:'Ratatyömaa',on:inShp('station','bullet','track'),hi:'Juna ei väistä eikä ehdi pysähtyä.',
   r:['Raiteille ei mennä ilman ratatyöstä vastaavan lupaa.','Ajolanka on hengenvaarallinen ilman kosketustakin.','Pidä pumpun puomi ja pitkät työkalut kaukana ajolangasta.'],
   q:'Liippa putosi raiteille. Mitä teet?',a:['Ilmoitan ja odotan lupaa','Käyn nopeasti hakemassa','Ongin sen pitkällä metalliputkella'],x:'Liippoja saa kaupasta lisää.'},
- {id:'vesi',n:'Työ veden äärellä',on:inShp('bridge','dock','harbour','canal','dam','jungle','pengu'),hi:'Betonisaappailla ei uida.',
+ {id:'vesi',n:'Työ veden äärellä',on:inShp('bridge','dock','harbour','canal','dam','jungle','pengu','rivercity','coastcity','palmisle'),hi:'Betonisaappailla ei uida.',
   r:['Pelastusliivit ovat päällä veden äärellä.','Pelastusrengas ja köysi ovat aina käden ulottuvilla.','Veden äärellä ei työskennellä yksin.'],
   q:'Kaveri putoaa veteen. Mitä teet ensin?',a:['Hälytän apua ja heitän pelastusrenkaan','Hyppään perään saappaat jalassa','Katson, osaako hän uida'],x:'Rengas auttaa heti, eikä veteen joudu toista autettavaa.'},
  {id:'korkea',n:'Työ korkealla',on:inShp('stadium','castle','tower','mill','flats','office'),hi:'Täällä alas on pidempi matka kuin kahville.',

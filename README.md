@@ -28,6 +28,7 @@ Työnjako:
 - **Sää:** helle, viileä, sade (kastuneet ruudut hierretään lyhyessä ikkunassa), pakkanen.
 - **Valuyhtiö:** kartta korttelista kaupunkiin, Suomeen ja pyöritettävälle maapallolle, jolla mantereet valitaan vapaassa järjestyksessä. Betoniasemat, maastot ja tekniikat, erikoisvalut tehdään käsin.
 - **Kohteensa näköiset valut:** jokainen nimetty valu valetaan omaan muotoonsa omassa ympäristössään, ja valmiina se näyttää oikealta kohteelta (85 kohdetta: talot, torit, laiturit, asemat, sauna, navetta, linna, oopperatalo, kuuasema ja niin edelleen). Työmaan taulussa näkyy jo valun aikana kuva valmiista kohteesta. Kuun ja Marsin tonteilla on omat kohteensa, kuten aurinkovoimala ja mönkijätalli.
+- **Mannervalut:** mantereilla yksi valu on kokonainen kaupunki, lentokenttä, tehdasalue tai saari (noin 3–6 km). Mitta on nimellinen: yksi ruutu esittää 200–300 metriä, joten pelattavien ruutujen määrä ei kasva.
 - **Maamerkit:** jokaisella mantereella on muutama tunnettu kohde oikealla paikallaan (esim. Kiinan muuri, Fuji, Eiffel-torni, Gizan pyramidit, Uluru). Ne jäävät pystyyn, kun niiden ympäristö valetaan.
 - **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus.
 - **Työmaaperehdytykset:** kun omalla työmaalla on uusi vaara (esim. helle, vesi, hiertokone, Kuu), työnjohtaja käy ennen valua läpi kolme sääntöä ja yhden kysymyksen. Kukin aihe tulee kerran, ja käydyt löytyvät Tavoitteiden perehdytyskortista.
