@@ -2701,6 +2701,7 @@ function pxBoss(g,list){if(!pxBG||!pxBG.door)return;const x=pxBG.door[0]-OX,y=px
   let op={},bob=0;if(finishing>0){[op,bob]=pxParty(s);op.tool=null}else if((pxT%6)>4.6)op={sip:1,eyes:'blink'};else[op,bob]=pxIdle(s,false);
   list.push({y,f:()=>{pxUkkoAt(g,'boss',look,op,x,y,1,bob,s);if(!finishing&&(pxT%6)<4)for(let i=0;i<3;i++){const a=((pxT*0.8+i/3)%1);g.globalAlpha=0.7*(1-a);pxR(g,x-13+Math.sin(a*6+i)*1.5,y-26-a*10,1,1,'#ffffff');g.globalAlpha=1}}})}
 /* ---- Bossman: kiukkuinen pomo laatan takareunalla ----
+   Käy vain osassa valuista: ajaa itse maasturilla paikalle, viipyy hetken ja ajaa pois. Muuten työmaalla ei näy häntä eikä autoa.
    Hoputtaa ja huutaa megafoniin sen mukaan, mitä valussa pitää juuri nyt tehdä. Ei vaikuta pelin kulkuun eikä tallennu.
    Uusi huuto: lisää rivi BIGA-tauluun oikean tilanteen kohdalle (enintään noin 38 merkkiä, jotta se mahtuu puhelimeen). */
 const BIGA={
@@ -2740,8 +2741,13 @@ const BIGA_TAPAUS={
     ['luuri',2.8,bigAPick('Seuraava kuorma kuntoon, TAI TULEN SINNE!','Reseptin?! Kenen, mummosi?!','Vatun tunarit!')]],
   asema:()=>[['huuto',2.8,bigAPick('Nyt riitti! Lähden betoniasemalle!','Tämän massan minä vien takaisin ITSE!')],['ulos'],['aja'],['poissa',1.6,''],
     ['poissa',2.8,bigAPick('KUKA TÄÄLLÄ VASTAA LAADUSTA?!','TÄTÄKÖ TE KUTSUTTE BETONIKSI?!')],['poissa',2.4,bigAPick('Anteeksi, Bossman! Korjataan heti!','Apua, se tuli tänne!'),BIGA_ASEMA],
-    ['poissa',2.6,bigAPick('Vatun tunarit!','ENSI KERRALLA TULEN AIKAISEMMIN!')],['palaa'],['huuto',2.8,bigAPick('Noin! Nyt tulee kunnon betonia!','Asia hoidettu. Mitä te tuijotatte? Töihin!')]]};
-/* tapaukset valua kohti: useimmiten ei mitään, muuten puhelu, käynti asemalla tai molemmat */
+    ['poissa',2.6,bigAPick('Vatun tunarit!','ENSI KERRALLA TULEN AIKAISEMMIN!')],['tulee'],['huuto',2.8,bigAPick('Noin! Nyt tulee kunnon betonia!','Asia hoidettu. Mitä te tuijotatte? Töihin!')]],
+  tulo:()=>[['tulee']],
+  lahto:()=>[['huuto',2.8,bigAPick('Minä lähden. Te ette!','Seuraava työmaa odottaa! Jatkakaa!','Palaan, kun vähiten odotatte!')],['ulos'],['aja']]};
+/* käynnit: kuinka suuressa osassa valuista hän tulee, missä kohdassa valua (HD.prog) ja montako sekuntia hän viipyy */
+const BIGA_KAYNTI=1/3,bigAVisit=()=>Math.random()<BIGA_KAYNTI?0.03+Math.random()*0.5:null,bigAStay=()=>45+Math.random()*30;
+const bigACar=e=>!!e&&/aja|poissa|tulee/.test(e[0]);/* autossa tai asemalla */
+/* tapaukset käyntiä kohti: useimmiten ei mitään, muuten puhelu, käynti asemalla tai molemmat */
 const bigAPlan=()=>{const q=Math.random();return q<0.6?[]:q<0.8?['soitto']:q<0.9?['asema']:['soitto','asema']};
 const bigAKehu=c=>/^kehu|^loppu$/.test(c);
 /* 0 = kiukkuinen, 1 = leppynyt. Nousee valun edetessä, kun vikoja on enintään kymmenesosassa laattaa ja aikataulu pitää */
@@ -2750,24 +2756,27 @@ function bigAMood(){const q=stats(),el=(now-job.start)/job.time,pr=HD.prog();if(
 const BIGA_NYT=['motto','kiire','kajahtaa','halkeaa','marka','jaljet','kalja'];
 /* Bossmanin musta Range Rover sivulta, nokka oikealle */
 const PXRR={w:94,h:44};
-const pxRover=()=>pxShape('rover',()=>{const L=pxLib(1,PXRR.w,PXRR.h),K=['#6a7078','#2a2d33','#1b1d22','#101116'],G='#4a6478';
+const pxRover=(drv,rot)=>pxShape('rover'+(drv?1:0)+(rot?1:0),()=>{/* drv: Bossman ratissa, rot: vanteen asento */const L=pxLib(1,PXRR.w,PXRR.h),K=['#6a7078','#2a2d33','#1b1d22','#101116'],G='#4a6478';
   L.rr(6,30,82,6,1.5,'#24262b');/* helma */
   L.poly([[3,18],[88,18],[91,21],[91,32],[3,32]],K);/* kylki ja konepelti */
   L.poly([[7,18],[11,5],[56,5],[68,18]],K);/* ohjaamo */
   L.rr(10,3,47,3,1.2,['#8a929c','#3a3e46','#2a2d33','#1b1d22']);/* leijuva katto */
   for(const q of[[[11,17],[14,7],[25,7],[25,17]],[[28,17],[28,7],[42,7],[42,17]],[[45,17],[45,7],[55,7],[64,17]]]){L.poly(q,G);L.line(q[0][0]+3,15,q[0][0]+8,8,1,'#a8c8dc')}
+  if(drv){L.rr(47,14.5,8,2.5,0.8,'#d8e034',{flat:true});L.rr(48,9.5,6.5,5.5,1.2,'#e0a47c',{flat:true});L.rr(47.5,7,7.5,3,1.2,'#f4f6f8',{flat:true});L.rr(51.5,12.4,4,1.3,0.3,'#3a2418',{flat:true});L.rr(52,10.4,1.4,1.2,0,'#1b1d22',{flat:true});L.line(58,12.5,56.5,17,1.2,'#16171b')}
   L.rr(4,20,86,1,0.3,'#8a929c',{flat:true});L.rr(26,19,1,12,0.3,'#0a0b0e',{flat:true});L.rr(43,19,1,12,0.3,'#0a0b0e',{flat:true});
   L.rr(35,22,6,1.4,0.5,'#9aa2aa',{flat:true});L.rr(52,22,6,1.4,0.5,'#9aa2aa',{flat:true});/* kahvat */
   for(const x of[64,66.5])L.rr(x,22,1,7,0.3,'#9aa2aa',{flat:true});/* kylkisäleikkö */
   L.rr(2,19,3,9,0.8,'#d9281e');L.rr(87,20,4,5,1,'#fff6d8');L.rr(89,26,2.5,5,0.6,'#8d969c');L.rr(63,14,5,4,1.2,K);
-  for(const x of[20,74]){L.ell(x,33,9.5,9.5,'#0e0f13');L.ell(x,34,8,8,'#2b2f33');L.ell(x,34,5.6,5.6,'#c8d0d4');for(let q=0;q<5;q++){const a=q*1.257-1.57;L.line(x+Math.cos(a)*2,34+Math.sin(a)*2,x+Math.cos(a)*5,34+Math.sin(a)*5,0.8,'#5e646a')}L.ell(x,34,1.4,1.4,'#3a3e46')}
+  for(const x of[20,74]){L.ell(x,33,9.5,9.5,'#0e0f13');L.ell(x,34,8,8,'#2b2f33');L.ell(x,34,5.6,5.6,'#c8d0d4');for(let q=0;q<5;q++){const a=q*1.257-1.57+(rot?0.63:0);L.line(x+Math.cos(a)*2,34+Math.sin(a)*2,x+Math.cos(a)*5,34+Math.sin(a)*5,0.8,'#5e646a')}L.ell(x,34,1.4,1.4,'#3a3e46')}
   return L.finish()});
 /* auto on parkissa taka-alalla oikealla, pumppuauton vieressä */
 const pxRoverXY=()=>[Math.round(Math.max(pad+236,Math.min(pad+N*cs-PXRR.w+6,VW-OX-PXRR.w-6))),Math.round(pad-(PI()===1?58:30))];/* Kuussa mönkijän takana */
-function pxRoverAt(g,list,dx,mv){const[x0,y]=pxRoverXY(),x=Math.round(x0+dx),by=mv&&((pxT*12|0)%2)?1:0;if(x>VW-OX+4)return;
-  list.push({y,f:()=>{const c=pxRover(),X=x,Y=y-PXRR.h+by;for(let j=0;j<5;j++)pxR(g,X+5+j,y-3+j,PXRR.w-10-j*2,1,'rgba(50,34,64,'+(0.32-j*0.05)+')');
-    g.drawImage(c,X,Y);/* paikalleen peruutetaan */
-    if(mv)for(let q=0;q<4;q++){const a=(pxT*1.8+q/4)%1;g.globalAlpha=0.5*(1-a);pxDisc(g,mv>0?X-2-a*16:X+PXRR.w+2+a*16,y-3-a*8,2+a*4,'#d8c8a8');g.globalAlpha=1}}})}
+/* dx < 0: tulossa vasemmalta työmaatietä autojen editse, dx > 0: lähdössä oikealle */
+function pxRoverAt(g,list,dx,mv){const[x0,y0]=pxRoverXY(),x=Math.round(x0+dx),y=Math.round(PI()===1?y0:y0+(pad-14-y0)*Math.min(1,Math.max(0,-dx)/70))/* Kuussa autojen ja mönkijän takaa */,by=mv&&((pxT*12|0)%2)?1:0;if(x>VW-OX+4||x<-OX-PXRR.w-4)return;
+  bigA.lamp=mv?[x+PXRR.w,y]:null;
+  list.push({y,f:()=>{const c=pxRover(mv,mv&&(pxT*14|0)%2),X=x,Y=y-PXRR.h+by;for(let j=0;j<5;j++)pxR(g,X+5+j,y-3+j,PXRR.w-10-j*2,1,'rgba(50,34,64,'+(0.32-j*0.05)+')');
+    g.drawImage(c,X,Y);
+    if(mv)for(let q=0;q<4;q++){const a=(pxT*1.8+q/4)%1;g.globalAlpha=0.5*(1-a);pxDisc(g,X-2-a*16,y-3-a*8,2+a*4,'#d8c8a8');g.globalAlpha=1}}})}
 const pxBigS={px:null,py:null,walk:0,seed:1.4,emo:null,nx:4,flip:0,mv:0,act:null,sw:0};
 let bigA={job:null};
 function bigACase(){
@@ -2797,33 +2806,37 @@ function bigAAnsPick(g,bx,by,txt){g.font='800 12px Archivo,system-ui,sans-serif'
 function bigAShout(c){const B=bigA,L=BIGA[c]||BIGA.muu;let i=Math.random()*L.length|0;if(L[i]===B.txt)i=(i+1)%L.length;B.c=c;B.txt=L[i];B.t=0;B.wait=4+Math.random()*3;bigAAns();
   if(bigAKehu(c)){[392,494,587].forEach((f,q)=>beep(f,0.12,'triangle',0.05,q*0.11));return}
   for(let q=0;q<4;q++)beep(150+Math.random()*70,0.09,'sawtooth',0.045,q*0.12,105)}
-function bigAStep(ev){const B=bigA,e=ev[0];B.evT=0;B.chk=0.5;if(!e){B.ev=null;B.t=9;B.txt='';B.wait=3+Math.random()*2;return}
-  if(e[0]==='aja')nburst(0.9,'lowpass',240,0.16);B.ev=ev;B.c='tapaus';B.txt=e[2]||'';if(e[2]&&!e[3])bigAAns();if(e[0]==='luuri'&&!e[2])for(let q=0;q<3;q++)beep(440,0.3,'sine',0.04,q*0.5);
+function bigAStep(ev){const B=bigA,e=ev[0];B.evT=0;B.chk=0.5;if(!e){if(B.car>0)B.here=false;/* ajoi pois */B.ev=null;B.t=9;B.txt='';B.wait=3+Math.random()*2;return}
+  if(e[0]==='aja'||e[0]==='tulee')nburst(0.9,'lowpass',240,0.16);if(e[0]==='tulee'){B.here=true;B.car=-(pxRoverXY()[0]+OX+PXRR.w+4);for(const[f,t]of[[370,0.5],[466,0.5],[370,0.85],[466,0.85]])beep(f,t<0.8?0.16:0.4,'square',0.03,t)}/* tööt */
+  B.ev=ev;B.c='tapaus';B.txt=e[2]||'';if(e[2]&&!e[3])bigAAns();if(e[0]==='luuri'&&!e[2])for(let q=0;q<3;q++)beep(440,0.3,'sine',0.04,q*0.5);
   else if(e[2])for(let q=0;q<4;q++)e[3]?beep(300+Math.random()*90,0.07,'square',0.018,q*0.11):beep(150+Math.random()*70,0.09,'sawtooth',e[0]==='poissa'?0.02:0.045,q*0.12,105)}
 function pxBigA(g,list){
   if(!job||HD.attract||st.tut<TUT.length)return;/* ei alkuruudussa eikä harjoituksessa */
-  const lo=Math.max(pad+14,-OX+26),hi=Math.min(pad+N*cs-14,VW-OX-26),home=THK?thHome(0):null;
-  if(bigA.job!==job)bigA={job,x:home?pad+home[0]*cs:pad+N*cs*0.3,tx:null,walk:2,idle:0,t:9,wait:1.5,chk:0,mood:0,txt:'',c:'',plan:bigAPlan(),ev:null,evT:0,car:0};
+  const lo=Math.max(pad+14,-OX+26),hi=Math.min(pad+N*cs-14,VW-OX-26),home=!!THK;/* kohteen muotoisessa valussa hän seisoo autonsa vieressä */
+  if(bigA.job!==job)bigA={job,here:false,at:bigAVisit(),stay:bigAStay(),lamp:null,x:0,tx:null,walk:2,idle:0,t:9,wait:1.5,chk:0,mood:0,txt:'',c:'',plan:bigAPlan(),ev:null,evT:0,car:0};
   const B=bigA,s=pxBigS,dt=HD.hold()||HD.intro>0?0:pxDt;B.t+=dt;B.idle=down?0:B.idle+dt;
-  if(finishing>0&&!/^loppu(huono)?$/.test(B.c)){const q=stats();bigAShout(q.bad<=q.L*0.1&&now-job.start<=job.time?'loppu':'loppuhuono')}
-  if(finishing>0){B.ev=null;B.car=0}
-  if(B.ev&&dt){const e=B.ev[0],gone=VW-OX+10-pxRoverXY()[0],cx=pxRoverXY()[0]+48;B.evT+=dt;
+  if(!B.here){if(B.at!=null&&dt&&!finishing&&HD.prog()>=B.at){B.at=null;bigAStep(BIGA_TAPAUS.tulo())}else return}
+  if(finishing>0&&!bigACar(B.ev&&B.ev[0])&&!/^loppu(huono)?$/.test(B.c)){B.ev=null;const q=stats();bigAShout(q.bad<=q.L*0.1&&now-job.start<=job.time?'loppu':'loppuhuono')}
+  if(B.ev&&dt){const e=B.ev[0],rx=pxRoverXY()[0],gone=VW-OX+10-rx,cx=rx+48;B.evT+=dt;
     if(e[0]==='ulos'){const d=cx-B.x;B.x+=Math.sign(d)*Math.min(Math.abs(d),dt*80)}
     else if(e[0]==='aja')B.car+=dt*(30+B.evT*110);
-    else if(e[0]==='palaa'){B.car=Math.max(0,B.car-dt*(20+B.car));B.x=Math.min(hi,cx)}
-    if(e[0]==='ulos'?Math.abs(cx-B.x)<1:e[0]==='aja'?B.car>=gone:e[0]==='palaa'?B.car<=0:B.evT>=e[1]){if(e[0]==='aja')B.car=gone;bigAStep(B.ev.slice(1))}
+    else if(e[0]==='tulee'){B.car=Math.min(0,B.car+dt*Math.min(170,16-B.car*1.4));B.x=cx;B.tx=null;B.walk=0.4;B.wait=0.8}
+    if(e[0]==='ulos'?Math.abs(cx-B.x)<1:e[0]==='aja'?B.car>=gone:e[0]==='tulee'?B.car>=0:B.evT>=e[1]){if(e[0]==='aja')B.car=gone;bigAStep(B.ev.slice(1));if(!B.here)return}
     else if(e[0]==='luuri'&&B.evT>1){B.chk-=dt;if(B.chk<=0){B.chk=0.5;const c=bigACase();if(BIGA_NYT.includes(c)){B.ev=null;bigAShout(c)}}}/* kiire laatalla katkaisee puhelun */}
-  const ev=B.ev?B.ev[0]:null,away=!!ev&&/ulos|aja|poissa|palaa/.test(ev[0]),talk=ev?!!ev[2]:B.t<(finishing>0?9:2.8)&&!!B.txt,ban=!finishing&&pxT-banT<0.2;
-  if(!ev&&!talk&&dt){B.wait-=dt;B.chk-=dt;if(B.chk<=0||B.wait<=0){B.chk=0.5;B.mood=bigAMood();const c=bigACase();const nyt=BIGA_NYT.includes(c),q=stats();if(B.wait<=0&&!nyt&&B.plan.length&&pumping()&&q.a>q.L*0.12&&q.a<q.L*0.8){const k=B.plan.shift();if(k==='soitto'||!home)bigAStep(BIGA_TAPAUS[k]());B.wait=3}
+  const ev=B.ev?B.ev[0]:null,away=!!ev&&(ev[0]==='ulos'||bigACar(ev)),talk=ev?!!ev[2]:B.t<(finishing>0?9:2.8)&&!!B.txt,ban=!finishing&&pxT-banT<0.2;
+  if(!ev&&dt)B.stay-=dt;
+  if(!ev&&!talk&&dt){B.wait-=dt;B.chk-=dt;if(B.chk<=0||B.wait<=0){B.chk=0.5;B.mood=bigAMood();const c=bigACase();const nyt=BIGA_NYT.includes(c),q=stats();if(B.wait<=0&&!nyt&&B.plan.length&&pumping()&&q.a>q.L*0.12&&q.a<q.L*0.8){bigAStep(BIGA_TAPAUS[B.plan.shift()]());B.wait=3}
+    else if(B.wait<=0&&B.stay<=0&&!finishing)bigAStep(BIGA_TAPAUS.lahto());
     else if(B.wait<=0||(nyt&&c!==B.c))bigAShout(c)}}
-  /* kävelee reunaa pitkin pelaajan perässä. Kohteen muotoisessa valussa pysyy tulopaikalla */
+  /* kävelee reunaa pitkin pelaajan perässä. Kohteen muotoisessa valussa pysyy autonsa vieressä */
   if(away);
   else if(ban&&!home){/* ilmoitusnauhan alla kupla ei mahdu pään päälle: reunaan ja kupla viereen */B.tx=B.x-lo<hi-B.x?lo:hi;B.walk=0.5;const d=B.tx-B.x;B.x+=Math.sign(d)*Math.min(Math.abs(d),dt*90)}
   else if(!home&&!talk&&dt){B.walk-=dt;if(B.walk<=0){B.walk=2+Math.random()*3;B.tx=Math.max(lo,Math.min(hi,worker.x+(Math.random()-0.5)*N*cs*0.5))}
     if(B.tx!=null){const d=B.tx-B.x;B.x+=Math.sign(d)*Math.min(Math.abs(d),dt*44)}}
+  else if(home&&!talk&&dt){const d=pxRoverXY()[0]-14-B.x;B.x+=Math.sign(d)*Math.min(Math.abs(d),dt*44)}
   if(!home&&!away)B.x=Math.max(lo,Math.min(hi,B.x));
   /* valmista laattaa hän tulee tarkastamaan laatan päälle */
-  const insp=finishing>0&&!home,side=ban?(x0=>x0<VW/2?1:-1)(B.x+OX):0,x=Math.round(insp?pad+N*cs*0.62:B.x),y=Math.round(insp?pad+N*cs*0.72:home?pad+home[1]*cs:pad-4),moving=pxTrack(s,x,y);if(side)s.flip=side<0?1:0;else if(!moving)s.flip=worker.x<x?1:0;
+  const insp=finishing>0&&!home,side=ban?(x0=>x0<VW/2?1:-1)(B.x+OX):0,x=Math.round(insp?pad+N*cs*0.62:B.x),y=Math.round(insp?pad+N*cs*0.72:pad-4),moving=pxTrack(s,x,y);if(side)s.flip=side<0?1:0;else if(!moving)s.flip=worker.x<x?1:0;
   let op={},bob=0;
   if(away)s.flip=0;
   const nice=!ev&&bigAKehu(B.c)&&(talk||B.mood>0);
@@ -2834,11 +2847,11 @@ function pxBigA(g,list){
   else if(nice)[op,bob]=pxIdle(s,false);
   else op={eyes:'mad',mouth:(pxT%4)<1?'grit':'flat',lookDir:(pxT%3)<1.5?-1:1,step:(pxT*3|0)%3===0?1:0};/* naputtaa jalkaa */
   if(B.ans){const A=B.ans;A.t+=dt;if(A.t>3.2)B.ans=null;else if(A.t>=A.w)list.push({y:1e6,f:()=>{
-    if(!A.who){const off=ev&&/aja|poissa|palaa/.test(ev[0]);A.who=bigAAnsPick(g,off?VW-OX-10:side?x+side*36:x,off?y-2:side?y+4:y-50,talk?B.txt:'');A.who.forEach((h,q)=>{beep(230+q*45,0.08,'square',0.02,q*0.05);beep(190+q*45,0.12,'square',0.02,0.12+q*0.05)})}
+    if(!A.who){const off=bigACar(ev);A.who=bigAAnsPick(g,off?VW-OX-10:side?x+side*36:x,off?y-2:side?y+4:y-50,talk?B.txt:'');A.who.forEach((h,q)=>{beep(230+q*45,0.08,'square',0.02,q*0.05);beep(190+q*45,0.12,'square',0.02,0.12+q*0.05)})}
     for(const[h,sd]of A.who){const q=bigAAnsXY(h);if(q)pxSpeech(g,q[0]+sd*13,q[1]+(sd?42:0),BIGA_VASTAUS,A.t-A.w,null,sd)}}})}
-  pxRoverAt(g,list,B.car,ev&&dt?ev[0]==='aja'?1:ev[0]==='palaa'?-1:0:0);
+  pxRoverAt(g,list,B.car,!!ev&&/aja|tulee/.test(ev[0]));
   /* autossa ja asemalla häntä ei näy: huuto kuuluu ruudun reunan takaa */
-  if(ev&&/aja|poissa|palaa/.test(ev[0])){if(talk)list.push({y,f:()=>pxSpeech(g,VW-OX-10,y-2,ev[2],B.evT,ev[3]||'BOSSMAN',-1)});return}
+  if(bigACar(ev)){if(talk)list.push({y,f:()=>pxSpeech(g,VW-OX-10,y-2,ev[2],B.evT,ev[3]||'BOSSMAN',-1)});return}
   list.push({y,f:()=>{pxUkkoAt(g,'biga',{hel:'#f4f6f8',look:1,stache:1,big:1,tool:'mega'},op,x,y,s.flip,bob,null);
     if(talk&&!nice&&!finishing&&op.tool!=='puh')for(let q=0;q<3;q++){/* huudon aallot megafonista */const a=(pxT*2.2+q/3)%1,d=s.flip?-1:1,h=Math.round(4+a*7);g.globalAlpha=1-a;pxR(g,x+d*(17+a*14),y-30-h/2,2,h,'#fff6c8');g.globalAlpha=1}
     if(side&&talk)pxSpeech(g,x+side*36,y+4,B.txt,ev?B.evT:B.t,ev&&ev[3]||'BOSSMAN',side);else pxSpeech(g,x,y-(talk?50:46),talk?B.txt:'',ev?B.evT:B.t,talk&&ev&&ev[3]||'BOSSMAN')}})}
@@ -3120,6 +3133,7 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
     if(down&&job&&!finishing)add(worker.x,worker.y,Math.max(52,cs*2.4),[1,.80,.46],.20+.30*n+Math.min(.35,this.combo*.006));
     const E=pxEnv();if(pxBG&&pxBG.door&&n>.2){const x=pxBG.door[0]-OX,y=pxBG.door[1]-OY;if(!PI()){add(x,y-6,50,[1,.62,.26],.9*ni,x,y-42,4,0);if(!E.rg){add(x-29,y-30,17,[1,.66,.28],1.5*ni,x-29,y-28,5);add(x+27,y-30,17,[1,.66,.28],1.5*ni,x+27,y-28,5)}}else add(x,y-20,46,[.5,.8,1],.9*ni,x,y-30,5)}
     if(job&&pumping()){const[TX,TY]=pxTruckXY(),b=Math.max(0,Math.sin(pxT*5.2));add(TX+PXTRK.w-24+Math.sin(pxT*5.2+1)*18,TY+34,58,[1,.45,.08],(.18+.75*n)*b,TX+PXTRK.w-26,TY+4,3.4);add(TX+PXTRK.w+40,TY+38,52,[1,.93,.74],.85*ni,TX+PXTRK.w-2,TY+18,3)}
+    if(job&&bigA.job===job&&bigA.here&&bigA.lamp){const[x,y]=bigA.lamp;add(x+36,y-2,48,[1,.93,.74],.85*ni,x-2,y-22,3)}
     if(n>.3)for(const h of helpers){if(h.gone||h.mach)continue;const x=hX(h),y=pad+h.y*cs;add(x,y+4,34,[1,.93,.78],.42*ni,x,y-36,2)}
     return L},
   site(){const t=performance.now()/1000;pxDt=pxLastT?Math.min(.05,Math.max(0,t-pxLastT)):0;pxLastT=t;pxT+=pxDt;const dt=pxDt;if(job)pxLastJob=job;const J=pxJob();this.size();this.c.style.display='';if(this.c.nextSibling!==cv)cv.before(this.c);
