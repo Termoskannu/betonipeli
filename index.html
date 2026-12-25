@@ -119,7 +119,9 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
     <button class="tool" data-t="5" id="waB" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.5 4.5 6 7.6 6 10.5a6 6 0 0 1-12 0C6 10.6 8.5 7.5 12 3z"/></svg>Vesi<small>kastelu</small></button>
     <button class="tool" data-t="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10h7v11H7z"/><path d="M10.5 10V7h4l2-2M18 3.5l1 1M19.5 7l1 1M18 10l1 1"/></svg>Ruiskuta<small>suoja</small></button>
   </div>
-  <div class="coach" id="coach" hidden><div class="st" id="coSt"></div><b id="coT"></b><span id="coPrg"></span><button id="coOpen">Ohje</button><p id="coX"></p><div class="acts"><button class="go" id="coGo" hidden>Selvä</button><button class="skip" id="coSkip">Ohita opastus</button></div></div>
+  <div class="coach" id="coach" hidden><div class="st" id="coSt"></div><ol id="coS" aria-label="Valun järjestys"></ol><b id="coT"></b><span id="coPrg"></span><button id="coOpen">Ohje</button><p id="coX"></p><div class="acts"><button class="go" id="coGo" hidden>Selvä</button><button class="skip" id="coSkip">Ohita opastus</button></div></div>
+  <div class="tipbar" id="tipbar" role="status" hidden><div><b id="tipT"></b><span id="tipX"></span></div><button class="tipgo" id="tipGo">Näytä</button><button class="tipx" id="tipHide" aria-label="Piilota neuvo">×</button></div>
+  <button class="tipmini" id="tipMini" hidden>Neuvo</button>
   <div class="hint" id="hint"></div>
   <div class="note">Prototyyppi: grafiikka, ajat ja hinnat ovat alustavia.</div>
 </div>
@@ -457,6 +459,26 @@ body.cine .dock *,body.cine .wrap>*:not(.fig) *,body.title .dock *,body.title .w
 #hdflow.show{opacity:1;transform:none}body.cine #hdflow{opacity:0}body.injob .coach.coach{top:calc(146px + env(safe-area-inset-top))}
 /* ohje kutistuu yhdeksi riviksi, kun vaihetta aletaan tehdä: laatta jää näkyviin */
 #coPrg,#coOpen{display:none}
+/* valun järjestys opastusruudussa */
+#coS{list-style:none;display:flex;gap:4px;margin:6px 0 8px;padding:0}#coS[hidden],.coach.min #coS{display:none}
+#coS li{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:#b7a48a}
+#coS i{font-style:normal;font-weight:900;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:#4a3a30;color:#f4e6c4}
+#coS .on{color:#ffd65a}#coS .on i{background:#ffc21a;color:#2b1d1a}#coS .ok i{background:#3ecf6e;color:#12301c}
+.coach p ol{margin:0;padding-left:20px}.coach p li{margin-top:6px}.coach p li b{display:inline;font-size:inherit;margin:0}
+/* harjoituksessa pinta ei kajahda, joten kastelua ei tarvita. Virtausmittari ei peitä avointa ohjetta */
+body.tutjob #waB{display:none}body.tutjob #tools.tools{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+body:has(#coach:not([hidden]):not(.min)) #hdflow{opacity:0}
+/* neuvo rahankäytöstä kartan alareunassa ja merkki ostolistoissa */
+.tipbar{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:8px;background:#2e231e;color:#f4e6c4;border:3px solid #2b1d1a;border-radius:8px;box-shadow:0 4px 0 #2b1d1a;padding:8px 4px 8px 12px}
+.tipbar[hidden],.tipbar [hidden],.tipmini[hidden]{display:none}
+.tipbar>div{flex:1;min-width:0}.tipbar b{display:block;font-size:15px;line-height:1.25;color:#ffd65a}.tipbar span{display:block;font-size:13px;line-height:1.35;margin-top:2px}
+.tipgo,.tipmini{min-height:44px;padding:0 12px;border:2px solid #4a3022;border-radius:6px;background:#ffd65a;color:#3a2418;font-weight:800;cursor:pointer}
+.tipx{width:40px;min-height:44px;border:0;background:none;color:#d9c8a8;font-size:24px;cursor:pointer}
+.tipmini{position:fixed;z-index:3;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));box-shadow:0 3px 0 #c89a1a,0 3px 0 2px #4a3022}
+.tipgo:focus-visible,.tipx:focus-visible,.tipmini:focus-visible{outline:3px solid #fff6dc;outline-offset:2px}
+.row.rec.rec{box-shadow:inset 0 0 0 3px #3ecf6e;padding-left:10px;padding-right:10px;border-radius:6px}
+.row.rec>div:first-child::before{content:'Suositus';display:inline-block;background:#3ecf6e;color:#12301c;font-weight:900;font-size:12px;border-radius:4px;padding:1px 7px;margin-bottom:3px}
+.tipl{margin-top:10px;padding:8px 10px;border-radius:6px;background:#3a2a22}.tipl b{display:block;color:#ffd65a}.tipl span{font-size:14px}
 .coach.coach.min{display:flex;align-items:center;gap:10px;padding:0 4px 0 12px;min-height:44px;cursor:pointer}.coach.min[hidden]{display:none}
 .coach.min .st,.coach.min p,.coach.min .acts{display:none}
 .coach.min b{flex:1;margin:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1234,7 +1256,7 @@ function hX(h){return pad+h.x*cs+(job&&job.sh||0)}
 function slipDone(){return job&&job.slip?Math.round(((job.ol||0)+stats0().c)/N):0}
 
 function genOffers(){
-  if(st.tut<5){st.offers=[{n:'Harjoituslaatta',size:6,g:'#5d8a3a',cls:1,minQ:80,pay:160,time:900,tut:1}];return}
+  if(st.tut<5){st.offers=[{n:'Harjoituslaatta',size:6,g:'#5d8a3a',cls:1,minQ:80,pay:160,time:900,tut:1,tr:1}];return}
   const av=TPL.filter(t=>t.rep<=st.rep),maxC=st.rep>=70?3:st.rep>=45?2:st.rep>=18?1:0,o=[];
   for(let i=0;i<3;i++){
     const t=av[Math.max(0,av.length-1-Math.floor(Math.random()**1.6*av.length))];
@@ -1389,12 +1411,13 @@ function endJob(){
   let spDone=false;if(ok&&job.special!=null&&co().sc===job.sc){co().done[job.special]=1;spDone=true;inc('specials')}
   if((ok||job.tut)&&job.tile!=null&&co().sc===job.sc){const c=co();c.done[job.tile]=1;c.act=c.act.filter(a=>a.k!==job.tile)}
   if(!job.tut){inc('jobs');if(ok){inc('okJobs');if(cl>=2)inc('clsA');if(job.wx&&job.wx!=='norm')inc('wxJobs');if(1-el/job.time>=0.3)inc('fastJobs');if(q===100)inc('perfect');if(job.size>=20)inc('bigJobs')}}
+  tipLearn(s,cl,late,ok);const tip=job.tut?null:moneyTip();
   $('mcard').innerHTML='<h2>'+(ok?'Urakka hyväksytty':job.tut?'Ensimmäinen valu tehty!':'Tilaaja ei ole tyytyväinen')+'</h2><div class="sub">'+job.n+'</div><table>'+
     rows.map(r=>'<tr><td>'+r[0]+'</td><td class="'+(r[2]?'good':'badc')+'">'+r[1]+'</td></tr>').join('')+
     '<tr><td>Palkkio'+(pay<job.pay?' (vähennetty)':'')+'</td><td>'+fmt(pay-early)+'</td></tr>'+(early?'<tr><td>Aikabonus (valmis '+Math.round((1-el/job.time)*100)+' % etuajassa)</td><td class="good">+'+fmt(early)+'</td></tr>':'')+'<tr><td>Palkat ('+crewN()+' miestä)</td><td>'+fmt(-(wages-mc-debt))+'</td></tr>'+(debt?'<tr><td>Betonilasku (+10 % korkoa)</td><td>'+fmt(-debt)+'</td></tr>':'')+(mc?'<tr><td>Koneiden käyttö</td><td>'+fmt(-mc)+'</td></tr>':'')+
     '<tr><td>Tulos</td><td class="'+(pay-wages>=0?'good':'badc')+'">'+fmt(pay-wages)+'</td></tr>'+
     '<tr><td>Maine</td><td class="'+(rd>=0?'good':'badc')+'">'+old+' → '+st.rep+'</td></tr>'+(job.special!=null?'<tr><td>Erikoiskohde kartalla</td><td class="'+(spDone?'good':'badc')+'">'+(spDone?'valmis ✓':'yritä uudelleen')+'</td></tr>':'')+'</table>'+
-    '<div class="sub">'+(ok||job.tut?(job.tile!=null||job.special!=null?'Ruutu on nyt valettu kartalla.':'Hyvää työtä!'):'Ruutu jäi valamatta. Voit yrittää uudelleen kartalta.')+'</div>'+
+    '<div class="sub">'+(ok||job.tut?(job.tile!=null||job.special!=null?'Ruutu on nyt valettu kartalla.':'Hyvää työtä!'):'Ruutu jäi valamatta. Voit yrittää uudelleen kartalta.')+'</div>'+(tip?'<div class="tipl"><b>Seuraavaksi: '+tip.t+'</b><span>'+tip.x+' '+tipCash(tip)+'</span></div>':'')+
     '<button class="btn" id="mOk" style="width:100%;margin-top:12px">Takaisin kartalle</button>';
   const bxp=ok&&!job.tut&&Math.random()<boxChance(q,1-el/job.time,job.special!=null);
   if(bxp){const[bx,by]=boxPos();box={x:bx,y:by,n:job.special!=null?3:(q>=100?2:1)+(Math.random()<0.25?1:0),t:0};pendingModal=$('mcard').innerHTML;SFX.buy()}
@@ -1418,6 +1441,7 @@ function act(k,t,a,me){
   if((t===4||(t===6&&!sr[k]))&&me&&ph[k]===3&&(def[k]&4)){if(now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Kajahtanut, kastele ensin','#c9b6ff');SFX.wet()}return}
   if(t===2&&rw[k]&&ph[k]===src(2)){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,rs==='win'?'Hierrä märkä kohta ensin':'Vielä märkä','#cfd8ff');SFX.wet()}return}
   const sp=src(t);if(ph[k]!==sp)return;
+  if(t===4&&job.tut&&me&&now-t0[k]<RIPE()){if(now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Vielä märkä, odota hetki','#cfd8ff')}return}
   if(t===4&&!me&&now-t0[k]<RIPE())return;
   prog[k]+=a;if(prog[k]<1)return;
   if(t===6){prog[k]=0;sr[k]=1;t0[k]=now;cellFx(k,5);if(me){SFX.cell(2);inc('cellsMe');HD.hit(k,5)}kjCheck();return}
@@ -4397,7 +4421,7 @@ const TILE_N=[['Terassi','Autokatos','Pihakivetys','Grillipaikka','Varaston pohj
 const TILE_P=[null,['Aurinkovoimala','Mönkijätalli','Asuntomoduuli','Kaukoantennit','Happitehdas'],['Aurinkovoimala','Mönkijätalli','Asuntomoduuli','Perunakasvimaa','Vesisäiliöt']];
 function tileOffer(k){
   const c=co(),S=SC[c.sc],n=mN(),t=terr(k%n,(k/n)|0),e=env(k);
-  if(st.tut<5)return{n:'Harjoituslaatta',size:6,g:e.g,cls:1,minQ:80,pay:160,time:900,tut:1,tile:k,sc:c.sc,reg:e.r};
+  if(st.tut<5)return{n:'Harjoituslaatta',size:6,g:e.g,cls:1,minQ:80,pay:160,time:900,tut:1,tr:1,tile:k,sc:c.sc,reg:e.r};
   const size=S.job+(tHash(k*3)<0.5?0:1),nm0=(TILE_P[PI()]||SC[c.sc].tn||TILE_N[Math.min(5,KI())]),nm1=nm0[Math.floor(tHash(k*11)*nm0.length)],shp=TH_OF[nm1]||pickShape(size),cells=Math.round(size*size*shapeFill(shp,size));
   const ki=KI(),cl=Math.min(3,Math.floor(ki*0.6+tHash(k*7)*1.3)),pad=PADN.test(nm1)&&(ki>0||st.jobs>=3),tr=pad||ki>=1&&tHash(k*5)<0.2+ki*0.08,wx0=ki===0&&st.jobs<2?'norm':pickWxEnv(e),wx=pad?{sade:'norm',pakk:'viil'}[wx0]||wx0:wx0;/* hallissa ei sada eikä pakasta */
   const nm=nm1||TER[t].n+': valu';
@@ -4585,6 +4609,80 @@ $('mcard').addEventListener('click',e=>{
   else if(b.dataset.in!=null){const t=INDUCT.find(x=>x.id===b.dataset.in);if(t){SFX.click();inShow(t,openGoals)}}
 });
 
+/* ===== Neuvoja: mihin rahat kannattaa laittaa seuraavaksi =====
+   moneyTip() palauttaa yhden neuvon: t = mitä, x = miksi, cost = hinta, sel = ostonappi, co = 1 jos nappi on kartan Ostoissa (muuten Kalustossa).
+   Järjestys: ensin se, mikä estää etenemisen, sitten viime valun ongelma ja lopuksi halvin hyödyllinen parannus. */
+const TIPR=['Hän levittää betonin, kun sinä otat korot.','Hän liippaa, ennen kuin betoni kovettuu.','Hän ruiskuttaa pinnan ennen kuin se halkeilee.','Hän ottaa korot, joten suoruusluokka paranee.','Hän hiertää pinnan oikeaan aikaan.'];
+const tipSig=()=>{fixCrew();return[st.hired,st.wl,st.up,st.gear].join('|')};
+/* yhden tehtävän vahvistus: palkkaa, kouluta tai paranna työkalua, sen mukaan kumpi on jäljessä */
+function tipRole(r,why){const n=TOOLS[r].n;
+  if(!st.hired[r])return{t:'Palkkaa '+n.toLowerCase(),x:why||TIPR[r],cost:hireCostR(),sel:'[data-hi="'+r+'"]'};
+  const u=UP.find(q=>q.id==='u'+r),uc=u.cost();
+  return uc<Infinity&&st.up[r]<=WL(r)?{t:u.name,x:why||u.desc+'.',cost:uc,sel:'#bu'+r,lv:st.up[r]}:{t:'Kouluta '+n.toLowerCase(),x:why||'Koulutettu työmies on nopeampi ja pärjää isommissa valuissa.',cost:trainCost(r),sel:'[data-tr="'+r+'"]',lv:WL(r)}}
+/* valun jälkeen muistetaan, mikä meni pieleen. Neuvo poistuu, kun kalustoa parannetaan tai valu onnistuu */
+function tipLearn(s,cl,late,ok){if(job.tut)return;st.need=null;if(ok)return;
+  const n={};for(let k=0;k<N*N;k++)if(!vd[k])for(const b of[1,2,4,8,16])if(def[k]&b)n[b]=(n[b]||0)+1;
+  const w=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];
+  st.need={k:cl<job.cls?'cls':w&&(s.bad/s.L>0.05||!late)?+w:'late',a1:job.cls>2?1:0,tr:job.tr?1:0,sig:tipSig()}}
+function tipNeed(){const q=st.need;if(!q||q.sig!==tipSig())return null;const g=i=>st.gear[i]?null:{t:UP.find(u=>u.id==='g'+i).name,x:i?'Viime valussa betoni jäätyi pakkasessa.':'Viime valussa sade pilasi pintaa.',cost:i?600:250,sel:'#bg'+i};
+  if(q.k==='cls')return q.a1&&st.up[3]<2?{t:'Laser-taso korkomiehelle',x:'Luokka A1 vaatii laserin tason 2.',cost:UP.find(u=>u.id==='u3').cost(),sel:'#bu3'}:tipRole(3,'Viime valussa suoruusluokka jäi vajaaksi.');
+  if(q.k===1)return tipRole(1,'Viime valussa betoni ehti kovettua ennen liippausta.');
+  if(q.k===2)return tipRole(2,'Viime valussa pinta halkeili ennen ruiskutusta.');
+  if(q.k===4)return tipRole(4,'Viime valussa pinta kajahti ennen hiertoa.');
+  if(q.k===8)return g(0);if(q.k===16)return g(1);
+  const R=[0,1,2,3].concat(q.tr?[4]:[]),lv=r=>st.hired[r]?1+WL(r)+st.up[r]:0;return tipRole(R.sort((a,b)=>lv(a)-lv(b))[0],'Viime valu myöhästyi.')}
+function moneyTip(){
+  if(pxHubOn())return null;fixCrew();
+  const c=co(),n=mN(),ki=KI(),H=pxHubIdx(),busy=new Set(c.act.map(a=>a.k)),R=radius();
+  if(mComplete())return{t:c.sc>H&&H>=0?'Palaa palloon':'Siirry: '+SC[c.sc+1].n,x:SC[c.sc].n+' on valettu kokonaan.',cost:0,sel:'#coN',co:1};
+  if(!c.plants.length)return{t:'Sijoita betoniasema',x:'Porukat valavat vain aseman lähellä. Ensimmäinen asema on ilmainen.',cost:0,sel:'#coP',co:1};
+  /* avoimet ruudut: porukan (open), kantaman ulkopuolella (out), tekniikkaa odottavat (lack) ja omat (own) */
+  let open=0,own=0,near=false;const out=[],lack=new Set();
+  for(let k=0;k<n*n;k++){const i=k%n,j=(k/n)|0;if(!mValid(i,j)||c.done[k]||!regOpen(k))continue;if(isSpec(k)){own++;continue}
+    const t=terr(i,j);if(!techOK(t)){lack.add(TER[t].tech);continue}if(selfTile(k)){own++;continue}
+    open++;if(!busy.has(k)&&!covered(i,j)){out.push([i,j]);if(c.plants.some(p=>Math.hypot(p%n-i,((p/n)|0)-j)<=R+0.8))near=true}}
+  const idle=c.teams-c.act.length,tech=[...lack].map(i=>({t:TECH[i].n,x:TECH[i].d+'. Ilman tätä kartta ei tule valmiiksi.',cost:techCost(i),sel:'[data-tech="'+i+'"]',co:1})).sort((a,b)=>a.cost-b.cost);
+  const team={t:c.teams?'Palkkaa lisää porukkaa':'Palkkaa ensimmäinen porukka',x:c.teams?'Jokainen uusi porukka valaa yhden ruudun lisää samaan aikaan.':'Porukka valaa ruutuja puolestasi ja tuo rahaa koko ajan, myös kun peli on kiinni.',cost:teamCost(),sel:'#coTm',co:1};
+  if(!c.teams&&open)return team;
+  if(idle>0&&out.length){
+    const old=c.plants.find(p=>!c.act.some(a=>Math.hypot(p%n-a.k%n,((p/n)|0)-((a.k/n)|0))<=R));
+    if(old!=null)return{t:'Siirrä betoniasema',x:'Aseman ympärillä ei ole enää töitä porukoille. Napauta asemaa ja sitten uutta paikkaa.',cost:moveCost(),plant:old,co:1};
+    /* viimeisiä kaukaisia ruutuja varten ei kannata ostaa asemaa, joka maksaa enemmän kuin ne tuottavat */
+    if(out.length*lotPay()<Math.min(plantCost(),near?truckCost():Infinity))return{t:'Valaa loput itse',x:'Asemien ulottumattomissa on '+out.length+(out.length>1?' ruutua':' ruutu')+'. Uusi asema maksaisi enemmän kuin ne tuottavat. Napauta ruutua ja valitse Valan itse.',cost:0};
+    const w='Porukoita on ilman töitä, koska loput ruudut ovat liian kaukana.';
+    return near&&truckCost()<plantCost()?{t:'Paranna betoniautoja',x:w,cost:truckCost(),sel:'#coK',co:1}:{t:'Osta uusi betoniasema',x:w,cost:plantCost(),sel:'#coP',co:1}}
+  if(idle>0&&tech.length)return tech[0];
+  const need=tipNeed();if(need)return need;
+  const L=tech.slice(),roles=ki?[1,2,4,0,3]:[1,2,0,3],miss=roles.find(r=>!st.hired[r]),goal=Math.max(0,Math.round((SC[c.sc].job-6)/2.6));
+  if(miss!=null)L.push(tipRole(miss));else for(const r of roles){const q=tipRole(r);if(q.lv<goal)L.push(q)}
+  if(ki>1){for(const u of UP)if(u.id==='g0'||u.id==='g1'||(u.id==='ret'&&st.ret<ki-1)){const k=u.cost();if(k<Infinity)L.push({t:u.name,x:u.desc+'.',cost:k,sel:'#b'+u.id})}}
+  if(ki>2)MACH.forEach((M,i)=>{if(!st.own[i]&&st.rep>=M.rep)L.push({t:M.n,x:M.d+'.',cost:M.cost,sel:'[data-mb="'+i+'"]'})});
+  /* porukka vai tehdas: kumpi maksaa vähemmän yhden porukan lisätuottoa kohti */
+  if(open>c.teams){const f=facCost()/(c.teams*FACUP/(1+FACUP*c.fac));
+    L.push(f<teamCost()?{t:'Laajenna betonitehdasta',x:'Kaikki porukat nopeutuvat kerralla.',cost:facCost(),sel:'#coF',co:1}:team)}
+  L.sort((a,b)=>a.cost-b.cost);
+  const own1=own?{t:'Valaa omat ruudut',x:'Jäljellä '+own+(own>1?' ruutua':' ruutu')+', joita porukat eivät tee. Ne on merkitty kypärällä tai tähdellä.',cost:0}:null;
+  return !open&&own1&&(!L[0]||L[0].cost>st.m)?own1:L[0]||own1}
+function tipCash(q){if(!q.cost)return'';if(st.m>=q.cost)return'Hinta '+fmt(q.cost)+', rahat riittävät.';
+  const d=q.cost-st.m,v=co().act.length*mSpeed()*lotPay();return'Hinta '+fmt(q.cost)+', puuttuu '+fmt(Math.ceil(d))+'. '+(v?'Porukat tienaavat sen noin ajassa '+durS(d/v)+'.':'Saat rahaa valamalla itse.')}
+let tipQ=null,tipAt=-1e9;
+function tipUI(){
+  const t=performance.now(),sh=$('sheet').classList.contains('open'),on=st.tut>=TUT.length&&!HD.attract&&(view==='map'||sh);
+  if(on&&t-tipAt>450){tipAt=t;tipQ=moneyTip()}if(!on)tipQ=null;
+  const q=tipQ,vis=!!q&&view==='map'&&!pxCoOpen&&!placing&&moving<0;
+  $('tipbar').hidden=!vis||!!st.tipOff;$('tipMini').hidden=!vis||!st.tipOff;
+  if(vis){const a='Seuraavaksi: '+q.t,b=q.x+' '+tipCash(q);if($('tipT').textContent!==a)$('tipT').textContent=a;if($('tipX').textContent!==b)$('tipX').textContent=b;$('tipGo').hidden=!q.sel&&q.plant==null}
+  /* sama neuvo näkyy merkkinä ostolistoissa */
+  const e=q&&q.sel?document.querySelector((q.co?'#coPanel ':'#sheet ')+q.sel):null,row=e&&e.closest('.row');
+  document.querySelectorAll('.row.rec').forEach(x=>{if(x!==row)x.classList.remove('rec')});if(row)row.classList.add('rec')}
+$('tipGo').addEventListener('click',()=>{const q=moneyTip();if(!q)return;audioInit();SFX.click();
+  if(q.plant!=null){moving=q.plant;tipUI();return}
+  if(q.sel==='#coP'&&st.m>=q.cost){placing=true;moving=-1;renderCo();tipUI();return}
+  if(q.co){pxCoOpen=true;renderCo()}else $('openB').click();
+  tipAt=-1e9;tipUI();const r=document.querySelector('.row.rec');if(r)r.scrollIntoView({block:'center'})});
+$('tipHide').addEventListener('click',()=>{SFX.click();st.tipOff=1;save();tipUI()});
+$('tipMini').addEventListener('click',()=>{SFX.click();st.tipOff=0;save();tipUI()});
+
 let prev=performance.now(),uiT=0,saveT=0;
 function loop(t){
   const dt=Math.min(0.05,Math.max(0,(t-prev)/1000));HD.perf((t-prev)/1000);prev=t;
@@ -4613,36 +4711,39 @@ $('hint').addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(hin
 if(!job||st.tut>=TUT.length)showHint(HINTS[0]);
 $('offList').addEventListener('click',e=>{const b=e.target.closest('.buy');if(!b||b.disabled)return;startJob(st.offers[+b.dataset.o])});
 $('refB').addEventListener('click',()=>{if(st.m>=20)st.m-=20;genOffers();showOffers();save()});
+/* vaiheet 0-4 ovat harjoitusvalu samassa järjestyksessä kuin nappien numerot, 5-7 kartalla */
 const TUT=[
- {t:'Valun järjestys',x:'Lattia valetaan aina samassa järjestyksessä, ja alareunan napit on numeroitu sen mukaan: 1 Levitä märkä betoni, 2 Ota korot laserilla märkään betoniin, 3 Liippaa pinta suoraksi, 4 Hierrä (vain jos tilaaja vaatii) ja 5 Ruiskuta jälkihoitoaine. Vihreällä reunalla vilkkuva nappi kertoo aina, mitä kannattaa tehdä seuraavaksi.',el:null,btn:'Aloitetaan'},
- {t:'1. Levitä betoni',x:'Valitse Levitä ja pyyhi sormella kentän yli: pumpun puomi valuttaa märkää, tummaa betonia sormen kohdalle. Täytä koko muotti.',el:'.tool[data-t="0"]',done:()=>job&&stats().a===N*N},
- {t:'2. Ota korot',x:'Korot kertovat, mihin korkeuteen pinta liipataan, joten ne otetaan ennen liippausta. Valitse Korko ja paina keltaista pistettä pohjassa: ylös tulee laserin mittari. Päästä irti, kun viiva on vihreällä. Ota kaikki neljä pistettä, hudin voi yrittää uudelleen.',el:'.tool[data-t="3"]',done:()=>job&&pt.every(v=>v===1)},
- {t:'3. Liippaa pinta',x:'Valitse Liippaa ja pyyhi koko laatta tasaiseksi korkojen mukaan. Hyvin otetuilla koroilla laatasta tulee parempi suoruusluokka, ja tilaaja maksaa enemmän.',el:'.tool[data-t="1"]',done:()=>job&&stats().b===N*N},
- {t:'5. Ruiskuta jälkihoitoaine',x:'Hiertoa ei tässä tarvita, joten viimeisenä Ruiskuta: käy koko laatta läpi. Jälkihoitoaine estää valmista pintaa halkeilemasta.',el:'.tool[data-t="2"]',done:()=>st.tut>=5},
- {t:'Tämä on kartta',x:'Hyvä! Ensimmäinen valu näkyy nyt kartalla harmaana betonina. Jokainen ruutu on oma valunsa, ja kun koko kortteli on valettu, pääset isompaan: kaupunki ja Suomi. Sitten aukeaa koko maapallo, josta valitset itse seuraavan mantereen.',el:null,btn:'Selvä',map:1},
- {t:'Porukka valaa puolestasi',x:'Kun rahaa kertyy, sijoita kartalle betoniasema (ensimmäinen on ilmainen) ja palkkaa työmaaporukka alapaneelista. Porukka valaa aseman lähellä olevia ruutuja itsestään, myös kun peli on kiinni. ⛑️-ruudut ja tähdet valat aina itse.',el:null,btn:'Selvä',map:1},
- {t:'Seuraava valu',x:'Napauta pihalta uutta ruutua ja valitse Valan itse. Nyt on kiire: oikeassa valussa märkä betoni kovettuu noin 35 sekunnissa ja liipattu pinta halkeilee, jos jälkihoito myöhästyy.',el:null,done:()=>!!job,map:1}];
+ {t:'1. Levitä betoni',x:'Jokainen valu tehdään tässä järjestyksessä, ja nappien numerot kertovat sen myös myöhemmin. Aloita levityksestä: pyyhi sormella kentän yli, niin pumppu valuttaa betonia. Täytä koko muotti.',el:'.tool[data-t="0"]',done:()=>job&&stats().a===stats().L},
+ {t:'2. Ota korot',x:'Valitse Korko ja paina keltaista pistettä pohjassa. Päästä irti, kun mittarin viiva on vihreällä. Tee sama kaikille neljälle pisteelle. Korot kertovat, mihin korkeuteen pinta liipataan.',el:'.tool[data-t="3"]',done:()=>job&&!pt.some((v,q)=>canSet(q))},
+ {t:'3. Liippaa pinta',x:'Valitse Liippaa ja pyyhi koko laatta tasaiseksi. Hyvillä koroilla laatasta tulee suorempi, ja tilaaja maksaa enemmän.',el:'.tool[data-t="1"]',done:()=>job&&stats().b===stats().L},
+ {t:'4. Hierrä pinta',x:'Valitse Hierrä, mutta odota ensin, että märkä kiilto häviää ja pinta muuttuu mataksi. Hierrä sitten koko laatta. Kaikki tilaajat eivät vaadi hiertoa: silloin nappi on harmaa ja vaihe jää väliin.',el:'.tool[data-t="4"]',done:()=>job&&(!job.tr||stats().h===stats().L)},
+ {t:'5. Ruiskuta jälkihoitoaine',x:'Valitse Ruiskuta ja käy koko laatta läpi. Jälkihoitoaine estää valmista pintaa halkeilemasta. Tämän jälkeen valu on valmis.',el:'.tool[data-t="2"]',done:()=>st.tut>=5},
+ {t:'Näin peli etenee',h:'<ol><li><b>Valaa itse.</b> Kypärällä merkityt ruudut ovat sinun, ja niistä saat ensimmäiset rahat.</li><li><b>Palkkaa porukoita.</b> Ne valavat muut ruudut puolestasi ja tuovat rahaa koko ajan.</li><li><b>Täytä kartta.</b> Kun kaikki ruudut on valettu, pääset isompaan: ensin kaupunki, sitten Suomi ja lopulta koko maapallo.</li></ol>',btn:'Selvä',map:1},
+ {t:'Sijoita betoniasema',x:'Porukat valavat vain aseman lähellä. Ensimmäinen asema on ilmainen, joten se kannattaa sijoittaa heti keskelle korttelia.',t2:'Napauta paikkaa kartalta',x2:'Keskeltä asema ylettyy useimpiin ruutuihin. Asemaa voi siirtää myöhemmin.',btn:'Valitse paikka',go:()=>{placing=true;moving=-1;renderCo()},done:()=>co().plants.length>0,map:1},
+ {t:'Valaa ensimmäinen oma ruutu',x:'Napauta kypärällä merkittyä ruutua ja valitse Valan itse. Nyt betoni kovettuu oikeasti: liippaa noin 35 sekunnissa levityksestä ja ruiskuta heti perään. Palkkiolla saat ensimmäisen porukan.',done:()=>!!job,map:1}];
 let pulsed=null;
 /* coMin = opastuksen vaihe, jonka ohje on kutistettu. Uusi vaihe avaa ohjeen taas kokonaan */
 let coMin=-1;
-const coTool=()=>{const m=st.tut>0&&st.tut<5&&TUT[st.tut].el&&TUT[st.tut].el.match(/data-t="(\d)"/);return m?+m[1]:-1};
-function coStart(){if(!job||view!=='site'||st.tut>=5||HD.hold())return;if(st.tut===0){if(tool!==0)return;st.tut=1;save()}if(tool!==coTool()||coMin===st.tut)return;coMin=st.tut;coachTick()}
-function coProg(){if(!job)return'';if(st.tut===2)return pt.reduce((a,v)=>a+(v===1?1:0),0)+' / '+pt.length;const s=stats(),v={1:s.a,3:s.b,4:s.c}[st.tut];return v==null?'':Math.floor(v/s.L*100)+' %'}
+const coTool=()=>{const m=st.tut<5&&TUT[st.tut].el&&TUT[st.tut].el.match(/data-t="(\d)"/);return m?+m[1]:-1};
+function coStart(){if(!job||view!=='site'||st.tut>=5||HD.hold())return;if(tool!==coTool()||coMin===st.tut)return;coMin=st.tut;coachTick()}
+function coProg(){if(!job)return'';if(st.tut===1)return pt.reduce((a,v)=>a+(v===1?1:0),0)+' / '+pt.length;const s=stats(),v=[s.a,0,s.b,s.h,s.c][st.tut];if(st.tut===3&&s.h<s.L&&!ph.some((q,k)=>q===2&&!vd[k]&&now-t0[k]>=RIPE()))return'Odota, vielä märkä';return v==null?'':Math.floor(v/s.L*100)+' %'}
 function coachTick(){
   const c=$('coach');c.classList.toggle('min',coMin===st.tut&&view==='site'&&!!job);if(coMin===st.tut)$('coPrg').textContent=coProg();
   if(st.tut>=TUT.length){c.hidden=true;$('hint').hidden=view==='map';if(pulsed){pulsed.classList.remove('pulse');pulsed=null}return}
   if(!$('modal').hidden&&st.tut<5){return}
   const s=TUT[st.tut];if(s.done&&s.done()){st.tut++;save();return coachTick()}
   if(s.map&&view!=='map'){c.hidden=true;return}
-  if(!s.map&&st.tut>=1&&st.tut<5&&view==='map'){c.hidden=true;return}
-  c.hidden=false;$('hint').hidden=true;$('coSt').textContent='Opastus '+(st.tut+1)+'/'+TUT.length;$('coT').textContent=s.t;$('coX').textContent=s.x;
-  $('coGo').hidden=!s.btn;$('coGo').textContent=s.btn||'';
+  if(!s.map&&view==='map'){c.hidden=true;return}
+  c.hidden=false;$('hint').hidden=true;const put=(id,k,v)=>{const e=$(id);if(e.dataset.v!==v){e.dataset.v=v;e[k]=v}},p2=placing&&!!s.t2;
+  put('coSt','textContent',st.tut<5?'Harjoitusvalu':'Opastus '+(st.tut-4)+' / '+(TUT.length-5));put('coT','textContent',p2?s.t2:s.t);put('coX','innerHTML',p2?s.x2:s.h||s.x);
+  $('coS').hidden=st.tut>=5;put('coS','innerHTML',['Levitä','Korko','Liippaa','Hierrä','Ruiskuta'].map((n,i)=>'<li class="'+(i<st.tut?'ok':i===st.tut?'on':'')+'"><i>'+(i<st.tut?'✓':i+1)+'</i>'+n+'</li>').join(''));
+  $('coGo').hidden=!s.btn||p2;$('coGo').textContent=s.btn||'';
   const el=s.el?document.querySelector(s.el):null;if(el!==pulsed){if(pulsed)pulsed.classList.remove('pulse');if(el)el.classList.add('pulse');pulsed=el}
   $('refB').hidden=st.tut<5;
 }
 $('coach').addEventListener('click',()=>{if($('coach').classList.contains('min')){coMin=-1;coachTick()}});
 cv.addEventListener('pointerdown',coStart);$('tools').addEventListener('click',coStart);
-$('coGo').addEventListener('click',()=>{st.tut++;if(st.tut>=TUT.length&&!job){st.offers=[];showOffers()}save();coachTick()});
+$('coGo').addEventListener('click',()=>{const g=TUT[st.tut]&&TUT[st.tut].go;if(g){SFX.click();g();coachTick();return}st.tut++;if(st.tut>=TUT.length&&!job){st.offers=[];showOffers()}save();coachTick()});
 $('coSkip').addEventListener('click',()=>{st.tut=TUT.length;if(!job){st.offers=[];showOffers()}save();coachTick()});
 function sndUI(){const b=$('sndB'),o=st.snd!==false;b.classList.toggle('off',!o);b.setAttribute('aria-pressed',o);b.setAttribute('aria-label',o?'Äänet päällä':'Äänet pois')}
 $('sndB').addEventListener('click',()=>{st.snd=st.snd===false;if(st.snd&&A.c)A.c.resume().catch(()=>{});else if(A.c)A.c.suspend().catch(()=>{});if(st.snd){audioInit();SFX.click()}sndUI();save()});
@@ -4696,7 +4797,7 @@ function ui(){
     document.querySelector('.top').addEventListener('click',()=>{document.body.classList.toggle('hudOpen')})}
   {let p=0;if(job){const s=stats(),n=job.pad?5:job.tr?4:3;p=((s.a+s.b+s.c+(job.tr?s.h:0)+(job.pad?s.d:0))/(n*s.L))*100}$('ovb').firstChild.style.width=p+'%';$('ovb').hidden=!job;{const e=$('pxPct');if(e)e.hidden=view!=='map'}}
   $('clock').classList.toggle('idle',!job);document.body.classList.toggle('injob',!!job&&view==='site'&&$('offers').hidden);
-  coachTick();tabsUI();$('goalB').classList.toggle('glow',claimable());
+  coachTick();document.body.classList.toggle('tutjob',!!(job&&job.tut));tabsUI();tipUI();$('goalB').classList.toggle('glow',claimable());
   {const rs=rainState();$('covB').hidden=!(view==='site'&&job&&st.gear[0]&&!job.covered&&(rs==='rain'||(rs==='before'&&job.rainAt-now<10)))}
   if(shownM===null){shownM=st.m;$('money').textContent=fmt(st.m)}
   const r=Math.round(st.rep/20);$('repS').innerHTML='Maine '+st.rep+' <span class="stars">'+'★'.repeat(r)+'☆'.repeat(5-r)+'</span>';
