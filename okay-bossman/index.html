@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Okay Bossman</title>
-<meta name="claude:search" content="Suomenkielinen selainpeli puhelimelle: muutaman sekunnin betonityömaan tilanteita tulee peräkkäin yhä nopeammin, kolme kypärää eli elämää. Letkuta betonia omin silmin, avaa pumpun tukos vasaralla, pakoile TR-mittaajaa ja plärää perehdytys. Pikseligrafiikkaa betonityömaalta. Pikapeli, minipelikokoelma, microgame.">
+<meta name="claude:search" content="Suomenkielinen selainpeli puhelimelle: muutaman sekunnin betonityömaan tilanteita tulee peräkkäin yhä nopeammin, kolme kypärää eli elämää. Letkuta betonia omin silmin, avaa pumpun tukos vasaralla, pakoile TR-mittaajaa, plärää perehdytys ja vedä ruisku käyntiin. Pikseligrafiikkaa betonityömaalta. Pikapeli, minipelikokoelma, microgame.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -435,7 +435,41 @@ const GAMES=[
     {const o=s.end?face():(s.t*1.1%2)>1.5?{sip:1,eyes:'blink'}:{eyes:'open',mouth:'flat',lookDir:1};const z=spr({hel:'#f4f6f8',look:2,stache:1,...(s.end==='win'?{}:{tool:'pl'}),...o});const y=H*.24|0;g.drawImage(z,0,0,40,34,18,y-33,40,34);if(!s.end)bubble(s.i<3?'Lue rauhassa.':s.i<7?'Luitko varmasti?':'No nopea olet…',126,y-22,9.5,{side:1})}
     const[x,y,w,h]=s.r;for(let i=Math.min(4,s.n-s.i);i>0;i--)R(x+i*2,y+i*2,w,h,i%2?'#d8ccb8':'#efe6d4');const sh=s.w>0?Math.sin(s.w*60)*3:0;this.page(this.cur(),x+sh,y,s.i);
     if(!s.end)for(const f of s.fly){const k=f.t/.4;g.save();g.translate(100+f.d*k*210,y+h/2-Math.sin(k*3)*22);g.rotate(f.d*k*.7);g.fillStyle='#6e5a48';g.fillRect(-w/2-1,-h/2-1,w+2,h+2);g.fillStyle='#fffaf0';g.fillRect(-w/2,-h/2,w,h);g.fillStyle='#ffc21a';g.fillRect(-w/2,-h/2,w,20);g.fillStyle='#c9c2b6';for(let q=0;q<9;q++)g.fillRect(-w/2+12,-h/2+36+q*13,w-30-q%3*12,2);g.restore()}}}
+,
+/* Hoitoaineruisku: moottori käyntiin vetämällä narusta tahdissa. Tahti = s.P sekuntia, rengas osuu vihreälle iskun hetkellä */
+{id:'ruisku',name:'Käynnistä ruisku',cmd:'Vedä käyntiin!',hint:'Vedä narusta alas, kun renkaat kohtaavat',dur:9.5,why:'Ruisku ei herännyt. Laatta halkeilee jo.',
+  init(){s.P=rnd(1.05,1.35);s.n=0;s.max=4;s.dr=0;s.pull=0;s.arm=1;s.msg='';s.mt=9;s.shake=0;s.b=0;s.ry=Math.round(H*.63)},
+  err(){const q=(s.t%s.P);return s.t<s.P*.5?s.P-s.t:q<s.P/2?q:q-s.P},/* + = myöhässä, - = etuajassa */
+  down(x,y){s.y0=y;s.arm=1},
+  move(x,y){if(s.y0==null)return;const d=y-s.y0;s.dr=clamp(d,0,78);if(d<0)s.y0=y;if(s.dr<12)s.arm=1;if(s.dr>34&&s.arm){s.arm=0;this.yank()}},
+  up(){s.y0=null;s.dr=0;s.arm=1},
+  yank(){const first=s.t<s.P*.5,e=this.err(),ok=!first&&Math.abs(e)<=.25*Math.sqrt(speed);s.mt=0;s.shake=1;noise(.28,ok?700:260,.4);
+    if(ok){s.n++;s.msg=['Köh…','Pöpöpö…','Prrrr…','Käy!'][s.n-1];s.good=1;for(let q=0;q<3+s.n*2;q++)beep(70+s.n*14,.06,'sawtooth',.09,.05+q*.07);if(s.n>=s.max){for(let q=0;q<14;q++)beep(120+q*5,.07,'sawtooth',.06,.1+q*.06);win()}}
+    else{s.good=0;s.n=Math.max(0,s.n-1);s.msg=first||e<0?'Liian aikaisin!':'Liian myöhään!';beep(120,.2,'square',.06,.05,60)}},
+  step(dt){s.mt+=dt;s.shake=Math.max(0,s.shake-dt*3);s.pull+=(s.dr-s.pull)*(1-Math.exp(-dt*26));const b=Math.floor(s.t/s.P);if(b>s.b){s.b=b;beep(880,.07,'square',.05)}
+    if(s.shake>.4&&Math.random()<dt*40)bits.push({x:152,y:s.ry-92,vx:rnd(10,60),vy:rnd(-70,-20),t:.6,c:pick(['#8a8a94','#b4b4bc','#6a6a74']),r:rnd(3,6)|0})},
+  draw(){const w=s.end==='win',l=s.end==='lose',ry=s.ry,cy=ry-76;img(site(84),0,0);slab('smooth',-10,ry+8,220,H-ry+10);if(l)for(let i=0;i<9;i++){let q=i*.75,x=i%2?150:50,y=ry+50;for(let n=0;n<Math.min(60,s.a*80);n++){q+=(pxHs(i,n,3)-.5)*.7;x+=Math.cos(q)*1.4;y+=Math.sin(q);if(y>ry+10)R(x,y,2,1,'#57535a')}}
+    const sh=s.end==='win'?Math.sin(s.a*70)*2:Math.sin(clock*60)*s.shake*3;
+    ukko({hel:'#3e8fe0',look:1,stache:1,wide:1,ov:1,...(s.end?face():{eyes:s.shake>.3?'wide':'focus',mouth:s.shake>.3?'o':'flat'})},26,ry-6);
+    shadow(100,ry+3,52);g.save();g.translate(Math.round(sh),0);img(sprayer(),44,ry-150);
+    /* käynnistimen kiekko pyörii vedosta */
+    const a=s.pull*.09+(w?s.a*20:0);for(let i=0;i<6;i++){const q=a+i*1.047;for(let r=6;r<19;r++)R(100+Math.cos(q)*r-1,cy+Math.sin(q)*r-1,3,3,'#2b3034')}pxDisc(g,100,cy,6,'#c8ced4');pxDisc(g,100,cy,3,'#5d6265');g.restore();
+    /* tahti: kutistuva rengas ja vihreä kohderengas */
+    if(!s.end){const p=(s.t%s.P)/s.P,near0=s.t>s.P*.5&&Math.abs(this.err())<=.25*Math.sqrt(speed),ring=(r,c,k)=>{for(let i=0;i<200;i++){const q=i/200*6.283;R(100+Math.cos(q)*r-k/2,cy+Math.sin(q)*r-k/2,k,k,c)}};
+      ring(29,'#1f5a22',6);ring(29,near0?'#8dff6a':'#4fbf4a',4);const r=29+(1-p)*42;if(p>.12){ring(r,'#2b1d1a',5);ring(r,near0?'#ffffff':'#ffc21a',3)}if(near0)T('VEDÄ!',164,cy-30,17,'#fff',{st:1})}
+    /* naru, kahva ja hanskakäsi */
+    const hy=ry-30+s.pull;R(98,cy+20,4,hy-cy-20,'#2b1d1a');for(let y=cy+20;y<hy;y++)R(99,y,2,1,y%4<2?'#fff6d8':'#d8c8a4');
+    R(80,hy-1,40,13,'#101116');R(81,hy,38,11,'#3a3e46');R(82,hy+1,36,3,'#6a7078');
+    for(const[r,c]of[[15,'#4a5a10'],[13.5,'#bcdc30']])for(let i=0;i<=30;i++)pxDisc(g,112+i*2.4,hy+22+i*(H+20-hy-22)/30,r+i*.25,c);
+    pxDisc(g,106,hy+16,15,'#5a4a30');pxDisc(g,106,hy+16,13.5,'#f4e6c4');for(let i=0;i<4;i++){pxDisc(g,88+i*9,hy+6,6.2,'#5a4a30');pxDisc(g,88+i*9,hy+6,5,i%2?'#f4e6c4':'#eadab4');pxDisc(g,87+i*9,hy+4,2,'#fffaf0')}
+    if(!s.end&&s.t<s.P*1.2&&s.dr<5){const k=(clock*1.6%1)*22;for(let i=0;i<9;i++)R(52-(8-i),hy+k+i,(8-i)*2+1,1,'#fff');R(49,hy+k-12,7,12,'#fff')}
+    if(s.msg&&s.mt<.75&&!l)T(s.msg,100,48,13,s.good?'#b8ff8a':'#ff9a80',{st:1});
+    for(let i=0;i<s.max;i++){R(66+i*18,H-36,14,9,'#2b1d1a');R(67+i*18,H-35,12,7,i<s.n?'#4fbf4a':'#5a4a40')}
+    if(w)for(let i=0;i<40;i++){const k=(i/40+s.a*1.6)%1;g.globalAlpha=.75*(1-k);pxDisc(g,14-k*8+pxHs(i,1,1)*60*k,ry-14+k*70*pxHs(i,2,2)+k*20,2+k*5,'#e4f4ff')}g.globalAlpha=1}}
 ];
+/* selkäruisku läheltä: valkoinen säiliö, oranssi moottori ja pakoputki */
+const sprayer=()=>pxShape('ruisku',()=>{const L=pxLib(1,118,154);L.rr(30,2,20,9,2,'#2b3034');L.rr(14,8,84,42,8,'#f2efe6');L.rr(22,20,34,5,1,'#3a76c4',{flat:true});L.rr(22,29,24,3,1,'#b8b2a4',{flat:true});L.rr(88,54,24,13,3,'#8d969c');L.rr(106,50,7,9,1,'#5d6265');
+  L.rr(8,46,96,88,10,'#f07a22');L.rr(16,132,14,18,2,'#2b2f33');L.rr(82,132,14,18,2,'#2b2f33');for(let i=0;i<5;i++)L.rr(13,100+i*6,9,2.6,1,'#7a3208',{flat:true});for(let i=0;i<5;i++)L.rr(90,100+i*6,9,2.6,1,'#7a3208',{flat:true});L.ell(56,74,27,27,'#b85414');L.ell(56,74,23,23,'#8d969c');return L.finish()});
 const PAGES=[['Betoni syövyttää ihoa',pxMixer1],['Letku voi heittää',()=>({o:{...LEV,tool:'lev',eyes:'wide',mouth:'o'}})],['Kypärä. Aina.',()=>helmet('#ffc21a')],['Älä lyö supistajaa vasaralla',()=>hammer()],['Leukahihna kiinni',()=>({o:ME})],['Puomin alla ei seistä',()=>({o:{...LII,eyes:'wide',mouth:'open'}})],['Aja varovasti työmaalla',()=>pxRover(1,0)],['Koron saa kysyä',()=>({o:{hel:'#3fae4a',look:2,beard:true,wide:1,tool:'kor'}})],['Jälkihoito ei ole jälkiruoka',()=>({o:{hel:'#3e8fe0',look:1,stache:1,wide:1,ov:1,tool:'jal'}})],['Taukotilaan ilman saappaita',()=>pxHut()]];
 function pxMixer1(){return pxShapeC('auto',()=>{const c=pxCanvas(PXMIX.w,PXMIX.h),k=c.getContext('2d');k.drawImage(pxMixer(),0,0);pxOvalOn(k,66,26,31,16,'#7a2a12');for(let y=-15;y<=15;y++){const w=Math.round(30*Math.sqrt(1-(y/15.5)**2));for(let x=-w;x<=w;x++){const st=((x+y*.7+200)%17)<5;k.fillStyle=st?(y<-4?'#ffffff':'#e8ddd0'):y<-6?'#ff9a5a':y<6?'#f0703a':'#c8501e';k.fillRect(66+x,26+y,1,1)}}return c})}
 function pxOvalOn(k,x,y,rx,ry,c){const o=g;g=k;pxOval(x,y,rx,ry,c);g=o}
