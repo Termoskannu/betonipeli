@@ -347,23 +347,25 @@ const face=()=>s.end==='win'?{pose:'cheer',eyes:'happy',mouth:'open',armUp:(s.a*
 const near=(x,y,a,b,r)=>Math.hypot(x-a,y-b)<r;
 const GAMES=[
 /* Letkutus omin silmin: muotti näkyy perspektiivissä, letku on omissa käsissä ja pumppu potkii */
-{id:'letku',name:'Letkuta',cmd:'Letkuta täyteen!',hint:'Ohjaa letkua sormella',dur:8.5,why:'Muotti jäi vajaaksi. Auto lähti jo.',
+{id:'letku',name:'Letkuta',cmd:'Letkuta täyteen!',hint:'Vedä sormea edestakaisin muotin yli',dur:10,why:'Muotti jäi vajaaksi. Auto lähti jo.',
   init(){const f=povGeo();s.f=f;s.lay=pxCanvas(W,H);s.k=s.lay.getContext('2d');s.x=s.tx=100;s.y=s.ty=(f.y0+f.y1)/2;s.kx=s.ky=0;s.kick=.8;s.m=new Map();
-    for(let y=f.y0+4;y<f.y1;y+=8)for(let x=4;x<W;x+=8)if(Math.abs(x-100)<f.hw(y)-3)s.m.set(x+','+y,0);s.tot=s.m.size;s.n=0},
+    /* omien käsien alle jäävää osaa ei vaadita */for(let y=f.y0+4;y<H-108;y+=8)for(let x=4;x<W;x+=8)if(Math.abs(x-100)<f.hw(y)-3)s.m.set(x+','+y,0);s.tot=s.m.size;s.n=0},
   down(x,y){this.move(x,y)},
   move(x,y){const f=s.f;s.ty=clamp(y-30,f.y0,f.y1);s.tx=clamp(x,100-f.hw(s.ty),100+f.hw(s.ty))},
-  step(dt){const f=s.f;s.kick-=dt;if(s.kick<=0){s.kick=rnd(.7,1.1);const a=rnd(0,6.28),v=11+s.lv*3;s.kx=Math.cos(a)*v;s.ky=Math.sin(a)*v*.6;s.j=1;noise(.16,240,.35)}
+  step(dt){const f=s.f;s.kick-=dt;if(s.kick<=0){s.kick=rnd(.7,1.1);const a=rnd(0,6.28),v=5+Math.min(9,s.lv*2);s.kx=Math.cos(a)*v;s.ky=Math.sin(a)*v*.6;s.j=1;noise(.16,240,.35)}
     s.j=Math.max(0,(s.j||0)-dt*5);s.kx*=Math.exp(-dt*5);s.ky*=Math.exp(-dt*5);const e=1-Math.exp(-dt*14);s.x+=(s.tx+s.kx-s.x)*e;s.y+=(s.ty+s.ky-s.y)*e;
-    s.y=clamp(s.y,f.y0,f.y1);const z=f.z(s.y),rx=30*z,ry=17*z,n=6;s.k.save();s.k.beginPath();s.k.moveTo(100-f.hw(f.y0),f.y0);s.k.lineTo(100+f.hw(f.y0),f.y0);s.k.lineTo(100+f.hw(f.y1),f.y1);s.k.lineTo(100-f.hw(f.y1),f.y1);s.k.clip();
+    s.y=clamp(s.y,f.y0,f.y1);const z=f.z(s.y),rx=41*z,ry=25*z,n=8;s.k.save();s.k.beginPath();s.k.moveTo(100-f.hw(f.y0),f.y0);s.k.lineTo(100+f.hw(f.y0),f.y0);s.k.lineTo(100+f.hw(f.y1),f.y1);s.k.lineTo(100-f.hw(f.y1),f.y1);s.k.clip();
     s.k.fillStyle=s.k.createPattern(povTex('wet'),'no-repeat');for(let i=0;i<n;i++){const a=rnd(0,6.28),q=rnd(.25,.5);s.k.beginPath();s.k.ellipse(s.x+Math.cos(a)*rx*q,s.y+Math.sin(a)*ry*q,rx*.62,ry*.62,0,0,7);s.k.fill()}s.k.restore();
     for(const[k,v]of s.m)if(!v){const[x,y]=k.split(',');if(((x-s.x)/rx)**2+((y-s.y)/ry)**2<.95){s.m.set(k,1);s.n++}}
     if(Math.random()<dt*30)bits.push({x:s.x+rnd(-8,8),y:s.y,vx:rnd(-40,40),vy:rnd(-80,-30),t:.35,c:pick(GREY),r:rnd(1,3)|0});
-    if(Math.random()<dt*9)noise(.12,500,.08);if(s.n>=s.tot*.95){s.k.drawImage(povTex('wet'),0,0);win()}},
+    if(Math.random()<dt*9)noise(.12,500,.08);if(s.n>=s.tot*.9){s.k.drawImage(povTex('wet'),0,0);win()}},
   draw(){const f=s.f;img(site(f.y0-14),0,0);{img(pxMixer1(),4,f.y0-52);const o=!s.end?{eyes:'open',mouth:'open',armL:(s.t*5|0)%2?-3:0}:face();ukko({...LII,...o},152,f.y0-10)}
     img(povTex('raud'),0,0);img(s.lay,0,0);
     /* muottilaudat perspektiivissä */
     for(let y=f.y0-3;y<H;y++){const w=f.hw(y),b=Math.max(3,8*f.z(y))|0;for(const d of[-1,1]){const x=Math.round(100+d*w)-(d<0?b:0);R(x,y,b,1,'#b8804c');R(d<0?x:x+b-1,y,1,1,'#5e3820');R(d<0?x+b-1:x,y,1,1,'#dcae72')}}
     R(100-f.hw(f.y0)-4,f.y0-6,f.hw(f.y0)*2+8,6,'#b8804c');R(100-f.hw(f.y0)-4,f.y0-6,f.hw(f.y0)*2+8,1,'#dcae72');R(100-f.hw(f.y0)-4,f.y0-1,f.hw(f.y0)*2+8,1,'#5e3820');
+    /* täyttöaste, ja lopussa vajaat kohdat vilkkuvat */
+    if(!s.end){const q=Math.min(1,s.n/(s.tot*.9));T(Math.floor(q*100)+' %',100,44,13,'#ffc21a',{st:1});if(q>.6&&(s.t*5|0)%2)for(const[k,v]of s.m)if(!v){const[x,y]=k.split(',');R(+x-3,+y-3,6,6,'#ffc21a')}}
     const j=(s.j||0)*5,mx=100+(s.x-100)*.42,my=H-104+(s.y-f.y0)*.1-j;
     if(!s.end){const n=46,z=f.z(s.y);for(let i=0;i<n;i++){const u=i/n,x=mx+(s.x-mx)*u,y=my+(s.y-my)*u-Math.sin(u*Math.PI)*34*(1-u*.3),r=11*(1-u)+7*z*u+Math.sin(u*22-s.t*30)*1.2;pxDisc(g,x,y,r+1,'#57535a')}
       for(let i=0;i<n;i++){const u=i/n,x=mx+(s.x-mx)*u,y=my+(s.y-my)*u-Math.sin(u*Math.PI)*34*(1-u*.3),r=11*(1-u)+7*z*u+Math.sin(u*22-s.t*30)*1.2;pxDisc(g,x,y,r,i%7<2?'#7a7774':'#8c8984');pxDisc(g,x-r*.35,y-r*.35,r*.35,'#aeaba4')}
