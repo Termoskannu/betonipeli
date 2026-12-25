@@ -3289,9 +3289,10 @@ function draw(){
 /* kartta on pelin runko: piha -> kortteli -> kaupunki -> Suomi -> Eurooppa -> maapallo */
 /* tahti: t = yhden porukan aika tontille sekunteina, pay = tontin palkkio. Maapalloon on tarkoitus mennä päiviä, ei tunteja */
 /* vaiheet: ki = vaiheen tyyppi (0 aloituskortteli, 2 kaupunki, 3 maa, 4 manner/alue), hub = pyöritettävä pallo, reg = alueen ihmiset ja talot,
-   geo = manner piirretään oikean muotoisena. Mantereiden palkka kasvaa sitä mukaa kuin niitä valetaan. */
+   geo = manner piirretään oikean muotoisena. Mantereiden palkkio kasvaa sitä mukaa kuin niitä valetaan.
+   cost = asemien hintojen pohja, jos se on eri kuin palkkio: mantereilla palkkio nousee ilman, että asemat kallistuvat. */
 const PXHUBN=()=>{const c=co(),H=SC.findIndex(q=>q.hub);let d=0;for(let i=H+1;i<SC.length;i++)if(c.cont&&c.cont[i])d++;return d};
-const pxContSC=(o)=>Object.assign({size:15,job:13,ki:4,get pay(){return Math.round(6000*1.2**PXHUBN())},get t(){return Math.round(5400*1.12**PXHUBN())}},o);
+const pxContSC=(o)=>Object.assign({size:15,job:13,ki:4,get pay(){return Math.round(20000*1.3**PXHUBN())},get cost(){return Math.round(6000*1.2**PXHUBN())},get t(){return Math.round(5400*1.12**PXHUBN())}},o);
 const pxPlanSC=(o)=>Object.assign({job:7,get size(){return 10+PXHUBN()},get pay(){return Math.round(180*2.3**PXHUBN())},get t(){return 20*4**PXHUBN()},get ki(){return Math.min(4,1+PXHUBN())}},o);
 const SC_E=[
  {n:'Kortteli',size:5,t:16,pay:120,job:6,sp:[],ki:0,ns:0,
@@ -3347,7 +3348,8 @@ const TER=[{n:'Maa',tm:1},{n:'Rakennus',tm:1.3,tech:0},{n:'Metsä',tm:1.2,tech:1
 const TECH=[{n:'Purkukalusto',d:'Vanhat rakennukset puretaan alta',c:8000},{n:'Metsäkoneet',d:'Metsät raivataan',c:30000},{n:'Paalutus',d:'Järviin valetaan paalujen varaan',c:80000},{n:'Louhinta',d:'Vuoret ja jäätiköt louhitaan tasaisiksi',c:250000},{n:'Merivalu',d:'Valtameret valetaan ponttonilaitureilta',c:800000}];
 const CO_COST=20000,CO_REP=85;
 let view='site',placing=false,mDown=null,moving=-1;
-const moveCost=()=>Math.round(SC[co().sc].pay*0.8);
+const plantBase=()=>SC[co().sc].cost||SC[co().sc].pay;
+const moveCost=()=>Math.round(plantBase()*0.8);
 const presMul=()=>1+0.25*(st.pres||0);
 function co(){if(!st.co)st.co={on:true,sc:0,teams:0,fac:0,done:[],act:[],reg:[0]};const c=st.co;if(!c.plants)c.plants=[];if(!c.tech)c.tech=[0,0,0,0,0];if(c.truck==null)c.truck=0;return c}
 const mN=()=>SC[co().sc].size;
@@ -3391,7 +3393,7 @@ const truckCost=()=>Math.round(1500*2.6**co().truck);
 /* jos kartalla ei ole enää muuta valettavaa kuin tekniikkaa vaativia ruutuja, tekniikan saa niillä rahoilla, jotka on: muuten peli voisi jäädä jumiin */
 const techStuck=()=>{const n=mN();let need=false;for(let k=0;k<n*n;k++){const i=k%n,j=(k/n)|0;if(!mValid(i,j)||co().done[k])continue;if(techOK(terr(i,j)))return false;need=true}return need};
 const techCost=i=>{const p=Math.round(TECH[i].c*presMul());return st.m<p&&techStuck()?Math.max(0,Math.floor(st.m)):p};
-const plantCost=()=>co().plants.length===0?0:Math.round(SC[co().sc].pay*6*1.7**(co().plants.length-1));
+const plantCost=()=>co().plants.length===0?0:Math.round(plantBase()*6*1.7**(co().plants.length-1));
 const FACUP=0.3,mSpeed=()=>(1+FACUP*co().fac)/SC[co().sc].t;
 const durS=s=>s<90?Math.max(1,Math.round(s))+' s':s<5400?Math.round(s/60)+' min':(s/3600).toFixed(1).replace('.',',')+' h';
 const lotPay=()=>Math.round(SC[co().sc].pay*presMul());
