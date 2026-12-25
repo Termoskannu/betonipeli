@@ -31,6 +31,8 @@ Työnjako:
 - **Maamerkit:** jokaisella mantereella on muutama tunnettu kohde oikealla paikallaan (esim. Kiinan muuri, Fuji, Eiffel-torni, Gizan pyramidit, Uluru). Ne jäävät pystyyn, kun niiden ympäristö valetaan.
 - **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus.
 - **Työmaaperehdytykset:** kun omalla työmaalla on uusi vaara (esim. helle, vesi, hiertokone, Kuu), työnjohtaja käy ennen valua läpi kolme sääntöä ja yhden kysymyksen. Kukin aihe tulee kerran, ja käydyt löytyvät Tavoitteiden perehdytyskortista.
+- **Alkuopastus:** harjoitusvalussa tehdään kaikki viisi vaihetta numerojärjestyksessä, ja kartalla kerrotaan, miten peli etenee, sijoitetaan ensimmäinen asema ja aloitetaan oma valu.
+- **Neuvoja:** kartalla, valun tuloksissa ja ostolistoissa (merkki Suositus) näkyy yksi neuvo siitä, mihin rahat kannattaa laittaa seuraavaksi. Neuvo riippuu kartan tilanteesta ja siitä, mikä edellisessä valussa meni pieleen. Logiikka on funktiossa `moneyTip`.
 - **Bossman:** kiukkuinen pomo kulkee laatan reunalla ja huutaa megafoniin, mitä pitää tehdä seuraavaksi ja mihin on kiire. Kun valu etenee hyvin, hän leppyy ja alkaa kehua porukkaa. Jos betoni ei miellytä, hän soittaa betoniasemalle tai ajaa sinne itse mustalla Range Roverillaan huutamaan. Työntekijät vastaavat hänelle aina ”Okay bossman”. Hän tulee mukaan harjoituksen jälkeen eikä vaikuta palkkaan tai laatuun.
 - **Tavoitteet:** päivän tehtävät, saavutukset ja porukan tasot.
 
