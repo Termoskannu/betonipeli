@@ -26,7 +26,7 @@ button{font:inherit;color:inherit}
 </head>
 <body>
 <style>
-/* aloitusruutu: SBL-logo ennen peliä */
+/* aloitusruutu: STK-logo ennen peliä */
 #splash{position:fixed;inset:0;z-index:100;background:#15181a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:opacity .5s;cursor:pointer}
 #splash.out{opacity:0;pointer-events:none}
 .sb-logo{font:800 clamp(72px,24vw,150px)/1 Archivo,system-ui,sans-serif;letter-spacing:.06em;animation:sbIn .8s ease-out both}
@@ -34,7 +34,7 @@ button{font:inherit;color:inherit}
 .sb-tap{position:absolute;bottom:calc(32px + env(safe-area-inset-bottom));font-size:13px;color:#8a949a;animation:sbIn .8s .9s ease-out both}
 @keyframes sbIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
 </style>
-<div id="splash" role="button" aria-label="SBL, napauta aloittaaksesi"><div class="sb-logo">SBL</div><div class="sb-sub">Betonipeli</div></div>
+<div id="splash" role="button" aria-label="STK, napauta aloittaaksesi"><div class="sb-logo">STK</div><div class="sb-sub">Betonipeli</div></div>
 <script>/* alkuruutu: HD.title() vaihtaa logon pelin avausruutuun */if(/#job=/.test(location.hash))document.getElementById('splash').remove()</script>
 <style>
 .wrap{max-width:560px;margin:0 auto;padding:14px max(4vw,12px) 110px}
@@ -1516,7 +1516,7 @@ const BOTTLES=[
  {id:'b6',n:'Pakkasrapsakka',r:1,g:'#2a4a6a',l:'#d8f0ff'},{id:'b7',n:'Sadepäivän Sahti',r:1,g:'#33303a',l:'#9cc4ff'},
  {id:'b8',n:'Korkomiehen Kuohu',r:1,g:'#2a5a3a',l:'#9cf0a8'},{id:'b9',n:'Pumppuauton Pils',r:1,g:'#6a4a10',l:'#ffb84a'},
  {id:'b10',n:'Hidastin IPA',r:2,g:'#5a2a5a',l:'#e0b0ff'},{id:'b11',n:'Kultapinta',r:2,g:'#6a5010',l:'#ffe27a'},
- {id:'b12',n:'SBL Legenda',r:3,g:'#1b1f22',l:'#ffc21a'}];
+ {id:'b12',n:'STK Legenda',r:3,g:'#1b1f22',l:'#ffc21a'}];
 const LEGENDS=[
  /* id pysyy vanhana, jotta tallennuksissa avattu liippaaja säilyy */
  {id:'kalevi',n:'Jammu',role:1,need:r=>BOTTLES.filter(b=>b.r===0).every(b=>(hv().c[b.id]||0)>0),d:'Legendaarinen liippaaja: liippaa 30 % nopeammin.',how:'Kerää kaikki 5 tavallista pulloa'},
