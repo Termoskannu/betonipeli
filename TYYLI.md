@@ -85,6 +85,7 @@ Kypärän väri kertoo tehtävän:
 ## Kartta ja alkutarina
 
 - Kaupunkikartta on samaa pikselityyliä: tontit, talot, metsä, rannat ja valmiit laatat yhtenäisenä betonina.
+- Kaupunkia isommilla kartoilla tontin raja aaltoilee eikä ole neliö. Betoni ulottuu rantaan asti mutta ei mene mereen (`pxOwnG`, `pxCastG`). Kartan elämä (`MLA`, `mlAdd`, `mlSky`) on pelkkä tehoste: se ei peitä tonttien merkkejä pitkäksi aikaa eikä vaikuta peliin.
 - Mantereilla on 5–9 isoa maamerkkiä, ei enempää: kartta pysyy luettavana. Vuoret, metsät ja kasvit seuraavat oikeaa maantiedettä.
 - Uusi maamerkki koodissa: piirto `pxLm…`, paikka ja varatut tontit `PXLM`, maasto `PXGT`. Erikoiskohteen tontin päälle ei laiteta maamerkkiä.
 - Alkutarina on pikselihuone yöllä, ja maapallo pyörii pikselipallona.
