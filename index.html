@@ -1793,9 +1793,29 @@ function nextTool(){if(!job||finishing)return -1;const s=stats();
   if(rainState()==='win'&&rw.some(v=>v))return 4;
   for(let p=0;p<NX*NB;p++)if(canSet(p))return 3;
   if(s.a<s.L)return 0;if(s.b<s.L)return 1;if(job.pad)for(let k=0;k<N*N;k++)if(!vd[k]&&needSr(k))return 6;if(job.tr&&s.h<s.L){for(let k=0;k<N*N;k++)if(hierReady(k))return 4;return -1/* pinta on vielä märkä: odotetaan */}return 2}
+/* viimeiset kesken jääneet ruudut: kun työvaiheesta puuttuu enää muutama ruutu, ne korostetaan, jottei niitä tarvitse etsiä.
+   t = työkalu, jolla ruutu hoidetaan, c = ruudut. Kastuneet (korjausikkunassa) ja jalanjäljet ensin, sitten työvaiheet järjestyksessä */
+let missC=null,missAt=-1,missS=0;
+function missing(){
+  if(!job||finishing||HD.attract||HD.hold())return missC=null;if(Math.abs(pxT-missAt)<.15)return missC;missAt=pxT;
+  const rs=rainState(),g=[[4,[]],[0,[]],[1,[]],[1,[]],[6,[]],[4,[]],[2,[]]];let L=0,wait=false;
+  for(let k=0;k<N*N;k++){if(vd[k])continue;L++;const p=ph[k];if(p===4||(rs==='rain'&&cov[k]))continue;
+    if(p===0)g[1][1].push(k);else if(rw[k]&&rs==='win')g[0][1].push(k);else if(p===1)g[2][1].push(k);else if(fp[k]>0)(p===3?g[5]:g[3])[1].push(k);
+    else if(needSr(k))g[4][1].push(k);else if(p!==src(2)){if(hierReady(k))g[5][1].push(k);else wait=true}else if(!rw[k]&&rs!=='rain'&&!wait)g[6][1].push(k)}
+  const f=g.find((q,i)=>q[1].length&&!(i===6&&wait)),on=f&&f[1].length<=Math.max(3,Math.min(12,L*.04));
+  if(!on){missS=pxT;return missC=null}
+  /* lyhyt viive: tavallinen pyyhkäisy ehtii viimeistellä vaiheen ilman korostusta */
+  return missC=pxT-missS>.8?{t:f[0],c:f[1]}:null}
+function drawMissing(g){const M=missing();if(!M)return;const a=HDCALM?1:.7+.3*Math.sin(pxT*6),u=HDCALM?.5:(pxT*.9)%1,C=Math.max(cs,10),R=[];
+  for(const k of M.c){const x=pad+(k%N+.5)*cs+(job.sh||0),y=pad+(((k/N)|0)+.5)*cs,q=C/2+1;
+    g.globalAlpha=.35*a;g.fillStyle='#ffc21a';g.fillRect(x-q,y-q,2*q,2*q);g.globalAlpha=1;
+    g.lineWidth=5;g.strokeStyle='#1e120c';g.strokeRect(x-q,y-q,2*q,2*q);g.lineWidth=2.5;g.strokeStyle='#ffc21a';g.strokeRect(x-q,y-q,2*q,2*q);
+    /* supistuva rengas vie katseen ruutuun; vierekkäisille ruuduille riittää yksi */
+    if(R.some(o=>Math.hypot(o[0]-x,o[1]-y)<40))continue;R.push([x,y]);const r=C*.8+8+(1-u)*34;
+    g.beginPath();g.arc(x,y,r,0,7);g.globalAlpha=HDCALM?.9:Math.min(1,u*3);g.lineWidth=5;g.strokeStyle='#1e120c';g.stroke();g.lineWidth=2.5;g.strokeStyle='#ffc21a';g.stroke();g.globalAlpha=1}}
 const STEPNO={0:1,3:2,1:3,6:4,4:4,2:5},STEPPAD={0:1,3:2,1:3,6:4,4:5,2:6};
 function stepUI(){document.querySelectorAll('.tool').forEach(b=>{const t=+b.dataset.t;const sn=job&&job.pad?STEPPAD[t]:STEPNO[t];if(b.dataset.step!=sn)b.dataset.step=sn;
-  b.classList.toggle('next',(st.jobs<12||st.tut<TUT.length)&&t===nextTool()&&t!==tool)})}
+  b.classList.toggle('next',(missC?t===missC.t:(st.jobs<12||st.tut<TUT.length)&&t===nextTool())&&t!==tool)})}
 function hudBottom(){let b=0;for(const id of['tabs','ovb']){const e=$(id);if(e&&!e.hidden&&e.offsetParent){b=Math.max(b,e.getBoundingClientRect().bottom)}}const t=document.querySelector('.top');if(t)b=Math.max(b,t.getBoundingClientRect().bottom);if(!document.querySelector('.phases').hidden&&document.body.classList.contains('hudOpen'))b=Math.max(b,document.querySelector('.phases').getBoundingClientRect().bottom);return b+48}
 function banner(txt,col){ctx.save();ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr);try{cBanner(ctx,txt,col,hudBottom()-OY+(hold?56:0))}finally{ctx.restore()}}
 function drawWx(){ctx.save();ctx.translate(-OX,-OY);ctx.scale(VW/W,VH/W);try{drawWx0()}finally{ctx.restore()}}
@@ -3054,7 +3074,7 @@ function pxDrawSite(){
   if(box&&!box.open){const[bx,by]=boxPos();list.push({y:by,f:()=>{const b=Math.round(Math.abs(Math.sin(pxT*4))*5),c=pxCrate();pxShadowE(g,bx,by,12,3);g.drawImage(c,Math.round(bx-13),Math.round(by-21-b));
     if(((pxT*4)|0)%2)pxStarI(g,bx+12,by-24-b,2,'#fff6c8')}})}
   thList(list,g);list.sort((a,b)=>a.y-b.y);for(const o of list)o.f();
-  pxBoom(g);pxParticles(g);pxFx(g);
+  pxBoom(g);drawMissing(g);pxParticles(g);pxFx(g);
   if(box&&!box.open)cBanner(g,'Laatan reunalla on hiivalaatikko! Napauta 🍺','#ffc21a',hudBottom()-OY);
   if(job)drawWx();pxGauge(g);pxConfetti(g);pxFloats(g)}
 
@@ -3279,7 +3299,7 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
       else{p.vy+=(p.g==null?260:p.g)*dt;const b=1-p.t/p.d;this.glow(p.x,p.y,p.r*3.2,p.c,b*.5);g.globalAlpha=b;pxR(g,p.x-1,p.y-1,p.r>2?3:2,p.r>2?3:2,p.c)}}
     this.hp=this.hp.filter(p=>p.t<p.d);
     for(const f of fx)if(f.t>=0&&(f.k==='star'||f.k==='glint'))this.glow(f.x,f.y-(f.h||0),f.r*3.4,f.c,.42*Math.max(0,1-f.t/f.life));g.globalAlpha=1;g.globalCompositeOperation='source-over';
-    pxParticles(g);pxFx(g);for(const q of this.say)pxSpeech(g,...q);
+    drawMissing(g);pxParticles(g);pxFx(g);for(const q of this.say)pxSpeech(g,...q);
     ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr);if(this.attract)return;
     if(box&&!box.open)cBanner(g,'Laatan reunalla on hiivalaatikko! Napauta 🍺','#ffc21a',hudBottom()-OY);
     if(job&&this.intro<=0&&!finishing)drawWx();pxGauge(g);pxConfetti(g);this.camT();pxFloats(g);ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr)},
