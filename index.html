@@ -432,6 +432,19 @@ body::before{opacity:.04}
 .tool.next{box-shadow:0 0 0 3px #3ecf6e,0 4px 0 #141414;animation:nextp 1s ease-in-out infinite}
 @keyframes nextp{50%{box-shadow:0 0 0 6px rgba(62,207,110,.35),0 4px 0 #141414}}
 /* laser näkyy: opastusruutu väistyy, kun korkopistettä painetaan */
+/* työmaalla ei ole yläpalkkia: vain kello, josta tiedot aukeavat. Vaiheiden edistyminen näkyy työkalunapeissa */
+body.injob:not(.hudOpen) .top.top{background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0;margin-top:2px;justify-content:flex-end}
+body.injob:not(.hudOpen) .top.top>div:first-child,body.injob:not(.hudOpen) .top .ovb{display:none}
+body.injob:not(.hudOpen) .clock.clock{pointer-events:auto;cursor:pointer;position:relative;min-height:30px;box-shadow:0 3px 0 var(--hink)}
+body.injob:not(.hudOpen) .clock::after{content:'';position:absolute;inset:-7px}
+body.injob:not(.hudOpen) #hdcmp{top:calc(64px + env(safe-area-inset-top))}
+body.injob:not(.hudOpen) #hdflow{top:calc(108px + env(safe-area-inset-top))}
+body.injob:not(.hudOpen) .coach.coach{top:calc(104px + env(safe-area-inset-top))}
+body.injob.hudOpen #hdcmp{display:none}
+body.injob .tool.tool{padding-bottom:12px;min-height:56px}
+body.injob .tool::after{content:'';position:absolute;left:6px;right:6px;bottom:5px;height:6px;border-radius:3px;background:linear-gradient(#2f9e4f,#2f9e4f) 0/var(--pr,0%) 100% no-repeat,rgba(58,36,24,.22);transition:background-size .3s}
+body.injob .tool.na::after{display:none}
+body.injob .tool.full[data-step]::before{content:'✓';background:#2f9e4f;color:#fff}
 body.holding .coach{opacity:0;pointer-events:none;transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){.tool.next{animation:none}}
 </style>
@@ -1826,7 +1839,11 @@ function drawMissing(g){const M=missing();if(!M)return;const a=HDCALM?1:.7+.3*Ma
     if(R.some(o=>Math.hypot(o[0]-x,o[1]-y)<40))continue;R.push([x,y]);const r=C*.8+8+(1-u)*34;
     g.beginPath();g.arc(x,y,r,0,7);g.globalAlpha=HDCALM?.9:Math.min(1,u*3);g.lineWidth=5;g.strokeStyle='#1e120c';g.stroke();g.lineWidth=2.5;g.strokeStyle='#ffc21a';g.stroke();g.globalAlpha=1}}
 const STEPNO={0:1,3:2,1:3,6:4,4:4,2:5},STEPPAD={0:1,3:2,1:3,6:4,4:5,2:6};
-function stepUI(){document.querySelectorAll('.tool').forEach(b=>{const t=+b.dataset.t;const sn=job&&job.pad?STEPPAD[t]:STEPNO[t];if(b.dataset.step!=sn)b.dataset.step=sn;
+/* työvaiheen edistyminen napissa: palkki napin alareunassa, ja valmiin vaiheen numero vaihtuu vihreäksi merkiksi */
+function toolProg(){const s=job?stats():null;let kd=0,kn=0;if(job)pt.forEach((v,q)=>{if(pOk(q)){kn++;if(v===1)kd++}});
+  document.querySelectorAll('.tool').forEach(b=>{const t=+b.dataset.t,v=!s?0:t===3?(kn?kd/kn:0):[s.a,s.b,s.c,0,job.tr||job.pad?s.h:0,0,s.d][t]/s.L,p=v>=1?100:Math.min(99,Math.floor(v*100)),k=p+'%';
+    if(b.dataset.pr!==k){b.dataset.pr=k;b.style.setProperty('--pr',k);b.classList.toggle('full',p===100);b.setAttribute('aria-description',p+' % valmiina')}})}
+function stepUI(){toolProg();document.querySelectorAll('.tool').forEach(b=>{const t=+b.dataset.t;const sn=job&&job.pad?STEPPAD[t]:STEPNO[t];if(b.dataset.step!=sn)b.dataset.step=sn;
   b.classList.toggle('next',(missC?t===missC.t:(st.jobs<12||st.tut<TUT.length)&&t===nextTool())&&t!==tool)})}
 function hudBottom(){let b=0;for(const id of['tabs','ovb']){const e=$(id);if(e&&!e.hidden&&e.offsetParent){b=Math.max(b,e.getBoundingClientRect().bottom)}}const t=document.querySelector('.top');if(t)b=Math.max(b,t.getBoundingClientRect().bottom);if(!document.querySelector('.phases').hidden&&document.body.classList.contains('hudOpen'))b=Math.max(b,document.querySelector('.phases').getBoundingClientRect().bottom);return b+48}
 function banner(txt,col){ctx.save();ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr);try{cBanner(ctx,txt,col,hudBottom()-OY+(hold?56:0))}finally{ctx.restore()}}
