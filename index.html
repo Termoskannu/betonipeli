@@ -490,7 +490,12 @@ body:has(#coach:not([hidden]):not(.min)) #hdflow{opacity:0}
 #mzoom[hidden]{display:none}
 #mzoom button{width:48px;height:48px;border-radius:6px;border:3px solid #2b1d1a;background:#ffd65a;color:#2b1d1a;font:900 26px/1 Archivo,system-ui,sans-serif;padding:0;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 #c89a1a,0 3px 0 2px #4a3022}
 #mzoom button:disabled{background:#cdbb92;color:#8a7657;box-shadow:0 3px 0 #a8976f,0 3px 0 2px #4a3022}
-#mzoom button:focus-visible{outline:3px solid #fff6dc;outline-offset:2px}
+#mzoom button:focus-visible,#globeB:focus-visible{outline:3px solid #fff6dc;outline-offset:2px}
+#globeB{position:fixed;z-index:2;left:max(10px,calc(50% - 290px));bottom:calc(10px + env(safe-area-inset-bottom));height:48px;padding:0 12px 0 9px;display:flex;align-items:center;gap:7px;border-radius:6px;border:3px solid #2b1d1a;background:#3a8cc4;color:#fff;font:900 14px/1 Archivo,system-ui,sans-serif;text-shadow:0 1px 0 #1b3f5c;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 0 #1f5a96,0 3px 0 2px #4a3022}
+#globeB[hidden]{display:none}#globeB svg{width:24px;height:24px;flex:none}
+#globeB.lock{background:#6f6358;color:#e0d2b4;text-shadow:none;box-shadow:0 3px 0 #54493f,0 3px 0 2px #4a3022}
+#mzoom:not([hidden])+#globeB{margin-left:118px}
+@media (max-width:369px){#globeB{padding:0 9px}#globeB span{display:none}}
 #hdcmp{position:fixed;z-index:2;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(580px,calc(100% - 20px));display:flex;gap:6px;pointer-events:none}
 #hdcmp button{pointer-events:auto;position:relative;min-height:32px;padding:0 10px;border-radius:6px;border:2px solid #2b1d1a;background:rgba(43,29,26,.72);color:#f4e6c4;font-weight:800;font-size:12.5px;cursor:pointer}
 #hdcmp button::after{content:'';position:absolute;inset:-6px -3px}
@@ -1509,8 +1514,10 @@ function endJob(){
   pay=Math.round(pay);st.m+=pay-wages;const old=st.rep;st.rep=Math.max(0,Math.min(100,st.rep+rd));st.jobs++;
   const ok=clsOK&&qOK&&!late;ok?SFX.win():SFX.lose();if(pay-wages>0)flyCoins(Math.min(14,4+Math.round((pay-wages)/150)));
   if(ok)for(let q=0;q<90;q++)confetti.push({x:W/2+(Math.random()-.5)*W*0.3,y:W*0.45,vx:(Math.random()-.5)*360,vy:-150-Math.random()*260,r:Math.random()*6,vr:(Math.random()-.5)*12,t:0,c:['#ffc21a','#3fb950','#4aa3ff','#ff6a1a','#fff'][q%5]});
-  let spDone=false;if(ok&&job.special!=null&&co().sc===job.sc){co().done[job.special]=1;spDone=true;inc('specials')}
-  if((ok||job.tut)&&job.tile!=null&&co().sc===job.sc){const c=co();c.done[job.tile]=1;c.act=c.act.filter(a=>a.k!==job.tile)}
+  /* pelaaja on voinut loppukuvan aikana vaihtaa mannerta: ruutu merkitään sille kartalle, jolla valu tehtiin */
+  let spDone=false;if(co().sc===job.sc||co().maps[job.sc])pxIn(job.sc,()=>{const c=co();
+    if(ok&&job.special!=null){c.done[job.special]=1;spDone=true;inc('specials')}
+    if((ok||job.tut)&&job.tile!=null){c.done[job.tile]=1;c.act=c.act.filter(a=>a.k!==job.tile)}});
   if(!job.tut){inc('jobs');if(ok){inc('okJobs');if(cl>=2)inc('clsA');if(job.wx&&job.wx!=='norm')inc('wxJobs');if(1-el/job.time>=0.3)inc('fastJobs');if(q===100)inc('perfect');if(job.size>=20||job.mpc)inc('bigJobs')}}
   tipLearn(s,cl,late,ok);const tip=job.tut?null:moneyTip();
   $('mcard').innerHTML='<h2>'+(ok?'Urakka hyväksytty':job.tut?'Ensimmäinen valu tehty!':'Tilaaja ei ole tyytyväinen')+'</h2><div class="sub">'+job.n+'</div><table>'+
@@ -1592,6 +1599,7 @@ const MZ={z:1,x:0,y:0,to:null,k:'',p:new Map(),pan:false,mv:0,
   inv(x,y){return{x:(x+OX-this.x)/this.z-OX,y:(y+OY-this.y)/this.z-OY}},
   mid(){const[a,b]=[...this.p.values()];return{x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,d:Math.max(20,Math.hypot(a[0]-b[0],a[1]-b[1]))}}};
 {const b=document.createElement('div');b.id='mzoom';b.hidden=true;b.innerHTML='<button type="button" aria-label="Loitonna karttaa">−</button><button type="button" aria-label="Lähennä karttaa">+</button>';document.body.appendChild(b);
+  const gb=document.createElement('button');gb.id='globeB';gb.type='button';gb.hidden=true;b.after(gb);gb.onclick=()=>{audioInit();SFX.click();pxGlobeTap()};
   b.firstChild.onclick=()=>{SFX.click();MZ.step(-1)};b.lastChild.onclick=()=>{SFX.click();MZ.step(1)};
   const xy=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]},P=MZ.p;
   /* nämä ajetaan ennen pelin omia kuuntelijoita: kaksi sormea zoomaa, yksi siirtää lähennettyä karttaa, muu menee pelille */
@@ -3524,7 +3532,7 @@ HD.init();
 
 function draw(){
   if(layView!==view)layout();
-  if(view==='map'){MZ.frame();HD.drawn=true;return}
+  pxGlobeBtn();if(view==='map'){MZ.frame();HD.drawn=true;return}
   if(!$('mzoom').hidden)$('mzoom').hidden=true;
   if(HD.act())HD.site();else pxDrawSite();HD.drawn=true;
 }
@@ -3539,7 +3547,9 @@ function draw(){
 const PXHUBN=()=>{const c=co(),H=SC.findIndex(q=>q.hub);let d=0;for(let i=H+1;i<SC.length;i++)if(c.cont&&c.cont[i])d++;return d};
 /* job = tontin valun koko kartan alussa, gr = montako metriä valut kasvavat kartan täyttyessä. Mantereilla ja planeetoilla koko kasvaa myös jokaisesta valetusta alueesta */
 const pxContSC=(o)=>Object.assign({size:15,get job(){return 22+PXHUBN()},job0:22,gr:3,ki:4,get pay(){return Math.round(20000*1.3**PXHUBN())},get eco(){return 20000/6000*(1.3/1.2)**PXHUBN()},get t(){return Math.round(5400*1.12**PXHUBN())}},o);
-const pxPlanSC=(o)=>Object.assign({get job(){return 7+2*PXHUBN()},job0:7,gr:2,get size(){return 10+PXHUBN()},get pay(){return Math.round(180*2.3**PXHUBN())},get t(){return 20*4**PXHUBN()},get ki(){return Math.min(4,1+PXHUBN())}},o);
+/* Kuun ja Marsin alueen vaikeus lukitaan avausjärjestyksen mukaan (co().lv): kartan koko ei saa muuttua, vaikka toinen alue valmistuu välissä */
+const pxLv=s=>{const c=co(),i=SC.indexOf(s),l=c.lv[i];return l!=null?l:pxOpened(i)};
+const pxPlanSC=(o)=>Object.assign({get job(){return 7+2*pxLv(this)},job0:7,gr:2,get size(){return 10+pxLv(this)},get pay(){return Math.round(180*2.3**pxLv(this))},get t(){return 20*4**pxLv(this)},get ki(){return Math.min(4,1+pxLv(this))}},o);
 const SC_E=[
  {n:'Kortteli',size:5,t:16,pay:120,job:6,gr:1,sp:[],ki:0,ns:0,
   tn:['Terassi','Autokatos','Pihakivetys','Grillipaikka','Varaston pohja','Kuistin laatta','Autotallin pohja','Saunan lattia','Pyöräkatos','Leikkipaikka']},
@@ -3584,11 +3594,12 @@ function pxContOf(lon,lat){lon=((lon+540)%360)-180;if(lat<-58)return 6;
   if(lon>=-20&&lon<=52&&lat<35.9&&!(lat>34.8&&lon>19&&lon<30)){if(lon>33.5&&lat>11.5)return 2;return 1}
   if(lon>=-25&&lon<60&&lat>=34.8){if(lon>26&&lat<42)return 2;if(lon>37&&lat<46)return 2;if(lon>=50&&lat<52)return 2;return 0}
   return 2}
-let pxGeoC={k:'',v:null};
-function pxGeoValid(i,j){const s=SC[co().sc],n=s.size;if(i<0||j<0||i>=n||j>=n)return false;if(pxGeoC.k!==co().sc+'_'+n){const v=new Uint8Array(n*n);
+/* usea manner on auki yhtä aikaa, joten välimuisteissa on oma paikka jokaiselle kartalle */
+let pxGeoC={};
+function pxGeoValid(i,j){const sc=co().sc,s=SC[sc],n=s.size;if(i<0||j<0||i>=n||j>=n)return false;let V=pxGeoC[sc];if(!V){const v=new Uint8Array(n*n);
     for(let jj=0;jj<n;jj++)for(let ii=0;ii<n;ii++){let l=0;for(let p=0;p<3;p++)for(let q=0;q<3;q++){const[lo,la]=pxGeoLL((ii+(p+0.5)/3)/n,(jj+(q+0.5)/3)/n,s.geo);if(pxLandS(lo,la,1.5)>0.5)l++}
       const[lo,la]=pxGeoLL((ii+0.5)/n,(jj+0.5)/n,s.geo);v[jj*n+ii]=l>=5&&pxContOf(lo,la)===s.reg?1:0}
-    pxGeoC={k:co().sc+'_'+n,v}}return!!pxGeoC.v[j*n+i]}
+    V=pxGeoC[sc]=v}return!!V[j*n+i]}
 /* maastotyypit: 0 maa, 1 talo, 2 metsä, 3 järvi, 4 vuori/jää, 5 meri */
 const TER=[{n:'Maa',tm:1},{n:'Rakennus',tm:1.3,tech:0},{n:'Metsä',tm:1.2,tech:1},{n:'Järvi',tm:2,tech:2},{n:'Vuori',tm:1.8,tech:3},{n:'Meri',tm:2.5,tech:4}];
 const TECH=[{n:'Purkukalusto',d:'Vanhat rakennukset puretaan alta',c:8000},{n:'Metsäkoneet',d:'Metsät raivataan',c:30000},{n:'Paalutus',d:'Järviin valetaan paalujen varaan',c:80000},{n:'Louhinta',d:'Vuoret ja jäätiköt louhitaan tasaisiksi',c:250000},{n:'Merivalu',d:'Valtameret valetaan ponttonilaitureilta',c:800000}];
@@ -3597,7 +3608,7 @@ let view='site',placing=false,mDown=null,moving=-1;
 const ecoMul=()=>SC[co().sc].eco||1;
 const moveCost=()=>Math.round(SC[co().sc].pay*0.8);
 const presMul=()=>1+0.25*(st.pres||0);
-function co(){if(!st.co)st.co={on:true,sc:0,teams:0,fac:0,done:[],act:[],reg:[0]};const c=st.co;if(!c.plants)c.plants=[];if(!c.tech)c.tech=[0,0,0,0,0];if(c.truck==null)c.truck=0;return c}
+function co(){if(!st.co)st.co={on:true,sc:0,teams:0,fac:0,done:[],act:[],reg:[0]};const c=st.co;if(!c.plants)c.plants=[];if(!c.tech)c.tech=[0,0,0,0,0];if(c.truck==null)c.truck=0;if(!c.maps)c.maps={};if(!c.lv)c.lv={};return c}
 const mN=()=>SC[co().sc].size;
 const mValid=(i,j)=>{const s=SC[co().sc];if(s.hub)return false;if(s.geo)return pxGeoValid(i,j);return true};
 function mNoise(i,j){const q=SC[co().sc],s=(q&&q.ns!=null?q.ns:co().sc)*7.3+(st.pres||0)*3.1;return Math.sin(i*0.55+s)*Math.cos(j*0.47+s*1.7)+0.6*Math.sin((i*0.9-j*0.6)*0.5+s*2.3)+0.3*Math.cos((i+j)*1.3+s)}
@@ -3617,14 +3628,14 @@ function terr(i,j){const v=mNoise(i,j),S=SC[co().sc],sc=KI()-1,rg=REGK();
   if(sc===2)return v<-0.75?3:v>0.45?2:v>0&&v<0.12?1:0;
   if(sc===3)return v<-0.55?3:v>1.0?4:v>0.3?2:0;
   return v<0.15?5:v>1.1?4:v>0.45&&v<0.75?2:0}
-let specCache={key:'',list:[]};
+let specCache={};
 function specials(){
-  const c=co(),key=c.sc+'_'+(st.pres||0);if(specCache.key===key)return specCache.list;
+  const c=co(),key=c.sc+'_'+(st.pres||0)+'_'+mN();if(specCache[key])return specCache[key];
   const n=mN(),names=SC[c.sc].sp,cand=[];
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){if(!mValid(i,j))continue;const h=Math.abs(Math.sin(i*12.9898+j*78.233+c.sc*3.7)*43758.5453)%1;cand.push({k:j*n+i,i,j,h})}
   cand.sort((a,b)=>a.h-b.h);const out=[];
   for(const q of cand){if(out.length>=names.length)break;if(Math.hypot(q.i+.5-n/2,q.j+.5-n/2)<n*0.18)continue;if(out.every(o=>Math.hypot(o.i-q.i,o.j-q.j)>=n/3))out.push({k:q.k,i:q.i,j:q.j,n:names[out.length]})}
-  specCache={key,list:out};return out;
+  return specCache[key]=out;
 }
 const isSpec=k=>specials().some(s=>s.k===k);
 const radius=()=>2.2+0.8*co().truck;
@@ -3650,17 +3661,60 @@ function pickLot(){
     const sc=(adj?0:1000)+Math.random()*0.8+Math.min(...c.plants.map(p=>Math.hypot((p%n)-i,((p/n)|0)-j)));if(sc<bs){bs=sc;best=k}}
   return best;
 }
+/* ===== Monta mannerta yhtä aikaa =====
+   Näkyvän kartan tila on co():ssa (sc, done, act, plants). Muut avoimet kartat odottavat tallessa: co().maps[vaihe] = {done, act, plants}.
+   Porukat ovat yhteisiä. Kun porukka saa tontin valmiiksi, se jatkaa siellä, missä porukoita on vähiten ja töitä riittää,
+   joten asemat usealla mantereella pitävät porukat töissä, mutta porukoiden yhteinen vauhti ei kasva. */
+const pxMapIds=()=>{const c=co(),o=Object.keys(c.maps).map(Number);if(!SC[c.sc].hub)o.unshift(c.sc);return o};
+const pxActOf=i=>{const c=co();return i===c.sc?c.act:c.maps[i]?c.maps[i].act:[]};
+const pxActN=()=>pxMapIds().reduce((a,i)=>a+pxActOf(i).length,0);
+/* montako muuta aluetta on jo avattu tai valettu */
+function pxOpened(i){const c=co(),H=pxHubIdx();let d=0;for(let q=H+1;q<SC.length;q++)if(q!==i&&(c.cont&&c.cont[q]||c.maps[q]||c.sc===q))d++;return d}
+/* aja f niin kuin kartta i olisi näkyvissä */
+function pxIn(i,f){const c=co(),m=c.maps[i];if(i===c.sc||!m)return f();const o=[c.sc,c.done,c.act,c.plants];c.sc=i;c.done=m.done;c.act=m.act;c.plants=m.plants;
+  try{return f()}finally{m.done=c.done;m.act=c.act;m.plants=c.plants;[c.sc,c.done,c.act,c.plants]=o}}
+/* seuraava tontti: from = kartta, jolta porukka vapautuu (se ei ole enää mukana luvussa), ids = kartat, joilta tonttia haetaan */
+function pxNextLot(from,ids){
+  const L=ids.map(i=>({i,n:pxActOf(i).length-(i===from?1:0)})).sort((a,b)=>a.n-b.n||(b.i===from)-(a.i===from));
+  for(const q of L){const k=pxIn(q.i,pickLot);if(k>=0)return{i:q.i,k}}return null}
+/* yhden porukan työ ajan t (s) verran, tarvittaessa mantereelta toiselle */
+function pxCrewRun(i,a,t,ids,live){let earned=0;
+  for(;;){const d=pxIn(i,()=>{const n=mN(),tm=TER[terr(a.k%n,(a.k/n)|0)].tm,sp=mSpeed()/tm,need=(1-a.p)/sp;if(t<need){a.p+=t*sp;return 0}
+      t-=need;co().done[a.k]=1;inc('lots');const pay=Math.round(lotPay()*tm);if(live&&i===live.sc){const[x,y]=mXY(a.k);addFloat(x,y,'+'+fmt(pay),'#9cf0a8');SFX.cell(2)}return pay});
+    if(!d)return earned;earned+=d;const q=pxNextLot(i,ids);
+    if(!q||q.i!==i){const A=pxActOf(i);A.splice(A.indexOf(a),1)}if(!q)return earned;
+    if(q.i!==i)pxActOf(q.i).push(a);i=q.i;a.k=q.k;a.p=0}}
+let pxBgT=0;
 function simMap(dt){
-  const c=co();let earned=0;const n=mN();
-  while(c.act.length<c.teams){const k=pickLot();if(k<0)break;c.act.push({k,p:0})}
-  const sp=mSpeed();
-  for(let ai=c.act.length-1;ai>=0;ai--){const a=c.act[ai];
-    let tm=TER[terr(a.k%n,(a.k/n)|0)].tm;a.p+=dt*sp/tm;
-    while(a.p>=1){c.done[a.k]=1;inc('lots');const pay=Math.round(lotPay()*tm);earned+=pay;a.p-=1;
-      if(view==='map'&&dt<1){const[x,y]=mXY(a.k);addFloat(x,y,'+'+fmt(pay),'#9cf0a8');SFX.cell(2)}
-      const k=pickLot();if(k<0){c.act.splice(ai,1);break}const tm0=tm;a.k=k;tm=TER[terr(k%n,(k/n)|0)].tm;a.p*=tm0/tm}}
+  const c=co(),all=pxMapIds();let earned=0;
+  /* taustalla olevat kartat lasketaan puolen sekunnin välein */
+  pxBgT+=dt;const bg=pxBgT>=0.5,ids=bg?all:all.filter(i=>i===c.sc),bt=pxBgT;if(bg)pxBgT=0;
+  for(let free=c.teams-pxActN();free>0;free--){const q=pxNextLot(-1,ids);if(!q)break;pxActOf(q.i).push({k:q.k,p:0})}
+  const live=view==='map'&&dt<1?{sc:c.sc}:null,jobs=[];for(const i of ids)for(const a of pxActOf(i))jobs.push([i,a]);
+  for(const[i,a]of jobs)earned+=pxCrewRun(i,a,i===c.sc?dt:bt,all,live);
+  /* taustalla valmiiksi tullut manner merkitään valetuksi */
+  if(bg)for(const i of all)if(i!==c.sc&&c.maps[i]&&pxIn(i,mComplete)){if(!c.cont)c.cont={};c.cont[i]=1;delete c.maps[i];if(live){addFloat(W/2,W*0.3,SC[i].n+' on valettu!','#bdf0a8');SFX.win()}}
   st.m+=earned;return earned;
 }
+/* tulot minuutissa kaikilta avoimilta kartoilta */
+const pxIncome=()=>pxMapIds().reduce((s,i)=>s+pxActOf(i).length*pxIn(i,()=>mSpeed()*lotPay()),0);
+/* näkyvän kartan vaihto: keskeneräinen jää talteen, valmis merkitään valetuksi. */
+function pxSwitch(to,quiet){const c=co(),S=SC[c.sc];if(to===c.sc)return;if(!quiet)HD.snap();if(!c.cont)c.cont={};
+  if(!S.hub){if(mComplete())c.cont[c.sc]=1;else c.maps[c.sc]={done:c.done,act:c.act,plants:c.plants}}
+  const m=c.maps[to]||{done:[],act:[],plants:[]};delete c.maps[to];c.sc=to;c.done=m.done;c.act=m.act;c.plants=m.plants;
+  if(!SC[to].hub&&c.lv[to]==null)c.lv[to]=pxOpened(to);
+  moving=-1;placing=false;pxHub.pick=-1;pxHub.vx=0;pxCoOpen=false;if(!quiet)HD.wipe()}
+/* pallolle pääsee ensimmäisen kerran, kun sitä edeltävät kartat (kortteli, kaupunki, Suomi) on valettu */
+const pxGlobeOpen=()=>co().sc>=pxHubIdx();
+const SVG_GLOBE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3.6 6 3.6 9s-.6 6-3.6 9c-3-3-3.6-6-3.6-9S9 6 12 3z"/></svg>';
+let pxGlobeK='';
+function pxGlobeBtn(){const b=$('globeB'),off=view!=='map'||HD.attract||!!HD.keep||st.tut<TUT.length||pxHubOn()||pxCoOpen||placing||moving>=0;if(b.hidden!==off)b.hidden=off;if(off)return;
+  const n=SC[pxHubIdx()].n,k=n+pxGlobeOpen();if(k===pxGlobeK)return;pxGlobeK=k;b.innerHTML=SVG_GLOBE+'<span>'+n+'</span>';b.classList.toggle('lock',!pxGlobeOpen());b.setAttribute('aria-label',n+(pxGlobeOpen()?'':', lukittu'))}
+function pxGlobeTap(){const H=pxHubIdx();
+  if(!pxGlobeOpen()){const l=SC.slice(co().sc,H).map(s=>s.n);
+    $('mcard').innerHTML='<h2>'+SC[H].n+' odottaa</h2><div class="sub">Palloon pääset, kun olet valanut: '+l.join(', ')+'. Sen jälkeen voit pystyttää betoniasemia monelle mantereelle ja valaa niitä yhtä aikaa.</div><button class="btn" id="mOk" style="width:100%;margin-top:12px">Selvä</button>';$('modal').hidden=false;return}
+  if(mComplete()&&!pxHubOn()){pxStageNext();return}
+  pxSwitch(H);save();renderCo();tabsUI()}
 let mPad=0,mCs=10;
 function mLayout(){if(pxDet>1)return;const n=mN();mCs=Math.max(4,Math.min(64,Math.floor(W*0.96/n)));mPad=Math.round((W-mCs*n)/2)}
 function mXY(k){const n=mN();return[mPad+(k%n+.5)*mCs,mPad+(((k/n)|0)+.5)*mCs]}
@@ -4174,7 +4228,7 @@ const PXGT={
   AS:(lo,la,t,h)=>la>27&&la<38&&lo>70&&lo<101?4:Math.hypot(lo-107,la-54)<4.5?3:la>54?(h<0.6?2:t===1?1:0):t===4?(h<0.5?2:0):t===3&&lo>62?0:t,
   AM:(lo,la,t,h)=>{const c=-107-(la-38)*0.85;return la>35&&la<66&&Math.abs(lo-c)<4.4?4:Math.hypot((lo+85)*0.8,la-46)<5.4?3:t===4||t===3&&la<58?(la>44?(h<0.6?2:0):h<0.35?2:0):t},
   SA:(lo,la,t,h)=>{const c=la>-5?-77:la>-18?-77-(la+5)*0.6:-69.5-Math.max(0,-la-38)*0.2;return Math.abs(lo-c)<2.6?4:la>-14&&la<5&&lo>-73&&lo<-50?(h<0.8?2:0):t===4||t===3?0:t}};
-{const t0=terr;let C={k:'',a:null};terr=function(i,j){const t=t0(i,j),rg=pxRegM(),f=rg&&PXGT[rg];if(!f||t===5||i<0||j<0)return t;const S=SC[co().sc],n=S.size;if(i>=n||j>=n)return t;const key=rg+(st.pres||0);if(C.k!==key)C={k:key,a:new Int8Array(n*n).fill(-1)};
+{const t0=terr,CC={};terr=function(i,j){const t=t0(i,j),rg=pxRegM(),f=rg&&PXGT[rg];if(!f||t===5||i<0||j<0)return t;const S=SC[co().sc],n=S.size;if(i>=n||j>=n)return t;const key=rg+(st.pres||0),C=CC[key]||(CC[key]={a:new Int8Array(n*n).fill(-1)});
   const q=j*n+i;if(C.a[q]<0){const[lo,la]=pxGeoLL((i+0.5)/n,(j+0.5)/n,S.geo);const lm=pxLMOf(i,j);C.a[q]=lm?lm.t||0:f(lo,la,t,pxHs(i,j,91))}return C.a[q]}}
 /* kasvillisuus leveyspiirin mukaan */
 function pxClimTree(rg,i,j,h,sz,k){const S=SC[co().sc],[lo,la]=pxGeoLL((i+0.5)/S.size,(j+0.5)/S.size,S.geo);
@@ -4406,7 +4460,7 @@ function pxMapTop(){
 /* paneeli on oletuksena kiinni, jotta kartta näkyy; avautuu otsikosta, sulkeutuu aseman sijoittamisen ajaksi */
 let pxCoOpen=false;
 function pxCoProg(){const c=co();if(placing||moving>=0)pxCoOpen=false;const el=$('coPanel');if(el)el.classList.toggle('pxshut',!pxCoOpen);
-  const warn=!c.plants.length||(c.teams-c.act.length>0&&mTotal()-mDoneN()>0);
+  const warn=!c.plants.length||(c.teams-pxActN()>0&&mTotal()-mDoneN()>0);
   return '<button type="button" class="pxprog" aria-expanded="'+pxCoOpen+'" aria-label="'+(pxCoOpen?'Sulje ostot':'Avaa ostot')+'">'+(pxCoOpen?'<span class="pxpt"><span>Ostot</span><em>Sulje ▾</em></span>':'<em>Ostot ▴'+(warn?'<s class="pxdot"></s>':'')+'</em>')+'</button>'}
 /* kartan valmiusprosentti ylös kartan nimen viereen */
 function pxTopPct(p){let e=$('pxPct');if(!e){e=document.createElement('b');e.id='pxPct';e.className='pxpct';$('cName').after(e)}
@@ -4418,6 +4472,9 @@ const PXLAB={0:[16,50],1:[20,6],2:[95,47],3:[-100,46],4:[134,-25],5:[-60,-13],6:
 let pxHub={lon:15,tilt:22,vx:0,md:null,lx:0,ly:0,lt:0,tex:null,texK:'',geo:null,geoK:'',cv:null,stars:null,pick:-1,pickT:0};
 const pxHubRegs=()=>{const H=pxHubIdx(),o=[];for(let i=H+1;i<SC.length;i++)o.push(i);return o};
 const pxHubDone=i=>!!(co().cont&&co().cont[i]);
+/* keskeneräinen, avattu alue ja sen valmiusprosentti */
+const pxHubWip=i=>!!co().maps[i];
+const pxHubPct=i=>pxIn(i,()=>Math.floor(mDoneN()/Math.max(1,mTotal())*100));
 const pxHubAll=()=>pxHubRegs().every(pxHubDone);
 const pxHubTo=()=>{const n=PLANETS[(PI()+1)%PLANETS.length].n;return{n,to:{Kuu:'Kuuhun',Mars:'Marsiin',Maa:'Maahan'}[n]||n}};
 function pxN3(X,Y,Z,s,k){return(pxVn(X*s+50,Y*s+50,1,k)+pxVn(Z*s+50,X*s+50,1,k+1)+pxVn(Y*s+50,Z*s+50,1,k+2))/3}
@@ -4486,9 +4543,10 @@ function pxDrawHub(){
   ctx.font='900 12px Archivo,system-ui,sans-serif';ctx.textAlign='center';ctx.lineJoin='round';
   const lab=[];for(const i of pxHubRegs()){const S=SC[i],a=pi?S.hc:PXLAB[S.reg];if(!a)continue;const q=pxHubProj(a[0],a[1],L);if(q.z<0.12)continue;lab.push({i,q,S})}
   lab.sort((a,b)=>a.q.z-b.q.z);
-  for(const{i,q,S}of lab){const dn=pxHubDone(i),al=Math.min(1,(q.z-0.12)*4);ctx.globalAlpha=al;
-    if(!dn){const h=pxHelmet(Math.max(4,Math.round(L.R/26))),bob=((pxT*2+i)|0)%2;pxShadowE(ctx,q.x,q.y-2,Math.round(h.width*0.4),1);ctx.drawImage(h,Math.round(q.x-h.width/2),Math.round(q.y-h.height-4-bob))}
-    const tx=(dn?'✓ ':'')+S.n,tw=ctx.measureText(tx).width/2+5,lx=Math.max(-OX+tw,Math.min(VW-OX-tw,q.x));ctx.lineWidth=4;ctx.strokeStyle='#1e120c';ctx.strokeText(tx,lx,q.y+12);ctx.fillStyle=dn?'#bdf0a8':pxHub.pick===i?'#ffffff':'#ffd65a';ctx.fillText(tx,lx,q.y+12)}
+  for(const{i,q,S}of lab){const dn=pxHubDone(i),al=Math.min(1,(q.z-0.12)*4);ctx.globalAlpha=al;const wip=!dn&&pxHubWip(i);
+    if(wip){const o=pxMPlant(Math.max(.7,Math.round(L.R/18)/10));pxPut(ctx,o,Math.round(q.x-o.w/2),Math.round(q.y-o.h-2))}
+    else if(!dn){const h=pxHelmet(Math.max(4,Math.round(L.R/26))),bob=((pxT*2+i)|0)%2;pxShadowE(ctx,q.x,q.y-2,Math.round(h.width*0.4),1);ctx.drawImage(h,Math.round(q.x-h.width/2),Math.round(q.y-h.height-4-bob))}
+    const tx=(dn?'✓ ':'')+S.n+(wip?' '+pxHubPct(i)+' %':''),tw=ctx.measureText(tx).width/2+5,lx=Math.max(-OX+tw,Math.min(VW-OX-tw,q.x));ctx.lineWidth=4;ctx.strokeStyle='#1e120c';ctx.strokeText(tx,lx,q.y+12);ctx.fillStyle=dn?'#bdf0a8':pxHub.pick===i||wip?'#ffffff':'#ffd65a';ctx.fillText(tx,lx,q.y+12)}
   ctx.globalAlpha=1;ctx.textAlign='start';
   if(pxHub.pick>=0&&pxT-pxHub.pickT>1.2&&$('modal').hidden)pxHub.pick=-1;
   const all=pxHubAll(),msg=all?'Kaikki valettu! Napauta palloa: '+pxHubTo().to:'Pyöritä sormella ja napauta '+(pi?'aluetta':'mannerta');
@@ -4503,28 +4561,32 @@ function pxDrawHub(){
     if(pxHubAll()){pxHubAsk(-1);return}const i=pxHubRegAt(ll[0],ll[1]);if(i<0){addFloat(x,y,'Meri: valitse manner','#cfe8ff');SFX.wet();return}pxHubAsk(i)};
   drawMap=function(){if(pxHubOn()){pxDrawHub();return}_dm()};
   mapHeader=function(){_mh();if(!pxHubOn())return;const r=pxHubRegs(),d=r.filter(pxHubDone).length;$('cName').textContent=SC[co().sc].n;
-    $('cReq').textContent=(PI()?'Alueita':'Mantereita')+' valettu '+d+' / '+r.length;$('clock').textContent=d<r.length?'Valitse':'Valmis';pxTopPct(Math.round(d/Math.max(1,r.length)*100))}}
+    $('cReq').textContent=(PI()?'Alueita':'Mantereita')+' valettu '+d+' / '+r.length+(r.some(pxHubWip)?' · työn alla '+r.filter(pxHubWip).length:'');$('clock').textContent=d>=r.length?'Valmis':pxActN()?'+'+fmt(pxIncome()*60)+'/min':'Valitse';pxTopPct(Math.round(d/Math.max(1,r.length)*100))}}
 /* valintaikkuna: mitä mantereella on, ja aloitus */
-function pxHubAsk(i){const c=co();
+function pxHubAsk(i){
   if(i<0){const T=pxHubTo();$('mcard').innerHTML='<h2>'+PL().n+' on valettu!</h2><div class="sub">Jokainen '+(PI()?'alue':'manner')+' on nyt betonia. Seuraavaksi: '+T.n+'. Saat pysyvän +25 % tuottobonuksen, ja porukan tasot sekä saavutukset säilyvät.</div><button class="btn" id="hubGo" style="width:100%;margin-top:8px">'+T.to+'</button><button class="reset" id="mOk" style="width:100%">Ei vielä</button>';
     $('modal').hidden=false;$('hubGo').onclick=()=>{$('modal').hidden=true;newPlanet()};return}
-  const S=SC[i],dn=pxHubDone(i),busy=!!job;pxHub.pick=i;pxHub.pickT=pxT;pxHub.vx=0;
+  if(pxHubWip(i)){pxHubGo(i);return}
+  const S=SC[i],dn=pxHubDone(i),wip=pxHubRegs().filter(pxHubWip);pxHub.pick=i;pxHub.pickT=pxT;pxHub.vx=0;
   $('mcard').innerHTML='<h2>'+S.n+(dn?' ✓':'')+'</h2><div class="sub">'+(S.d||'')+'</div><table><tr><td>Kartta</td><td>'+S.size+' × '+S.size+' tonttia</td></tr><tr><td>Palkkio</td><td class="good">'+fmt(Math.round(S.pay*presMul()))+' / tontti</td></tr>'+
     (S.sp&&S.sp.length?'<tr><td>Erikoisvalut</td><td>'+S.sp.join(', ')+'</td></tr>':'')+'</table>'+
-    (dn?'<div class="sub">Tämä on jo valettu. Valitse jokin toinen.</div>':busy?'<div class="sub">Sinulla on urakka kesken. Tee se ensin valmiiksi.</div>':'')+
-    (dn?'':'<button class="btn" id="hubGo" style="width:100%;margin-top:6px"'+(busy?' disabled':'')+'>Aloita valu: '+S.n+'</button>')+'<button class="reset" id="mOk" style="width:100%">'+(dn?'Sulje':'Ei vielä')+'</button>';
-  $('modal').hidden=false;const b=$('hubGo');if(b)b.onclick=()=>{$('modal').hidden=true;pxHub.pick=-1;c.sc=i;c.done=[];c.act=[];c.plants=[];moving=-1;placing=false;pxGeoC={k:'',v:null};specCache={key:'',list:[]};SFX.win();save();renderCo();tabsUI()}}
+    (dn?'<div class="sub">Tämä on jo valettu. Valitse jokin toinen.</div>':wip.length?'<div class="sub">Työn alla jo: '+wip.map(q=>SC[q].n).join(', ')+'. Työt jatkuvat siellä, ja porukat jakautuvat kaikille, joilla on betoniasema.</div>':'')+
+    (dn?'':'<button class="btn" id="hubGo" style="width:100%;margin-top:6px">Aloita valu: '+S.n+'</button>')+'<button class="reset" id="mOk" style="width:100%">'+(dn?'Sulje':'Ei vielä')+'</button>';
+  $('modal').hidden=false;const b=$('hubGo');if(b)b.onclick=()=>{$('modal').hidden=true;pxHubGo(i)}}
+function pxHubGo(i){pxSwitch(i);SFX.win();save();renderCo();tabsUI()}
 /* vaiheen vaihto: kortteli -> kaupunki -> Suomi -> pallo, valmis manner -> takaisin palloon */
 function pxStageNext(){const c=co(),H=pxHubIdx(),S=SC[c.sc];
   if(S.hub){if(pxHubAll())pxHubAsk(-1);return}
-  if(!mComplete())return;if(!c.cont)c.cont={};
-  if(H>=0&&c.sc>H){c.cont[c.sc]=1;c.sc=H;pxHub.pick=-1;pxHub.vx=0}else c.sc++;
-  c.done=[];c.act=[];c.plants=[];moving=-1;placing=false;pxGeoC={k:'',v:null};specCache={key:'',list:[]};SFX.win();save();renderCo()}
+  if(!mComplete())return;
+  if(H>=0&&c.sc>H)pxSwitch(H);else{c.sc++;c.done=[];c.act=[];c.plants=[];moving=-1;placing=false}
+  SFX.win();save();renderCo()}
 /* paneeli pallolla: lista alueista */
 function pxHubPanel(){const r=pxHubRegs(),all=pxHubAll(),pi=PI();
   let html=pxCoProg().split('Ostot').join(pi?'Alueet':'Mantereet').split('ostot').join(pi?'alueet':'mantereet').replace('<s class="pxdot"></s>','');
-  html+='<div class="sub">Pyöritä palloa sormella ja napauta '+(pi?'aluetta':'mannerta')+', jonka haluat valaa seuraavaksi. Voit valita vapaasti järjestyksen.</div>';
-  html+=r.map(i=>{const S=SC[i],dn=pxHubDone(i);return '<div class="row"><div><b>'+S.n+(dn?' ✓':'')+'</b><span>'+(dn?'Valettu':(S.d||'')+' · '+fmt(Math.round(S.pay*presMul()))+' / tontti')+'</span></div>'+(dn?'':'<button class="buy" data-hub="'+i+'">Valitse</button>')+'</div>'}).join('');
+  html+='<div class="sub">Pyöritä palloa sormella ja napauta '+(pi?'aluetta':'mannerta')+', jonka haluat valaa. Voit pystyttää betoniasemia '+(pi?'monelle alueelle':'monelle mantereelle')+' ja valaa niitä yhtä aikaa: porukat jakautuvat sinne, missä on töitä.</div>';
+  html+=r.map(i=>{const S=SC[i],dn=pxHubDone(i),wip=!dn&&pxHubWip(i),m=co().maps[i];
+    const x=dn?'Valettu':wip?'Työn alla '+pxHubPct(i)+' % · '+(m.plants.length?m.act.length+(m.act.length===1?' porukka':' porukkaa')+' töissä':'betoniasema puuttuu'):(S.d||'')+' · '+fmt(Math.round(S.pay*presMul()))+' / tontti';
+    return '<div class="row"><div><b>'+S.n+(dn?' ✓':'')+'</b><span>'+x+'</span></div>'+(dn?'':'<button class="buy" data-hub="'+i+'">'+(wip?'Jatka':'Valitse')+'</button>')+'</div>'}).join('');
   if(all){const T=pxHubTo();html+='<div class="row"><div><b>'+PL().n+' on valettu!</b><span>Seuraavaksi '+T.n+' pysyvällä +25 % tuottobonuksella</span></div><button class="buy" id="coN">'+T.to+'</button></div>'}
   $('coPanel').innerHTML=html}
 /* pyyhkäisy nopeuttaa porukan tonttia, ja sillä voi tehdä tontin valmiiksi asti (simMap maksaa palkkion) */
@@ -4573,7 +4635,7 @@ function renderCo(){
   const sp=specials(),spLeft=sp.filter(s=>!c.done[s.k]);
   if(pxHubOn()){pxHubPanel();return}
   let html=pxCoProg();
-  const idle=c.teams-c.act.length,left=mTotal()-mDoneN()-spLeft.length;
+  const idle=c.teams-pxActN(),left=mTotal()-mDoneN()-spLeft.length;
   if(!c.plants.length)html+='<div class="sub" style="color:var(--bad);font-weight:800">Sijoita ensin betoniasema kartalle. Ensimmäinen on ilmainen.</div>';
   else if(idle>0&&left>0)html+='<div class="sub" style="color:var(--bad);font-weight:800">'+idle+' porukkaa odottaa töitä: sijoita uusi asema tai hanki puuttuva tekniikka.</div>';
   html+='<div class="row"><div><b>Betoniasemat · '+c.plants.length+'</b><span>Porukat valavat vain aseman kantaman sisällä. Napauta asemaa siirtääksesi sen ('+fmt(moveCost())+'). Veteen vasta, kun kohta on valettu</span></div><button class="buy" id="coP">'+(placing?'Peru':plantCost()?fmt(plantCost()):'Ilmainen')+'</button></div>'+
@@ -4590,7 +4652,9 @@ function renderCo(){
 function coBtns(){const c=co(),t=$('coTm');if(!t)return;t.disabled=st.m<teamCost();$('coF').disabled=st.m<facCost();$('coK').disabled=st.m<truckCost();$('coP').disabled=!placing&&st.m<plantCost();
   document.querySelectorAll('#coPanel [data-tech]').forEach(b=>{b.disabled=st.m<techCost(+b.dataset.tech)})}
 function setView(v){
-  if(v==='site'&&!job)v='map';if(v!==view){HD.snap();HD.wipe();HD.after=0;if(v==='map')HD.hide()}view=v;placing=false;moving=-1;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='site'&&!job)v='map';
+  /* työmaalle palatessa myös kartta vaihtuu takaisin mantereelle, jolla oma valu on kesken */
+  if(v==='site'&&job.sc!=null&&co().maps[job.sc])pxSwitch(job.sc,true);if(v!==view){HD.snap();HD.wipe();HD.after=0;if(v==='map')HD.hide()}view=v;placing=false;moving=-1;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const m=v==='map';$('tools').hidden=m;document.querySelector('.phases').hidden=m;$('coPanel').hidden=!m;$('hint').hidden=m||st.tut<TUT.length;
   $('offers').hidden=true;
   if(m){renderCo()}else if(job){$('cName').textContent=job.n;$('cReq').textContent=sizeM(job)+' · vaatimus luokka '+CO[job.cls]+(job.pad?', sirotelattia':job.tr?', hiertopinta':'')+', laatu ≥ '+job.minQ+' %'}
@@ -4598,10 +4662,10 @@ function setView(v){
 }
 function mapHeader(){
   const c=co(),tot=mTotal(),dn=mDoneN();$('cName').textContent=SC[c.sc].n;$('cReq').textContent='Valettu '+dn+' / '+tot+' · '+fmt(lotPay())+' / tontti';
-  $('clock').textContent='+'+fmt(c.act.length*mSpeed()*lotPay()*60)+'/min';$('clock').classList.remove('late');pxTopPct(tot?Math.round(dn/tot*100):0);$('quality').textContent=(st.pres?'Planeettoja '+st.pres+' · ':'')+c.act.length+'/'+c.teams+' porukkaa töissä';
+  $('clock').textContent='+'+fmt(c.act.length*mSpeed()*lotPay()*60)+'/min';$('clock').classList.remove('late');pxTopPct(tot?Math.round(dn/tot*100):0);$('quality').textContent=(st.pres?'Planeettoja '+st.pres+' · ':'')+(Object.keys(c.maps).length?c.act.length+' porukkaa täällä · yhteensä ':'')+pxActN()+'/'+c.teams+' porukkaa töissä';
 }
 let lastCoSig='';
-function coSig(){const c=co();return [c.plants.length,c.plants.join(','),c.teams,c.act.length,mDoneN(),c.tech.join(''),placing].join('|')}
+function coSig(){const c=co();return [c.plants.length,c.plants.join(','),c.teams,c.act.length,pxActN(),c.sc,Object.values(c.maps).map(m=>m.act.length+':'+m.done.reduce((a,v)=>a+(v?1:0),0)).join(),mDoneN(),c.tech.join(''),placing].join('|')}
 function tabsUI(){$('tabs').hidden=true;{const b=$('mapB');if(b){const m=view==='map';b.classList.toggle('glow',m&&!!job);b.setAttribute('aria-label',m?'Työmaalle':'Kartta');b.innerHTML=m&&job?SVG_SITE:SVG_MAP;b.hidden=!job}}{const b=document.querySelector('#tabs [data-v="site"]');if(b)b.disabled=!job}if(view==='map'){const s=coSig();if(s!==lastCoSig){lastCoSig=s;renderCo()}}}
 $('mapB').addEventListener('click',()=>{audioInit();SFX.click();setView(view==='map'?'site':'map');tabsUI()});
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setView(b.dataset.v)});
@@ -4652,12 +4716,12 @@ const PI=()=>(st.pIdx!=null?st.pIdx:(st.pres||0))%PLANETS.length,PL=()=>PLANETS[
 const EARTH={sc:SC.map(s=>s.n),sp:SC.map(s=>s.sp.slice()),ter:TER.map(t=>t.n),tech:TECH.map(t=>[t.n,t.d]),wxn:{}};
 for(const k in WX)EARTH.wxn[k]=WX[k].n;
 function applyPlanet(){
-  SC=[SC_E,SC_MOON,SC_MARS][PI()]||SC_E;if(co().sc>=SC.length)co().sc=0;pxGeoC={k:'',v:null};
+  SC=[SC_E,SC_MOON,SC_MARS][PI()]||SC_E;if(co().sc>=SC.length)co().sc=0;pxGeoC={};
   const p=PL(),e=EARTH;
   TER.forEach((t,i)=>{t.n=(p.ter||e.ter)[i]});
   TECH.forEach((t,i)=>{const v=(p.tech||e.tech)[i];t.n=v[0];t.d=v[1]});
   for(const k in WX)WX[k].n=(p.wxn&&p.wxn[k])||e.wxn[k];
-  specCache={key:'',list:[]};
+  specCache={};
 }
 pickWx=function(){const d=PL().wx;if(!d){const r=Math.random();return r<0.4?'norm':r<0.55?'viil':r<0.75?'helle':r<0.9?'sade':'pakk'}
   let r=Math.random();for(const k in d){r-=d[k];if(r<=0)return k}return 'norm'};
@@ -4747,6 +4811,8 @@ if((st.mapV||0)<3){const c=co(),o=(st.pres||0)%4;st.pIdx=o===3?0:o;c.cont={};con
   else{for(let r=1;r<from&&r<=5;r++)c.cont[r]=1;c.sc=0;c.done=[];c.plants=[];c.act=[]}
   st.mapV=3}
 applyPlanet();
+/* vanha tallennus: auki olevan alueen taso lukitaan ennen kuin muita avataan */
+{const c=co();if(c.sc>pxHubIdx()&&c.lv[c.sc]==null)c.lv[c.sc]=pxOpened(c.sc)}
 
 /* ===== Tavoitteet: saavutukset, päivän tehtävät ja porukan tasot ===== */
 if(!st.stats)st.stats={};if(!st.ach)st.ach={};if(!st.xp)st.xp=[0,0,0,0,0];
@@ -4923,7 +4989,7 @@ function moneyTip(){
   for(let k=0;k<n*n;k++){const i=k%n,j=(k/n)|0;if(!mValid(i,j)||c.done[k]||!regOpen(k))continue;if(isSpec(k)){own++;continue}
     const t=terr(i,j);if(!techOK(t)){lack.add(TER[t].tech);continue}if(selfTile(k)){own++;continue}
     open++;if(!busy.has(k)&&!covered(i,j)){out.push([i,j]);if(c.plants.some(p=>Math.hypot(p%n-i,((p/n)|0)-j)<=R+0.8))near=true}}
-  const idle=c.teams-c.act.length,tech=[...lack].map(i=>({t:TECH[i].n,x:TECH[i].d+'. Ilman tätä kartta ei tule valmiiksi.',cost:techCost(i),sel:'[data-tech="'+i+'"]',co:1})).sort((a,b)=>a.cost-b.cost);
+  const idle=c.teams-pxActN(),tech=[...lack].map(i=>({t:TECH[i].n,x:TECH[i].d+'. Ilman tätä kartta ei tule valmiiksi.',cost:techCost(i),sel:'[data-tech="'+i+'"]',co:1})).sort((a,b)=>a.cost-b.cost);
   const team={t:c.teams?'Palkkaa lisää porukkaa':'Palkkaa ensimmäinen porukka',x:c.teams?'Jokainen uusi porukka valaa yhden ruudun lisää samaan aikaan.':'Porukka valaa ruutuja puolestasi ja tuo rahaa koko ajan, myös kun peli on kiinni.',cost:teamCost(),sel:'#coTm',co:1};
   if(!c.teams&&open)return team;
   if(idle>0&&out.length){
@@ -4946,7 +5012,7 @@ function moneyTip(){
   const own1=own?{t:'Valaa omat ruudut',x:'Jäljellä '+own+(own>1?' ruutua':' ruutu')+', joita porukat eivät tee. Ne on merkitty kypärällä tai tähdellä.',cost:0}:null;
   return !open&&own1&&(!L[0]||L[0].cost>st.m)?own1:L[0]||own1}
 function tipCash(q){if(!q.cost)return'';if(st.m>=q.cost)return'Hinta '+fmt(q.cost)+', rahat riittävät.';
-  const d=q.cost-st.m,v=co().act.length*mSpeed()*lotPay();return'Hinta '+fmt(q.cost)+', puuttuu '+fmt(Math.ceil(d))+'. '+(v?'Porukat tienaavat sen noin ajassa '+durS(d/v)+'.':'Saat rahaa valamalla itse.')}
+  const d=q.cost-st.m,v=pxIncome();return'Hinta '+fmt(q.cost)+', puuttuu '+fmt(Math.ceil(d))+'. '+(v?'Porukat tienaavat sen noin ajassa '+durS(d/v)+'.':'Saat rahaa valamalla itse.')}
 let tipQ=null,tipAt=-1e9;
 function tipUI(){
   const t=performance.now(),sh=$('sheet').classList.contains('open'),on=st.tut>=TUT.length&&!HD.attract&&(view==='map'||sh);
