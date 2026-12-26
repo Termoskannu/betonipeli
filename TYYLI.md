@@ -43,6 +43,7 @@ Valmiissa laatassa ei näy ruudukkoa, vaan se on yhtä betonia. Vaihe leviää r
 - Työmaan taulussa näkyy valun aikana pieni kuva valmiista kohteesta (`thSign`).
 - Uusi kohde koodissa: yksi rivi `TS`-tauluun. `of` = valujen nimet, `w` = muoto, `bg` = maan väri, `pre` = ympäristön esineet, `fin` = valmis kohde, `tf` = lisäaika kiertelevälle muodolle. Esineet ovat `TP`-taulussa (`tp('nimi', leveys, korkeus, piirto)`).
 - Mantereilla yksi valu on kokonainen kaupunki, lentokenttä tai tehdasalue ilmasta katsottuna. `m` = montako metriä yksi ruutu esittää, ja talojen tyyli tulee mantereesta (`TSC`). `mini|0.5|nimi` piirtää minkä tahansa esineen pienennettynä.
+- `pre`-kohtaan laitettu eläin, vene tai mönkijä alkaa elää itsestään, jos sen nimi on `LV`-taulussa (nopeus, jalat, pää, mitä se puuhaa). Mantereen asukkaat ovat taulussa `LVR`. Elävä tausta ei saa peittää laattaa eikä vaikuttaa peliin.
 - Laatan pitää olla yhtenäinen ja vähintään kaksi ruutua leveä, ja yläreunasta pitää päästä sisään.
 
 ## Värit
