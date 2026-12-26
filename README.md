@@ -34,7 +34,7 @@ Työnjako:
 - **Mannervalut:** mantereilla yksi valu on kokonainen kaupunki, lentokenttä, tehdasalue tai saari (noin 4–10 km). Mitta on nimellinen: yksi ruutu esittää yleensä 200–300 metriä. Ruutuja on 22–32 suuntaansa, ja heikolla työkalulla samaa kohtaa pitää pyyhkiä monta kertaa, joten kalustoa kannattaa parantaa.
 - **Virtausmittari:** näyttää yhtäjaksoisesti käsitellyt neliöt, ja kehut tulevat sen mukaan, kuinka suuri osa laatasta se on.
 - **Maamerkit:** jokaisella mantereella on muutama tunnettu kohde oikealla paikallaan (esim. Kiinan muuri, Fuji, Eiffel-torni, Gizan pyramidit, Uluru). Ne jäävät pystyyn, kun niiden ympäristö valetaan.
-- **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus.
+- **Planeetat:** Maa → Kuu → Mars, jokaisesta pysyvä tuottobonus. Kun pallo on valettu, betoniauton pytystä tehty raketti lentää seuraavalle. Pallon näkymän Planeetat-napista voi selata planeettoja rivissä (Venuksesta eteenpäin vasta katseltavina).
 - **Työmaaperehdytykset:** kun omalla työmaalla on uusi vaara (esim. helle, vesi, hiertokone, Kuu), työnjohtaja käy ennen valua läpi kolme sääntöä ja yhden kysymyksen. Kukin aihe tulee kerran, ja käydyt löytyvät Tavoitteiden perehdytyskortista.
 - **Alkuopastus:** harjoitusvalussa tehdään kaikki viisi vaihetta numerojärjestyksessä, ja kartalla kerrotaan, miten peli etenee, sijoitetaan ensimmäinen asema ja aloitetaan oma valu.
 - **Neuvoja:** kartalla, valun tuloksissa ja ostolistoissa (merkki Suositus) näkyy yksi neuvo siitä, mihin rahat kannattaa laittaa seuraavaksi. Neuvo riippuu kartan tilanteesta ja siitä, mikä edellisessä valussa meni pieleen. Logiikka on funktiossa `moneyTip`.
