@@ -432,6 +432,19 @@ body::before{opacity:.04}
 .tool.next{box-shadow:0 0 0 3px #3ecf6e,0 4px 0 #141414;animation:nextp 1s ease-in-out infinite}
 @keyframes nextp{50%{box-shadow:0 0 0 6px rgba(62,207,110,.35),0 4px 0 #141414}}
 /* laser näkyy: opastusruutu väistyy, kun korkopistettä painetaan */
+/* työmaalla ei ole yläpalkkia: vain kello, josta tiedot aukeavat. Vaiheiden edistyminen näkyy työkalunapeissa */
+body.injob:not(.hudOpen) .top.top{background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0;margin-top:2px;justify-content:flex-end}
+body.injob:not(.hudOpen) .top.top>div:first-child,body.injob:not(.hudOpen) .top .ovb{display:none}
+body.injob:not(.hudOpen) .clock.clock{pointer-events:auto;cursor:pointer;position:relative;min-height:30px;box-shadow:0 3px 0 var(--hink)}
+body.injob:not(.hudOpen) .clock::after{content:'';position:absolute;inset:-7px}
+body.injob:not(.hudOpen) #hdcmp{top:calc(64px + env(safe-area-inset-top))}
+body.injob:not(.hudOpen) #hdflow{top:calc(108px + env(safe-area-inset-top))}
+body.injob:not(.hudOpen) .coach.coach{top:calc(104px + env(safe-area-inset-top))}
+body.injob.hudOpen #hdcmp{display:none}
+body.injob .tool.tool{padding-bottom:12px;min-height:56px}
+body.injob .tool::after{content:'';position:absolute;left:6px;right:6px;bottom:5px;height:6px;border-radius:3px;background:linear-gradient(#2f9e4f,#2f9e4f) 0/var(--pr,0%) 100% no-repeat,rgba(58,36,24,.22);transition:background-size .3s}
+body.injob .tool.na::after{display:none}
+body.injob .tool.full[data-step]::before{content:'✓';background:#2f9e4f;color:#fff}
 body.holding .coach{opacity:0;pointer-events:none;transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){.tool.next{animation:none}}
 </style>
@@ -1854,7 +1867,11 @@ function drawMissing(g){const M=missing();if(!M)return;const a=HDCALM?1:.7+.3*Ma
     if(R.some(o=>Math.hypot(o[0]-x,o[1]-y)<40))continue;R.push([x,y]);const r=C*.8+8+(1-u)*34;
     g.beginPath();g.arc(x,y,r,0,7);g.globalAlpha=HDCALM?.9:Math.min(1,u*3);g.lineWidth=5;g.strokeStyle='#1e120c';g.stroke();g.lineWidth=2.5;g.strokeStyle='#ffc21a';g.stroke();g.globalAlpha=1}}
 const STEPNO={0:1,3:2,1:3,6:4,4:4,2:5},STEPPAD={0:1,3:2,1:3,6:4,4:5,2:6};
-function stepUI(){document.querySelectorAll('.tool').forEach(b=>{const t=+b.dataset.t;const sn=job&&job.pad?STEPPAD[t]:STEPNO[t];if(b.dataset.step!=sn)b.dataset.step=sn;
+/* työvaiheen edistyminen napissa: palkki napin alareunassa, ja valmiin vaiheen numero vaihtuu vihreäksi merkiksi */
+function toolProg(){const s=job?stats():null;let kd=0,kn=0;if(job)pt.forEach((v,q)=>{if(pOk(q)){kn++;if(v===1)kd++}});
+  document.querySelectorAll('.tool').forEach(b=>{const t=+b.dataset.t,v=!s?0:t===3?(kn?kd/kn:0):[s.a,s.b,s.c,0,job.tr||job.pad?s.h:0,0,s.d][t]/s.L,p=v>=1?100:Math.min(99,Math.floor(v*100)),k=p+'%';
+    if(b.dataset.pr!==k){b.dataset.pr=k;b.style.setProperty('--pr',k);b.classList.toggle('full',p===100);b.setAttribute('aria-description',p+' % valmiina')}})}
+function stepUI(){toolProg();document.querySelectorAll('.tool').forEach(b=>{const t=+b.dataset.t;const sn=job&&job.pad?STEPPAD[t]:STEPNO[t];if(b.dataset.step!=sn)b.dataset.step=sn;
   b.classList.toggle('next',(missC?t===missC.t:(st.jobs<12||st.tut<TUT.length)&&t===nextTool())&&t!==tool)})}
 function hudBottom(){let b=0;for(const id of['tabs','ovb']){const e=$(id);if(e&&!e.hidden&&e.offsetParent){b=Math.max(b,e.getBoundingClientRect().bottom)}}const t=document.querySelector('.top');if(t)b=Math.max(b,t.getBoundingClientRect().bottom);if(!document.querySelector('.phases').hidden&&document.body.classList.contains('hudOpen'))b=Math.max(b,document.querySelector('.phases').getBoundingClientRect().bottom);return b+48}
 function banner(txt,col){ctx.save();ctx.setTransform(dpr,0,0,dpr,OX*dpr,OY*dpr);try{cBanner(ctx,txt,col,hudBottom()-OY+(hold?56:0))}finally{ctx.restore()}}
@@ -3719,6 +3736,11 @@ const truckCost=()=>Math.round(1500*ecoMul()*2.6**co().truck);
 const techStuck=()=>{const n=mN();let need=false;for(let k=0;k<n*n;k++){const i=k%n,j=(k/n)|0;if(!mValid(i,j)||co().done[k])continue;if(techOK(terr(i,j)))return false;need=true}return need};
 const techCost=i=>{const p=Math.round(TECH[i].c*ecoMul()*presMul());return st.m<p&&techStuck()?Math.max(0,Math.floor(st.m)):p};
 const plantCost=()=>co().plants.length===0?0:Math.round(SC[co().sc].pay*6*1.7**(co().plants.length-1));
+/* myynnistä saa viidenneksen viimeksi ostetun aseman hinnasta. Palkkio, ja sen mukana hinta, voi mantereella nousta oston jälkeen enintään 1,3^6-kertaiseksi,
+   joten myynti jää aina tappiolle. Viimeistä asemaa ei voi myydä: ensimmäinen on ilmainen, joten se siirtyisi muuten maksutta. */
+const plantSell=()=>co().plants.length<2?0:Math.round(SC[co().sc].pay*6*1.7**(co().plants.length-2)*0.2);
+/* valamaton ruutu, joka pelaajan pitää valaa itse */
+const ownLeft=k=>!co().done[k]&&regOpen(k)&&(isSpec(k)||selfTile(k));
 const FACUP=0.3,mSpeed=()=>(1+FACUP*co().fac)/SC[co().sc].t;
 const durS=s=>s<90?Math.max(1,Math.round(s))+' s':s<5400?Math.round(s/60)+' min':(s/3600).toFixed(1).replace('.',',')+' h';
 const lotPay=()=>Math.round(SC[co().sc].pay*presMul());
@@ -4629,8 +4651,12 @@ function drawMap(){
   for(const tr of pxMTr){const y=tr.y+(tr.s==='back'?-5*k:0),bump=tr.mv&&((pxT*12|0)%2)?1:0;spr.push({y:y+12*k,d:()=>pxPut(ctx,pxMMix(k,tr.f),tr.x-11*k,y-2*k-bump)})}
   for(const s of sp){const[x,y]=lxy(s.k),dn=c.done[s.k];spr.push({y:y+24*k,d:()=>{if(dn)ctx.globalAlpha=0.6;pxPut(ctx,pxMSign(k),x+5*k,y+2*k-(dn?0:((pxT*2|0)%2)));ctx.globalAlpha=1}})}
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const q=j*n+i;if(!mValid(i,j)||!regOpen(q)||c.done[q]||busy.has(q)||!selfTile(q)||isSpec(q))continue;const r=Math.max(3,Math.round(mCs*0.18)),h=pxHelmet(r),x=mPad+(i+0.5)*mCs,y=mPad+(j+0.5)*mCs;
-    spr.push({y:y+h.height/2,d:()=>{pxShadowE(ctx,x,y+h.height*0.45,Math.round(h.width*0.4),1);ctx.drawImage(h,Math.round(x-h.width/2),Math.round(y-h.height/2))}})}
+    if(c.plants.includes(q))continue;/* asema peittäisi merkin: se piirretään alempana aseman päälle */
+    spr.push({y:c.plants.includes(q+n)?y+mCs*1.5:y+h.height/2,d:()=>{pxShadowE(ctx,x,y+h.height*0.45,Math.round(h.width*0.4),1);ctx.drawImage(h,Math.round(x-h.width/2),Math.round(y-h.height/2))}})}
   mlAdd(spr,c,n,k);pxLmSpr(spr);spr.sort((a,b)=>a.y-b.y).forEach(s=>s.d());
+  /* aseman alla on oma valamaton ruutu: kypärä tai tähtikyltti pomppii aseman edessä */
+  for(const p of c.plants)if(ownLeft(p)&&!busy.has(p)){const[x,y]=mXY(p),o=isSpec(p)?pxMSign(k):null,h=o||pxHelmet(Math.max(4,Math.round(mCs*0.24))),w=o?o.w:h.width,hh=o?o.h:h.height,bob=((pxT*2|0)%2)*z,X=Math.round(x-w/2),Y=Math.round(y+mCs*0.12-hh/2-bob);
+    if(o)pxPut(ctx,o,X,Y);else ctx.drawImage(h,X,Y)}
   if(gl){ctx.drawImage(pxMS,mPad-4,mPad-4);
     ctx.font='900 '+12*pxDet+'px Archivo,system-ui';ctx.textAlign='center';ctx.lineWidth=3*pxDet;ctx.strokeStyle='#1e120c';for(let ri=0;ri<REG.length;ri++){const[rx,ry]=REG[ri].c,x=mPad+rx*S,y=mPad+ry*S;ctx.strokeText(REG[ri].n,x,y);ctx.fillStyle=c.reg.includes(ri)?'#fff':'#9aa3a8';ctx.fillText(REG[ri].n,x,y)}ctx.textAlign='start'}
   /* asemien kantama: pyörivä katkoviiva */
@@ -4991,10 +5017,27 @@ function mapTap(x,y){
     if(c.plants.includes(k)){moving=k;SFX.click();return}
     if(st.m<cost){addFloat(x,y,'Siirto maksaa '+fmt(cost),'#ff8a8a');SFX.wet();return}
     st.m-=cost;c.plants[c.plants.indexOf(moving)]=k;moving=-1;SFX.buy();save();renderCo();return}
-  if(c.plants.includes(k)){moving=k;placing=false;SFX.click();return}
-  const s=specials().find(s=>s.k===k);if(s&&regOpen(k)){specialDialog(s);return}
+  if(c.plants.includes(k)){plantDialog(k,x,y);return}
+  tapLot(k,x,y);
+}
+/* ruudun oma valikko, myös silloin kun ruudun päällä on betoniasema */
+function tapLot(k,x,y){
+  const c=co(),s=specials().find(s=>s.k===k);if(s&&regOpen(k)){specialDialog(s);return}
   if(!regOpen(k)){addFloat(x,y,REG[regOf(k)].n+': alue ei ole vielä auki','#fff');SFX.wet();return}
   if(!c.done[k])tileDialog(k,x,y);
+}
+/* aseman valikko: alla olevan ruudun valu, siirto ja myynti */
+function plantDialog(k,x,y){
+  const c=co(),mv=moveCost(),sell=plantSell(),free=!c.done[k],own=ownLeft(k),B=(id,t,main,off)=>'<button class="'+(main?'btn':'btn sec')+'" id="'+id+'" style="width:100%;margin-top:10px"'+(off?' disabled':'')+'>'+t+'</button>';
+  $('mcard').innerHTML='<h2>Betoniasema</h2><div class="sub">'+(own?'⛑️ Aseman alla on oma ruutusi, joka on vielä valamatta. Voit valaa sen heti: asema ei ole tiellä.':free?'Aseman alla oleva ruutu on vielä valamatta. Asema ei estä valamista.':'Aseman alla oleva ruutu on jo valettu.')+'</div>'+
+    (free?B('plLot','Valaa ruutu aseman alta',true):'')+B('plMove','Siirrä · '+fmt(mv),!free,st.m<mv)+B('plSell',sell?'Myy · +'+fmt(sell):'Myy',false,!sell)+
+    '<div class="sub" style="margin-top:10px">'+(sell?'Myynnistä saat vain pienen osan hinnasta takaisin. Aseman kantama poistuu, mutta aloitetut tontit valmistuvat.':'Kartan ainoaa asemaa ei voi myydä.')+(st.m<mv?' Siirtoon puuttuu '+fmt(Math.ceil(mv-st.m))+'.':'')+'</div>'+
+    '<button class="reset" id="mOk" style="width:100%">Sulje</button>';
+  $('modal').hidden=false;placing=false;SFX.click();
+  const go=(id,f)=>{const b=$(id);if(b)b.onclick=()=>{$('modal').hidden=true;f()}};
+  go('plLot',()=>tapLot(k,x,y));
+  go('plMove',()=>{moving=k;SFX.click();renderCo()});
+  go('plSell',()=>{const v=plantSell(),i=c.plants.indexOf(k);if(!v||i<0)return;c.plants.splice(i,1);st.m+=v;addFloat(x,y,'+'+fmt(v),'#9cf0a8');SFX.buy();save();renderCo()});
 }
 function specialOffer(s){const c=co(),th=TH_OF[s.n];
   if(th){/* kohteensa näköinen erikoisvalu: koko kohde näkyy kerralla */const e=env(s.k),size=th==='junction'&&!SC[c.sc].geo?14:Math.max(c.sc<2?14:16,SC[c.sc].job+3),cells=Math.round(size*size*shapeFill(th,size)),tr=KI()>=1;
@@ -5022,7 +5065,7 @@ function renderCo(){
   const idle=c.teams-pxActN(),left=mTotal()-mDoneN()-spLeft.length;
   if(!c.plants.length)html+='<div class="sub" style="color:var(--bad);font-weight:800">Sijoita ensin betoniasema kartalle. Ensimmäinen on ilmainen.</div>';
   else if(idle>0&&left>0)html+='<div class="sub" style="color:var(--bad);font-weight:800">'+idle+' porukkaa odottaa töitä: sijoita uusi asema tai hanki puuttuva tekniikka.</div>';
-  html+='<div class="row"><div><b>Betoniasemat · '+c.plants.length+'</b><span>Porukat valavat vain aseman kantaman sisällä. Napauta asemaa siirtääksesi sen ('+fmt(moveCost())+'). Veteen vasta, kun kohta on valettu</span></div><button class="buy" id="coP">'+(placing?'Peru':plantCost()?fmt(plantCost()):'Ilmainen')+'</button></div>'+
+  html+='<div class="row"><div><b>Betoniasemat · '+c.plants.length+'</b><span>Porukat valavat vain aseman kantaman sisällä. Napauta asemaa, niin voit siirtää ('+fmt(moveCost())+') tai myydä sen. Veteen vasta, kun kohta on valettu</span></div><button class="buy" id="coP">'+(placing?'Peru':plantCost()?fmt(plantCost()):'Ilmainen')+'</button></div>'+
    '<div class="row"><div><b>Työmaaporukat · '+c.teams+'</b><span>Jokainen porukka valaa yhden tontin kerrallaan, myös kun peli on kiinni (enintään 4 h). Tavalliseen tonttiin menee nyt noin '+durS(1/mSpeed())+'</span></div><button class="buy" id="coTm">'+fmt(teamCost())+'</button></div>'+
    '<div class="row"><div><b>Betoniautot · taso '+c.truck+'</b><span>Asemien kantama kasvaa</span></div><button class="buy" id="coK">'+fmt(truckCost())+'</button></div>'+
    '<div class="row"><div><b>Betonitehdas · taso '+c.fac+'</b><span>Jokainen taso nopeuttaa porukoita '+Math.round(FACUP*100)+' % perusvauhdista</span></div><button class="buy" id="coF">'+fmt(facCost())+'</button></div>';
@@ -5378,7 +5421,7 @@ function moneyTip(){
   if(!c.teams&&open)return team;
   if(idle>0&&out.length){
     const old=c.plants.find(p=>!c.act.some(a=>Math.hypot(p%n-a.k%n,((p/n)|0)-((a.k/n)|0))<=R));
-    if(old!=null)return{t:'Siirrä betoniasema',x:'Aseman ympärillä ei ole enää töitä porukoille. Napauta asemaa ja sitten uutta paikkaa.',cost:moveCost(),plant:old,co:1};
+    if(old!=null)return{t:'Siirrä betoniasema',x:'Aseman ympärillä ei ole enää töitä porukoille. Napauta asemaa, valitse Siirrä ja napauta uutta paikkaa.',cost:moveCost(),plant:old,co:1};
     /* viimeisiä kaukaisia ruutuja varten ei kannata ostaa asemaa, joka maksaa enemmän kuin ne tuottavat */
     if(out.length*lotPay()<Math.min(plantCost(),near?truckCost():Infinity))return{t:'Valaa loput itse',x:'Asemien ulottumattomissa on '+out.length+(out.length>1?' ruutua':' ruutu')+'. Uusi asema maksaisi enemmän kuin ne tuottavat. Napauta ruutua ja valitse Valan itse.',cost:0};
     const w='Porukoita on ilman töitä, koska loput ruudut ovat liian kaukana.';
@@ -5393,7 +5436,8 @@ function moneyTip(){
   if(open>c.teams){const f=facCost()/(c.teams*FACUP/(1+FACUP*c.fac));
     L.push(f<teamCost()?{t:'Laajenna betonitehdasta',x:'Kaikki porukat nopeutuvat kerralla.',cost:facCost(),sel:'#coF',co:1}:team)}
   L.sort((a,b)=>a.cost-b.cost);
-  const own1=own?{t:'Valaa omat ruudut',x:'Jäljellä '+own+(own>1?' ruutua':' ruutu')+', joita porukat eivät tee. Ne on merkitty kypärällä tai tähdellä.',cost:0}:null;
+  const hid=c.plants.filter(p=>ownLeft(p)&&(isSpec(p)||techOK(terr(p%n,(p/n)|0)))).length;
+  const own1=own?{t:'Valaa omat ruudut',x:'Jäljellä '+own+(own>1?' ruutua, joita porukat eivät tee. Ne on merkitty':' ruutu, jota porukat eivät tee. Se on merkitty')+' kypärällä tai tähdellä.'+(hid?' '+(own===1?'Se':hid===1?'Yksi':hid)+' on betoniaseman alla: napauta asemaa.':''),cost:0}:null;
   return !open&&own1&&(!L[0]||L[0].cost>st.m)?own1:L[0]||own1}
 function tipCash(q){if(!q.cost)return'';if(st.m>=q.cost)return'Hinta '+fmt(q.cost)+', rahat riittävät.';
   const d=q.cost-st.m,v=pxIncome();return'Hinta '+fmt(q.cost)+', puuttuu '+fmt(Math.ceil(d))+'. '+(v?'Porukat tienaavat sen noin ajassa '+durS(d/v)+'.':'Saat rahaa valamalla itse.')}
