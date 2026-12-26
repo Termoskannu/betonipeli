@@ -622,7 +622,7 @@ let rw,rp,cov,tsp,fp;
    porukka juo sen laatan äärellä ja työskentelee loppuvalun 25 % nopeammin. Omat vaiheensa valmiiksi saaneet odottavat kaljaa laatan reunalla.
    Sirotelattiat tulevat sisätiloihin (PADN), joten niillä ei sada eikä betoni jäädy. */
 let sr=new Uint8Array(36);
-const PADN=/halli|varasto|tehdas|talli|kaupan|kauppakeskus|ostoskeskus|kellari|navetta|huoltoasema|lämpökeskus|laboratorio/i;
+const PADN=/halli|varasto|tehdas|talli|kaupan|kauppakeskus|ostoskeskus|tehtaat|kellari|navetta|huoltoasema|lämpökeskus|laboratorio/i;
 const KJ_LEN=4,toast=()=>!!(job&&job.kj&&now<job.kj+KJ_LEN),kjMul=()=>job&&job.kj?1.25:1;
 const needSr=k=>!!(job&&job.pad)&&ph[k]===2&&!sr[k];
 /* ruudun voi hiertää nyt: liipattu, kiilto hävinnyt, eikä mikään muu estä */
@@ -947,7 +947,7 @@ hub:{m:300,tf:1.5,n:'Kaksi kiitotietä ja terminaalit',of:['Suurlentokenttä','K
   K.p('kt|'+Math.round(22*K.z)+'|'+Math.round(122*K.z)+'|l|#5e86a8|1',.5,.70);
   [['#d9412b',.415,.50],['#3fae4a',.415,.64],['#ffc21a',.585,.50],['#7a5ac8',.585,.64],['#2f6fc0',.12,.44],['#ff7a2a',.88,.78],['#3a7ac8',.28,.93],['#e8507a',.70,.36]].forEach(q=>pl(...q));
   for(const[u,v,c]of[[.40,.86,'#ffc21a'],[.56,.91,'#f4f6f8'],[.26,.27,'#ffc21a'],[.62,.24,'#d9412b']])K.p('pauto|'+c,u,v)}},
-indust:{m:250,tf:1.1,n:'Kokonainen tehdasalue',of:['Tehdaskaupunki','Teknologiakaupunki','Kaivoskaupunki','Autotehtaat','Voimala-alue'],w:(u,v)=>rc(u,v,.02,.04,.98,.60)||rc(u,v,.02,.5,.62,.97)||rc(u,v,.40,0,.60,.2),
+indust:{m:250,tf:1.1,n:'Kokonainen tehdasalue',of:['Tehdaskaupunki','Teknologiakaupunki','Kaivoskaupunki','Autotehtaat','Voimala-alue','Elektroniikkatehdas','Kaivoksen varasto','Kahvipaahtimon varasto','Villavarasto','Tutkimushalli'],w:(u,v)=>rc(u,v,.02,.04,.98,.60)||rc(u,v,.02,.5,.62,.97)||rc(u,v,.40,0,.60,.2),
  bg:(x,y,u,v,T)=>u>.60&&v>.58&&v<1.0?(u>.66&&v>.64&&v<.94?T.water(x,y):'#b8a888'):tsFar(x,y,u,v,T),pre:K=>{K.t(.08,1.13,26);K.t(.92,1.12,26,1);K.p('mini|.5|vene',.82,.86)},
  fin:K=>{const H=(w,h,c,k,u,v)=>K.p('khalli|'+Math.round(w*K.z)+'|'+Math.round(h*K.z)+'|'+c+'|'+k,u,v);
   K.floor((u,v,x,y)=>{if(Math.abs(v-.335)<.022||Math.abs(v-.645)<.022&&u<.62||Math.abs(u-.5)<.022&&v<.66)return Math.abs(v-.335)<.002&&x%12<6||Math.abs(v-.645)<.002&&x%12<6?'#ffc21a':'#686c76';if(v>.90&&v<.94)return Math.abs(v-.91)<.003||Math.abs(v-.93)<.003?'#d0d4d8':x%8<3?'#6a4a34':'#8f8272';return x%28<1||y%28<1?'#a8aaa4':null});
@@ -3419,17 +3419,17 @@ const SC_E=[
  pxContSC({n:'Eurooppa',reg:0,ns:4,geo:{lon:14,lat:51,span:46},sp:['Satama','Vuoritunneli'],d:'Linnoja, tuulimyllyjä ja ristikkotaloja. Bonjour!',
   tn:['Vanhakaupunki','Jokikaupunki','Suurlentokenttä','Rannikkokaupunki','Tehdaskaupunki','Pääkaupunki']}),
  pxContSC({n:'Aasia',reg:2,ns:8,geo:{lon:98,lat:42,span:96},sp:['Temppeliaukio','Luotijunan rata'],d:'Pagodeja, bambua, kirsikkapuita ja olkihattuja.',
-  tn:['Temppelikaupunki','Palmusaari','Megakaupunki','Kansainvälinen lentokenttä','Satamakaupunki','Teknologiakaupunki']}),
+  tn:['Temppelikaupunki','Palmusaari','Megakaupunki','Kansainvälinen lentokenttä','Satamakaupunki','Teknologiakaupunki','Elektroniikkatehdas']}),
  pxContSC({n:'Afrikka',reg:1,ns:7,geo:{lon:18,lat:3,span:76},sp:['Aavikkokaupunki','Savannin silta'],d:'Savannia, akaasioita, kirahveja ja olkikattoisia majoja.',
-  tn:['Savannikaupunki','Savannin jokikaupunki','Aavikon lentokenttä','Satamakaupunki','Kaivoskaupunki','Miljoonakaupunki']}),
+  tn:['Savannikaupunki','Savannin jokikaupunki','Aavikon lentokenttä','Satamakaupunki','Kaivoskaupunki','Miljoonakaupunki','Kaivoksen varasto']}),
  pxContSC({n:'Pohjois-Amerikka',reg:3,ns:6,geo:{lon:-100,lat:47,span:84},sp:['Pilvenpiirtäjä','Moottoritieliittymä'],d:'Pilvenpiirtäjiä, preeriaa, kaktuksia ja cowboyhattuja.',
   tn:['Pilvenpiirtäjäkaupunki','Autotehtaat','Jättilentokenttä','Jokikaupunki','Esikaupunki','Rantakaupunki']}),
  pxContSC({n:'Etelä-Amerikka',reg:5,ns:9,geo:{lon:-60,lat:-20,span:68},sp:['Karnevaalikatu','Sademetsän silta'],d:'Sademetsää, laamoja, papukaijoja ja värikkäitä taloja.',
-  tn:['Karnevaalikaupunki','Viidakkokaupunki','Vuoristokaupunki','Vuoriston lentokenttä','Rantakaupunki','Kaivoskaupunki']}),
+  tn:['Karnevaalikaupunki','Viidakkokaupunki','Vuoristokaupunki','Vuoriston lentokenttä','Rantakaupunki','Kaivoskaupunki','Kahvipaahtimon varasto']}),
  pxContSC({n:'Australia',reg:4,ns:10,geo:{lon:134,lat:-26,span:46},sp:['Oopperatalo','Outbackin lentokenttä'],d:'Punaista hiekkaa, kenguruita, koaloja ja Uluru.',
-  tn:['Rannikkokaupunki','Outbackin kaupunki','Puutarhakaupunki','Kaivoskaupunki','Saarikaupunki','Erämaan lentokenttä']}),
+  tn:['Rannikkokaupunki','Outbackin kaupunki','Puutarhakaupunki','Kaivoskaupunki','Saarikaupunki','Erämaan lentokenttä','Villavarasto']}),
  pxContSC({n:'Etelämanner',reg:6,ns:11,geo:{polar:1,span:27},sp:['Napa-asema'],d:'Jäätä, pingviinejä ja tutkimusasemia. Pakkasta riittää!',
-  tn:['Tutkimuskaupunki','Jäälentokenttä','Jääsatama','Voimala-alue','Jääkaupunki','Jäätikkökaupunki']})];
+  tn:['Tutkimuskaupunki','Jäälentokenttä','Jääsatama','Voimala-alue','Jääkaupunki','Jäätikkökaupunki','Tutkimushalli']})];
 const SC_MOON=[{n:'Kuu',hub:1,size:1,t:1,pay:0,job:7,sp:[],ki:4},
  pxPlanSC({n:'Rauhan meri',ns:21,hc:[30,8],sp:['Laskeutumisalusta'],d:'Tasainen laavatasanko, jonne ensimmäiset kävijät laskeutuivat.'}),
  pxPlanSC({n:'Myrskyjen valtameri',ns:22,hc:[-55,15],sp:['Kuuasema'],d:'Valtava tumma tasanko Kuun länsilaidalla.'}),
