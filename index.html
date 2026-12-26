@@ -605,6 +605,8 @@ let worker={x:150,y:150,a:-Math.PI/2,phs:0},down=false,last=null,floats=[],helpe
 const WX={norm:{n:'Pouta',set:1,spray:1,ripe:1,hard:1,pay:1,c:'#7fb3e0'},viil:{n:'Viileä',set:1.25,spray:1.3,ripe:1.2,hard:1.25,pay:0.95,c:'#9fc7d8'},
  helle:{n:'Helle',set:0.7,spray:0.65,ripe:0.75,hard:0.75,pay:1.25,c:'#ff9a3c'},sade:{n:'Sade',set:1,spray:1,ripe:1,hard:1,pay:1.15,c:'#5b8fd6'},
  pakk:{n:'Pakkanen',set:1.4,spray:1.5,ripe:1.6,hard:1.4,pay:1.3,c:'#bfe3ff'}};
+/* Etelämantereella (REG 6) sataa ulkovaluissa koko ajan lunta, voimakkuus vaihtelee. Pelkkä näkyvä tehoste: ei vaikuta säähän, ajastimiin eikä laattaan */
+const snowFx=()=>job&&job.reg===6&&!job.pad?0.6+0.25*Math.sin(now*0.23):0;
 const wxf=k=>job&&job.wx?WX[job.wx][k]:1;
 /* mannervalun iso laatta sitoutuu hitaammin, jotta koko ala ehditään käsitellä */
 const bigW=()=>job&&job.mpc?Math.max(1,N/14):1;
@@ -1786,6 +1788,7 @@ function drawWx0(){
   if(w==='helle'&&!HD.act()){const g=ctx.createLinearGradient(0,0,0,W*0.4);g.addColorStop(0,'rgba(255,150,40,.22)');g.addColorStop(1,'rgba(255,150,40,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,W*0.4);
     ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;for(let q=0;q<5;q++){ctx.beginPath();for(let x=0;x<=W;x+=12)ctx.lineTo(x,W*(0.15+q*0.18)+Math.sin(x*0.05+now*3+q)*4);ctx.stroke()}}
   if(w==='pakk'&&!HD.act()){const g=ctx.createRadialGradient(W/2,W/2,W*0.35,W/2,W/2,W*0.75);g.addColorStop(0,'rgba(220,240,255,0)');g.addColorStop(1,'rgba(220,240,255,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,W)}
+  const sn=HD.act()?0:snowFx();if(sn){ctx.fillStyle='rgba(255,255,255,'+sn+')';for(let q=0;q<90;q++){const x=(q*97.13+Math.sin(now*2+q)*12+now*20)%W,y=(q*53.7+now*70)%W;ctx.beginPath();ctx.arc(x,y,1.8,0,7);ctx.fill()}}
   const rs=rainState();
   if(rs==='rain'){const sty=PL().storm;
     if(HD.act());else if(sty==='dust'){ctx.fillStyle='rgba(190,110,50,.32)';ctx.fillRect(0,0,W,W);ctx.fillStyle='rgba(240,170,110,.6)';for(let q=0;q<120;q++){const x=(q*97.13+now*260)%W,y=(q*53.7+Math.sin(now+q)*20)%W;ctx.fillRect(x,y,2,2)}}
@@ -3373,8 +3376,8 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
     this.use(this.pL,{uF:1,uR:[w,h],uG:[OY+pad-28,gh],uSl:[OX+pad,OY+pad,SW],tB:{i:0},tG:{i:1},tS:{i:2},tH:{i:3},tM:{i:4},tW:{i:5},tR:{i:6},uT:T,uSh:sh,uSlip:slip?(job&&job.slipLeft>0?2:1):0,uCloud:PI()?0:.9*(1-this.gloom*.7)*(1-D.night),uRain:PL().storm?0:this.rain,uWind:PI()||HDCALM?0:.75+this.rain,uNight:D.night,uShk:hard?.97:hdMix(.86,.5,D.night),uSweep:this.sweep,uWave:HDCALM?.3:1,uHard:hard,uAmb:D.amb,uSun:sun,uSky:D.sky,uSd:[D.sx,D.sy],uGl:[.5+hdCl(-D.sx*.28,-.45,.45),.30],uL:{n:4,a},uH:{n:4,a:b},uC:{n:3,a:c}});
     this.draw(this.f.a);g.activeTexture(g.TEXTURE0);
     if(this.q>0){const bl=(src,dst,d,x)=>{g.bindTexture(g.TEXTURE_2D,src.t);this.use(this.pB,{uF:1,t:{i:0},d,uX:x});this.draw(dst)},{a:A0,b:B,c:C}=this.f;bl(A0,B,[1/w,1/h],1);bl(B,C,[1/B.w,0],0);bl(C,B,[0,1/B.h],0);bl(B,C,[2.4/B.w,0],0);bl(C,B,[0,2.4/B.h],0)}else{g.bindFramebuffer(g.FRAMEBUFFER,this.f.b.f);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT)}
-    g.bindTexture(g.TEXTURE_2D,this.f.a.t);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,this.f.b.t);const wx=job&&job.wx,sty=PL().storm;
-    this.use(this.pF,{uF:-1,tC:{i:0},tL:{i:1},uR:[w,h],uCam:[this.cx,this.cy,this.cz],uT:T,uD:this.D,uRain:this.rain,uRay:PI()?0:D.ray,uRx:D.sx,uFlash:this.flash,uHeat:wx==='helle'&&!HDCALM?1:0,uIce:wx==='pakk'?1:0,uStorm:sty==='dust'?1:sty==='snow'?2:0,uVig:.62,uNight:D.night,uSun:sun});this.draw(null);
+    g.bindTexture(g.TEXTURE_2D,this.f.a.t);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,this.f.b.t);const wx=job&&job.wx,sn=snowFx(),sty=sn?'snow':PL().storm;
+    this.use(this.pF,{uF:-1,tC:{i:0},tL:{i:1},uR:[w,h],uCam:[this.cx,this.cy,this.cz],uT:T,uD:this.D,uRain:sn||this.rain,uRay:PI()?0:D.ray,uRx:D.sx,uFlash:this.flash,uHeat:wx==='helle'&&!HDCALM?1:0,uIce:wx==='pakk'?1:0,uStorm:sty==='dust'?1:sty==='snow'?2:0,uVig:.62,uNight:D.night,uSun:sun});this.draw(null);
     this.over(dt,D)},
   /* ---- terävä päällyskerros: tekstit, hiukkaset, ilmoitukset ---- */
   glow(x,y,r,c,a){let s=PXC.get('hdg'+c);if(!s){s=pxCanvas(32,32);const q=s.getContext('2d'),m=q.createRadialGradient(16,16,0,16,16,16);m.addColorStop(0,c);m.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=m;q.fillRect(0,0,32,32);PXC.set('hdg'+c,s)}ctx.globalAlpha=a;ctx.drawImage(s,x-r,y-r,r*2,r*2)},
@@ -3555,7 +3558,7 @@ const SC_E=[
   tn:['Karnevaalikaupunki','Viidakkokaupunki','Vuoristokaupunki','Vuoriston lentokenttä','Rantakaupunki','Kaivoskaupunki','Kahvipaahtimon varasto']}),
  pxContSC({n:'Australia',reg:4,ns:10,geo:{lon:134,lat:-26,span:46},sp:['Oopperatalo','Outbackin lentokenttä'],d:'Punaista hiekkaa, kenguruita, koaloja ja Uluru.',
   tn:['Rannikkokaupunki','Outbackin kaupunki','Puutarhakaupunki','Kaivoskaupunki','Saarikaupunki','Erämaan lentokenttä','Villavarasto']}),
- pxContSC({n:'Etelämanner',reg:6,ns:11,geo:{polar:1,span:27},sp:['Napa-asema'],d:'Jäätä, pingviinejä ja tutkimusasemia. Pakkasta riittää!',
+ pxContSC({n:'Etelämanner',reg:6,ns:11,geo:{polar:1,span:27},sp:['Napa-asema'],d:'Jäätä, pingviinejä ja tutkimusasemia. Pakkasta ja lunta riittää!',
   tn:['Tutkimuskaupunki','Jäälentokenttä','Jääsatama','Voimala-alue','Jääkaupunki','Jäätikkökaupunki','Tutkimushalli']})];
 const SC_MOON=[{n:'Kuu',hub:1,size:1,t:1,pay:0,job:7,sp:[],ki:4},
  pxPlanSC({n:'Rauhan meri',ns:21,hc:[30,8],sp:['Laskeutumisalusta'],d:'Tasainen laavatasanko, jonne ensimmäiset kävijät laskeutuivat.'}),
