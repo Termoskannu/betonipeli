@@ -167,7 +167,7 @@ h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}
   <h3>Työporukka</h3>
   <div class="sub" id="crewInfo"></div>
   <div id="crew"></div>
-  <div class="sub" style="margin-top:6px">Jokainen mukana oleva työmies maksaa palkkaa urakan ajalta. Suoruusluokka määräytyy sen mukaan, kuinka suuri osa ruuduista liipattiin oikein asetetun korkopisteen alueella: B vähintään 50 %, A vähintään 90 %, A1 lähes kaikki (vaatii laser-tason 2).</div>
+  <div class="sub" style="margin-top:6px">Jokainen mukana oleva työmies maksaa palkkaa urakan ajalta. Suoruusluokka määräytyy sen mukaan, kuinka suuri osa ruuduista liipattiin oikeaan korkoon tasatulla alueella: B vähintään 50 %, A vähintään 90 %, A1 lähes kaikki (vaatii laser-tason 2).</div>
   <h3>Matkan vaiheet</h3>
   <div id="coFound"></div>
   <ul class="road" id="road"></ul>
@@ -431,7 +431,7 @@ body::before{opacity:.04}
 .tool[data-step]::before{content:attr(data-step);position:absolute;top:3px;left:4px;width:17px;height:17px;border-radius:50%;background:#141414;color:#ffc21a;font:900 11px/17px Archivo,system-ui,sans-serif;text-align:center;z-index:2}
 .tool.next{box-shadow:0 0 0 3px #3ecf6e,0 4px 0 #141414;animation:nextp 1s ease-in-out infinite}
 @keyframes nextp{50%{box-shadow:0 0 0 6px rgba(62,207,110,.35),0 4px 0 #141414}}
-/* laser näkyy: opastusruutu väistyy, kun korkopistettä painetaan */
+/* vatupassi näkyy: opastusruutu väistyy, kun laseria ajoitetaan */
 /* työmaalla ei ole yläpalkkia: vain kello, josta tiedot aukeavat. Vaiheiden edistyminen näkyy työkalunapeissa */
 body.injob:not(.hudOpen) .top.top{background:none;border-color:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;padding:0;margin-top:2px;justify-content:flex-end}
 body.injob:not(.hudOpen) .top.top>div:first-child,body.injob:not(.hudOpen) .top .ovb{display:none}
@@ -584,7 +584,7 @@ const TPL=[
 const CO=['C','B','A','A1'],CM=[1,1.4,2,2.8],MINQ=[80,85,90,95];
 const TOOLS=[{n:'Levittäjä',base:1.0,amt:0.09,rate:0.9},{n:'Liippaaja',base:1.3,amt:0.06,rate:0.6},{n:'Jälkihoitaja',base:1.2,amt:0.12,rate:1.1},{n:'Korkomies',base:0,amt:0,rate:0.7},{n:'Hiertäjä',base:1.1,amt:0.07,rate:0.7}];
 const CREWD=['Levittää yhtenä rintamana vasemmalta oikealle. Odottaa, jos liippaus jää jälkeen','Liippaa vanhimmat ensin, odottaa korkomiestä jos ehtii. Levittää myös sirotteen, ja muut auttavat, kun ehtivät','Ruiskuttaa kiireellisimmät pinnat ensin','Asettaa korkopisteet itse. Laser-taso parantaa tarkkuutta','Hiertää kypsyneet pinnat koneella, vanhimmat ensin'];
-const HINTS=['Pyyhkäise soralle: pumpun puomi valuttaa märkää betonia muottiin.','Liippaa märkä betoni ennen kuin se kovettuu. Punertava ruutu on kiireellinen.','Ruiskuta liipatulle pinnalle ajoissa, muuten se halkeilee. Oranssi ruutu on kiireellinen.','Paina korkopistettä pohjassa ja päästä, kun yläreunan mittarin viiva on vihreällä. Yksi piste riittää noin 4 × 4 ruudulle, ja se asetetaan märkään betoniin ennen liippausta.','Hierrä, kun märkä kiilto on hävinnyt ja pinta muuttuu mataksi: vihreä reuna näyttää valmiit ruudut. Löysänä hierretty laskee laatua. Violetti hehku = kiire, kajahtanutta pintaa ei saa enää hierrettyä. Vaaditaan vain hiertopintaurakoissa.','','Heitä sirote liipatulle pinnalle. Kun jauho tummuu ja saa vihreän reunan, aja se koneella. Kun kaikki on sirotettu, porukka saa KJKK-kaljat.'];
+const HINTS=['Pyyhkäise soralle: pumpun puomi valuttaa märkää betonia muottiin.','Liippaa märkä betoni ennen kuin se kovettuu. Punertava ruutu on kiireellinen.','Ruiskuta liipatulle pinnalle ajoissa, muuten se halkeilee. Oranssi ruutu on kiireellinen.','Pidä laattaa painettuna ja päästä, kun vatupassin kupla on keskellä. Pyyhkäise sitten betonikasat tasaisiksi ennen liippausta. Kullan kohdalta laser kestää koko valun.','Hierrä, kun märkä kiilto on hävinnyt ja pinta muuttuu mataksi: vihreä reuna näyttää valmiit ruudut. Löysänä hierretty laskee laatua. Violetti hehku = kiire, kajahtanutta pintaa ei saa enää hierrettyä. Vaaditaan vain hiertopintaurakoissa.','','Heitä sirote liipatulle pinnalle. Kun jauho tummuu ja saa vihreän reunan, aja se koneella. Kun kaikki on sirotettu, porukka saa KJKK-kaljat.'];
 const WAGE=0.6,MAT=1;
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
@@ -1388,11 +1388,11 @@ function slipTick(dt){
   for(let j=0;j<N;j++){const k=j*N;if(vd[k])continue;job.ol=(job.ol||0)+1;if(def[k])job.ob=(job.ob||0)+1;if(chk[k])job.oc=(job.oc||0)+1}
   for(const A of [ph,prog,t0,def,chk,rw,rp,cov,tsp,fp,seed,vd])for(let j=0;j<N;j++){for(let i=0;i<N-1;i++)A[j*N+i]=A[j*N+i+1];A[j*N+N-1]=0}
   for(let j=0;j<N;j++)seed[j*N+N-1]=Math.random();
-  job.slipLeft--;job.po=(job.po||0)+1;
+  LAS.slip();job.slipLeft--;job.po=(job.po||0)+1;
   if(job.po>=4){job.po=0;for(let by=0;by<NB;by++){for(let bx=0;bx<NX-1;bx++)pt[by*NX+bx]=pt[by*NX+bx+1];pt[by*NX+NX-1]=0}}
   for(const h of helpers){h.x=Math.max(0.5,h.x-1);h.w=0;if(h.role===3){h.t=-1;continue}h.t=h.t>=0&&h.t%N>0?h.t-1:-1;
     if((h.gone||h.leaving)&&!h.mach){h.gone=0;h.leaving=0;h.y=Math.min(h.y,N-0.5)}}
-  hold=null;for(const f of floats)f.x-=cs;for(const f of fx)f.x-=cs;
+  for(const f of floats)f.x-=cs;for(const f of fx)f.x-=cs;
   job.sh=cs;doneT=-1;
   const m=Math.round((job.ol||0)/N);if(m%4===0)addFloat(W*0.2,pad+cs,m+' m valmiina','#ffc21a');
 }
@@ -1608,7 +1608,71 @@ function pCell(p){const[x,y]=pPos0(p);const k0=Math.min(N-1,Math.floor(y))*N+Mat
   const[ca,cb]=pCols(p),by=(p/NX)|0;let best=k0,bd=1e9;for(let j=by*4;j<Math.min(N,by*4+4);j++)for(let i=ca;i<cb;i++){const k=j*N+i;if(vd[k])continue;const d=Math.hypot(i+.5-x,j+.5-y);if(d<bd){bd=d;best=k}}return best}
 const canSet=p=>pOk(p)&&ph[pCell(p)]===1&&pt[p]!==1;
 const zone=()=>0.08+0.025*st.up[3];
-function setPoint(p,ok,me){pt[p]=ok?1:2;const[x,y]=pPos(p);if(me&&ok)inc('korkoOk');if(!me)gainXp(3);if(me){ok?SFX.korkoOk():SFX.korkoBad();if(ok)rings.push({x:pad+x*cs,y:pad+y*cs,t:0});HD.korko(pad+x*cs,pad+y*cs,ok)}else SFX.korkoBot(ok);addFloat(pad+x*cs,pad+y*cs-14,ok?'Korko oikein!':'Ohi korosta',ok?'#9cf0a8':'#ff8a8a')}
+/* korkomiehen ottama korko; pelaajan korot tekee LAS */
+function setPoint(p,ok){pt[p]=ok?1:2;const[x,y]=pPos(p);gainXp(3);SFX.korkoBot(ok);addFloat(pad+x*cs,pad+y*cs-14,ok?'Korko oikein!':'Ohi korosta',ok?'#9cf0a8':'#ff8a8a')}
+/* ===== LINJALASER: levitetty betoni jää kasoille. Laser ajoitetaan kohdalleen, ja lauta tasoittaa kasat oikeaan korkoon =====
+   H = korkeus (0 = oikea korko), S = tasattu kohta. Kartta on q pistettä ruutua kohti ja liukuvalussa koko lattian levyinen.
+   Pelaajan laser tallentuu urakkaan (job.ls: l = pisteitä jäljellä, c = kesto). Kasat arvotaan uudelleen, kun urakkaa jatketaan. */
+const LAS={job:null,n:0,sig:-1,dirty:false,dx:0,dy:0,run:0,o:0,
+  rad:()=>1.2+N*.045,gold:()=>zone()*.3,
+  /* onko korkoja vielä ottamatta (myös levittämättä olevat ruudut) */
+  todo(){for(let p=0;p<NX*NB;p++)if(pOk(p)&&pt[p]!==1&&ph[pCell(p)]<=1)return true;return !!(job.slip&&job.slipLeft>0)},
+  tri:()=>[Math.round(pad+N*cs/2),pad-14],
+  init(){if(this.job===job&&this.n===N&&this.H)return;this.job=job;this.n=N;this.o=0;const q=this.q=Math.max(3,Math.round(cs/2)),h=this.h=N*q,w=this.w=(N+(job.slip?Math.max(0,job.slipLeft||0):0))*q,H=this.H=new Float32Array(w*h);this.S=new Uint8Array(w*h);this.cv=pxCanvas(h,h);this.dirty=true;
+    const sp=Math.max(2,Math.min(5,N/5)),C=w/q;this.sl=Math.max(1,sp*q/27);
+    for(let y=sp*.4,o=0;y<N+sp*.6;y+=sp,o++)for(let x=sp*.4+(o%2)*sp*.5;x<C+sp*.6;x+=sp*1.04){const X=(x+(Math.random()-.5)*sp*.36)*q,Y=(y+(Math.random()-.5)*sp*.36)*q,R=(.5+Math.random()*.22)*sp*q,t=.65+Math.random()*.35,a=Math.random()*3,ca=Math.cos(a),sa=Math.sin(a),e=.82+Math.random()*.36,z=Math.random()*99|0;
+      for(let j=Math.max(0,Y-R*1.6|0);j<Math.min(h,Y+R*1.6);j++)for(let i=Math.max(0,X-R*1.6|0);i<Math.min(w,X+R*1.6);i++){const u=((i-X)*ca+(j-Y)*sa)*e/R,v=((j-Y)*ca-(i-X)*sa)/e/R,d=Math.hypot(u,v)+(pxVn(i,j,7,z)-.5)*.34;if(d>=1)continue;const g=t*(1-d)*(1+d*.35),k=j*w+i,m=Math.max(0,.12-Math.abs(g-H[k]));H[k]=Math.max(g,H[k])+m*m*2}}
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=j*w+i;H[k]=Math.min(1,.06+H[k]*.94+(pxVn(i,j,3,9)-.5)*.05+(pxVn(i,j,1.5,4)-.5)*.025)}},
+  /* liukuvalu siirtyi yhden sarakkeen */
+  slip(){if(this.job===job){this.o++;this.dirty=true}},
+  down(){if(!job||finishing)return;this.run=0;this.dx=this.dy=0;if(job.ls)this.move(last,last);else this.cal()},
+  cal(){if(!this.todo())return;this.run=0;hold={t:0};const t=this.tri();worker.a=-Math.PI/2;if(worker.x<0)worker.x=t[0]},
+  up(){if(!hold)return;const h=hold,e=Math.abs(gauge()-.5),z=zone(),G=this.gold();hold=null;if(!job||finishing)return;const[x,y]=this.tri(),ty=pad+N*cs*.4;
+    if(e>=z){SFX.korkoBad();addFloat(W/2,ty,'Ohi, yritä uudelleen','#ff8a8a');return}
+    let n=0;for(let p=0;p<NX*NB;p++)if(pOk(p)&&!vd[pCell(p)])n++;if(job.slip)n+=Math.ceil((job.slipLeft||0)/4)*NB;
+    const au=e<G,c=au?99999:Math.max(4,Math.round(n*(.6-.3*(e-G)/(z-G))));job.ls={l:c,c};SFX.korkoOk();HD.korko(x,y,true);addFloat(W/2,ty,au?'Täydellinen!':'Laser kohdallaan!',au?'#ffd24a':'#9cf0a8')},
+  move(a,b){if(!job||finishing||hold||!job.ls)return;const D=Math.hypot(b.x-a.x,b.y-a.y);if(D>0&&D<1)return;const n=Math.max(1,Math.ceil(D/(cs*this.rad()*.2)));
+    if(D){this.dx=(b.x-a.x)/D;this.dy=(b.y-a.y)/D;A.tool=1;A.lv=Math.min(1,Math.max(A.lv,D/(cs*.5)));worker.a=Math.atan2(this.dy,this.dx);worker.phs+=D*.08}
+    for(let i=D?1:0;i<=n;i++){worker.x=a.x+(b.x-a.x)*i/n;worker.y=a.y+(b.y-a.y)*i/n;if(!this.sweep((worker.x-pad)/cs,(worker.y-pad)/cs))return}},
+  cell(i,j){const x=i/this.q|0;return x<0||x>=N?-1:(j/this.q|0)*N+x},
+  /* yksi laudan askel kohdassa (x, y) ruutuina. false = laser pitää säätää */
+  sweep(x,y){this.init();const q=this.q,h=this.h,w=this.w,H=this.H,S=this.S,o=this.o*q,R=this.rad()*q,X=x*q,Y=y*q,dx=this.dx,dy=this.dy,hit=new Set();let rm=0,dry=false;
+    for(let j=Math.max(0,Y-R|0);j<Math.min(h,Y+R);j++)for(let i=Math.max(0,X-R|0);i<Math.min(h,X+R);i++){const d=Math.hypot(i+.5-X,j+.5-Y)/R;if(d>1)continue;const c=this.cell(i,j);if(vd[c])continue;if(ph[c]!==1){if(!ph[c]&&d<.4)dry=true;continue}
+      const p=pointOf(c);if(pt[p]===1)continue;hit.add(p);const k=j*w+i+o;if(S[k])continue;const v=Math.min(H[k],.2*(1.15-d*d));H[k]-=v;rm+=v;if(H[k]<.03){H[k]=0;S[k]=1}}
+    if(dry&&!hit.size&&now-wetMsgT>1.2){wetMsgT=now;addFloat(pad+x*cs,pad+y*cs,'Levitä ensin','#cfd8ff');SFX.wet()}
+    if(rm>0){this.dirty=true;
+      /* osa massasta työntyy laudan edelle */
+      if(dx||dy){const add=rm*1.1/(R*R),e=R*1.6;for(let j=Math.max(0,Y-e|0);j<Math.min(h,Y+e);j++)for(let i=Math.max(0,X-e|0);i<Math.min(h,X+e);i++){const a=i+.5-X,b=j+.5-Y,f=(a*dx+b*dy)/R,s=Math.abs(b*dx-a*dy)/R;if(f<.75||f>1.5||s>1||a*a+b*b<R*R)continue;const k=j*w+i+o;if(!S[k])H[k]=Math.min(1,H[k]+add*(1-s*s)*(1.5-f)*(.7+pxVn(i+o,j,5,3)*.6))}
+        if(rm>R*R*.056&&fx.length<150){const r=this.rad(),J=()=>(Math.random()-.5)*cs*r*1.2;fx.push({k:'blob',x:pad+(x+dx*r)*cs+J(),y:pad+(y+dy*r)*cs+J(),h:2,vx:dx*40,vy:dy*40,vh:50+Math.random()*50,t:0,life:.45,r:Math.max(1.5,Math.min(4,cs*.13)),c:'#8d9396'})}}}
+    for(const p of hit)if(canSet(p)&&this.flat(p)){pt[p]=1;this.dirty=true;inc('korkoOk');const[u,v]=pPos(p);rings.push({x:pad+u*cs,y:pad+v*cs,t:0});buzz(8);this.run++;beep(520*2**(Math.min(this.run,24)/12),.07,'triangle',.09);
+      if(--job.ls.l<=0){delete job.ls;if(!this.todo())return false;SFX.wet();addFloat(W/2,pad+N*cs*.4,'Laser vaatii säädön','#ffd27a');this.cal();return false}}
+    return true},
+  /* piste on valmis, kun sen alue on levitetty ja 85 % siitä on tasattu */
+  flat(p){const q=this.q,w=this.w,o=this.o*q,[a,b]=pCols(p),y0=((p/NX)|0)*4;let n=0,s=0;for(let y=y0;y<Math.min(N,y0+4);y++)for(let x=a;x<b;x++){const c=y*N+x;if(vd[c])continue;if(!ph[c])return false;if(ph[c]!==1)continue;n+=q*q;for(let j=y*q;j<(y+1)*q;j++)for(let i=x*q;i<(x+1)*q;i++)s+=this.S[j*w+i+o]}return s>=n*.85},
+  /* kasat ja tasattu pinta: vain levitetyt, liippaamattomat ruudut */
+  draw(g){if(!job||!ph||ph.length!==N*N)return;let sig=0,any=false;for(let k=0;k<N*N;k++)if(ph[k]===1&&!vd[k]){any=true;sig=(sig*31+k*2+(pt[pointOf(k)]===1?1:0)+7)|0}else if(!ph[k])sig=(sig*31+3)|0;
+    if(!any)return;this.init();if(sig!==this.sig){this.sig=sig;this.dirty=true}
+    if(this.dirty){this.dirty=false;const q=this.q,M=this.h,w=this.w,o=this.o*q,H=this.H,S=this.S,c=this.cv.getContext('2d'),im=c.createImageData(M,M),d=im.data,bare=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&!vd[y*N+x]&&!ph[y*N+x],fd=Math.max(2,q*.45);
+      const ok=new Uint8Array(N*N);for(let k=0;k<N*N;k++)ok[k]=pt[pointOf(k)]===1?1:0;
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const e=y*N+x;if(vd[e]||ph[e]!==1)continue;const eL=bare(x-1,y),eR=bare(x+1,y),eU=bare(x,y-1),eD=bare(x,y+1),hs=(i,j)=>{if(i<0||j<0)return-1;return ok[(j/q|0)*N+(i/q|0)]?0:H[j*w+i+o]};
+        for(let j=y*q;j<(y+1)*q;j++)for(let i=x*q;i<(x+1)*q;i++){const k=j*w+i+o,O=(j*M+i)*4,F=ok[e]||S[k],h=F?0:H[k];let l=hs(i-1,j),u=hs(i,j-1),l2=hs(i-2,j),u2=hs(i,j-2);if(l<0)l=h;if(u<0)u=h;if(l2<0)l2=l;if(u2<0)u2=u;
+          /* valo tulee vasemmalta ylhäältä */
+          let v,al;if(F){const s=Math.max(0,Math.max(l,u,l2,u2)-.1);v=206-s*120+((i*7+j*13)%11===0?4:0);al=170+s*80}
+          else{const a4=hs(i-4,j-4),s=((h-l+h-u)*2.6+(h-l2+h-u2)*1.3)*this.sl-(a4<0?0:Math.max(0,a4-h-.12)*1.1);v=Math.round((122+h*46+Math.max(-1,Math.min(1,s))*78)/5)*5;al=255}
+          /* reuna häipyy levittämätöntä ruutua vasten */
+          const m=Math.min(eL?i-x*q+.5:99,eR?(x+1)*q-i-.5:99,eU?j-y*q+.5:99,eD?(y+1)*q-j-.5:99);if(m<fd)al*=m/fd;
+          d[O]=v;d[O+1]=v+2;d[O+2]=v;d[O+3]=al}}
+      c.putImageData(im,0,0)}
+    g.save();g.imageSmoothingEnabled=false;g.drawImage(this.cv,pad,pad,N*cs,N*cs);g.restore()},
+  /* kolmijalka, säde, lauta ja keston valot */
+  gear(g){if(!job||finishing||HD.attract||tool!==3||!this.todo())return;const[x,y]=this.tri(),L=job.ls,ln=(a,b,c,d,w,s)=>{g.strokeStyle=s;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};g.save();
+    if(L){const a=.2+(now*1.6)%2.74,R=N*cs*1.5;g.save();g.beginPath();g.rect(pad,pad,N*cs,N*cs);g.clip();ln(x,y,x+Math.cos(a)*R,y+Math.sin(a)*R,2,'rgba(255,50,40,.3)');g.restore();
+      if(down&&!hold){const X=last.x+this.dx*15,Y=last.y+this.dy*15,r=this.rad()*cs,u=this.dx||this.dy?-this.dy:1,v=this.dx;ln(X-u*r,Y-v*r,X+u*r,Y+v*r,8,'#3a2418');ln(X-u*(r-2),Y-v*(r-2),X+u*(r-2),Y+v*(r-2),4,'#d8dee2');ln(x,y,X,Y-18,2,'rgba(255,50,40,.85)')}}
+    pxR(g,x-8,y+2,3,14,'#3a2418');pxR(g,x+6,y+2,3,14,'#3a2418');pxR(g,x-1,y+2,3,16,'#5a3a28');pxR(g,x-8,y-12,17,15,'#1e120c');pxR(g,x-6,y-10,13,11,'#ffc21a');pxR(g,x-3,y-7,7,5,L?'#3fb950':(now*4|0)%2?'#e0352b':'#5a1a14');
+    if(L){const au=L.c>9999,n=au?8:Math.ceil(L.l/L.c*8),c=au?'#ffd24a':n<3?'#ff5a4a':'#6fe07c',X=x+15,Y=y-13;lwRR(g,X,Y,72,16,5,'#2b1d1a');lwRR(g,X+2,Y+2,68,12,3.5,'#4a352b');for(let q=0;q<8;q++)lwRR(g,X+5+q*8,Y+4.5,6,7,2,q<n&&!(n<3&&(now*4|0)%2)?c:'rgba(0,0,0,.35)')}
+    g.restore()}};
+function lwPath(g,x,y,w,h,r){r=Math.min(r,w/2,h/2);g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+const lwRR=(g,x,y,w,h,r,c)=>{g.fillStyle=c;lwPath(g,x,y,w,h,r);g.fill()};
 const valid=(h,k)=>{const rs=rainState();if(rs==='rain'&&(cov[k]||h.role===2))return false;if(h.role===2&&rw[k])return false;if(fp[k]>0&&ph[k]>=2&&ph[k]<=3)return h.role===(ph[k]===3?4:1)&&!(rs==='rain'&&cov[k]);if(fp[k]>0&&(h.role===2||h.role===4))return false;if(h.role===4&&rw[k]&&ph[k]>=1&&ph[k]<=3)return rs==='win';if(h.role===1&&needSr(k))return true;if(h.role===4&&needSr(k))return false;return ph[k]===src(h.role)&&(h.role!==4||(job.tr&&now-t0[k]>=RIPE()))&&!(h.role===4&&rw[k])};
 /* mannervalussa ruutu on iso pala kaupunkia: huonolla työkalulla samaa kohtaa pitää pyyhkiä monta kertaa, suositustasolla noin kerran tai kaksi */
 const jobWk=()=>job.mpc?1+.1*recLvl(job)+.04*recLvl(job)**2:1;
@@ -1661,18 +1725,17 @@ const pos=e=>{const r=cv.getBoundingClientRect();if(view==='map')return MZ.inv(e
 const gauge=()=>0.5-0.5*Math.cos(hold.t*Math.PI*2*(1.1-0.1*st.up[3]));
 cv.addEventListener('pointerdown',e=>{if(HD.skip())return;if(finishing>0&&HD.act()&&!HD.attract){if(finishing>.6)finishing=99;return}if(HD.hold())return;if(box&&!box.open&&view==='site'){openBox();return}down=true;last=pos(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(view==='map'){mDown={moved:0};mapSwipe(last.x,last.y);return}
-  if(tool===3){if(!job||finishing)return;let best=-1,bd=Math.max(cs*1.4,30);for(let p=0;p<NX*NB;p++){if(!canSet(p))continue;const[gx,gy]=pPos(p),d=Math.hypot(pad+gx*cs-last.x,pad+gy*cs-last.y);if(d<bd){bd=d;best=p}}
-    if(best>=0){hold={p:best,t:0};const[gx,gy]=pPos(best);worker.x=pad+gx*cs;worker.y=pad+gy*cs;worker.a=-Math.PI/2}return}
+  if(tool===3){LAS.down();return}
   worker.x=last.x;worker.y=last.y;applyAt(last.x,last.y)});
 cv.addEventListener('pointermove',e=>{if(HD.hold())return;
   if(view==='map'){if(!down)return;const p=pos(e),dx=p.x-last.x,dy=p.y-last.y;if(mDown)mDown.moved+=Math.hypot(dx,dy);const st2=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(mCs*0.3)));for(let q=1;q<=st2;q++)mapSwipe(last.x+dx*q/st2,last.y+dy*q/st2);last=p;return}
-  if(!down||tool===3)return;const p=pos(e),dx=p.x-last.x,dy=p.y-last.y,d=Math.hypot(dx,dy);if(d<1)return;
+  if(!down)return;if(tool===3){const q=pos(e);LAS.move(last,q);last=q;return}const p=pos(e),dx=p.x-last.x,dy=p.y-last.y,d=Math.hypot(dx,dy);if(d<1)return;
   const steps=Math.max(1,Math.ceil(d/(cs*0.25)));
   for(let k=1;k<=steps;k++)applyAt(last.x+dx*k/steps,last.y+dy*k/steps);
   if(job&&!finishing){A.tool=tool;A.lv=Math.min(1,Math.max(A.lv,d/(cs*0.5)))}
   worker.a=Math.atan2(dy,dx);worker.phs+=d*0.08;worker.x=p.x;worker.y=p.y;last=p;
 });
-cv.addEventListener('pointerup',()=>{down=false;if(hold){if(canSet(hold.p))setPoint(hold.p,Math.abs(gauge()-0.5)<zone(),true);hold=null}});
+cv.addEventListener('pointerup',()=>{down=false;LAS.up()});
 cv.addEventListener('pointerup',e=>{if(view==='map'&&mDown&&mDown.moved<12){const p=pos(e);mapTap(p.x,p.y)}mDown=null});
 cv.addEventListener('pointercancel',()=>{down=false;hold=null});
 
@@ -1733,7 +1796,7 @@ function onlyWaiting(){
 /* silloin työmaan kello käy 10-kertaisena: peliaikaa kuluu yhtä paljon, mutta pelaaja ei odota */
 const FFX=10;let ffJob=null,ffAt=-9;
 function siteTick(dt){
-  const one=()=>{now+=dt;ageCells(dt);updHelpers(dt);passerby(dt);if(hold){hold.t+=dt;if(!canSet(hold.p))hold=null}};
+  const one=()=>{now+=dt;ageCells(dt);updHelpers(dt);passerby(dt);if(hold){hold.t+=dt;if(!LAS.todo())hold=null}};
   one();if(!onlyWaiting())return;
   if(ffJob!==job||now-ffAt>5)addFloat(W/2,W*0.58,rainState()==='rain'?'Odotetaan sateen loppua ⏩':'Pinta kuivuu ⏩','#cfd8ff');
   for(let i=1;i<FFX&&onlyWaiting();i++)one();ffJob=job;ffAt=now}
@@ -3227,13 +3290,19 @@ function pxFloats(g){g.textAlign='center';g.lineJoin='round';
   for(const f of floats){const Y=f.y-24-f.t*34,sc=f.t<0.12?0.5+f.t/0.12*0.7:f.t<0.22?1.2-(f.t-0.12)*2:1;g.save();g.translate(Math.round(f.x),Math.round(Y));g.scale(sc,sc);g.globalAlpha=Math.max(0,Math.min(1,(1-f.t)*2.2));
     g.font='900 15px Archivo,system-ui,sans-serif';g.lineWidth=5;g.strokeStyle='#2b1d1a';g.strokeText(f.s,0,0);g.fillStyle=f.col;g.fillText(f.s,0,0);g.restore()}
   g.globalAlpha=1;g.textAlign='start'}
-/* mittari korkopisteen asettamiseen */
-function pxGauge(g){if(!hold)return;const v=gauge(),z=zone(),gw=Math.round(Math.min(W*0.8,VW-40)),gh=22,x=Math.round((W-gw)/2),y=Math.round(hudBottom()-OY),inz=Math.abs(v-0.5)<z;
-  pxR(g,x-7,y-6,gw+14,gh+30,'#3a2418');pxR(g,x-5,y-4,gw+10,gh+26,'#5a3a28');pxR(g,x-1,y-1,gw+2,gh+2,'#1e120c');pxR(g,x,y,gw,gh,'#8a7a68');pxR(g,x,y,gw,2,'#a89880');
-  pxR(g,x+gw*(0.5-z),y,Math.round(gw*z*2),gh,'#3fb950');pxR(g,x+gw*(0.5-z),y,Math.round(gw*z*2),2,'#7ae08a');
-  const nx=Math.round(x+gw*v);pxR(g,nx-3,y-4,7,gh+8,'#1e120c');pxR(g,nx-2,y-3,5,gh+6,inz?'#ffffff':'#ffc21a');
-  g.font='800 13px Archivo,system-ui,sans-serif';g.textAlign='center';g.fillStyle=inz?'#9cf0a8':'#fff6dc';g.fillText(inz?'Päästä nyt!':'Päästä, kun viiva on vihreällä',W/2,y+gh+16);g.textAlign='start';
-  const[gx,gy]=pPos(hold.p),px=pad+gx*cs,py=pad+gy*cs,r=Math.max(12,cs*0.5)+((now*12|0)%2);pxRing(g,px,py,r,r*0.75,inz?'#3fb950':'#ffc21a');pxRing(g,px,py,r+1,r*0.75+1,inz?'#3fb950':'#ffc21a')}
+/* laserin säätö vatupassina: kupla vaeltaa lasissa, keskimerkkien väli on oikea korko */
+function pxGauge(g){if(!hold)return;const v=gauge(),e=Math.abs(v-.5),z=zone(),ok=e<z,G=LAS.gold(),au=e<G,w=Math.min(320,VW-36),h=50,x=(W-w)/2,y=Math.max(hudBottom()-OY-30,pad-110),tx=x+16,tw=w-32,ty=y+11,th=28,mx=tx+tw/2,B=24,run=tw-B*2-8,px=p=>mx+(p-.5)*run,gr=(a,b,...c)=>{const q=g.createLinearGradient(0,a,0,b);c.forEach((k,i)=>q.addColorStop(i/(c.length-1),k));return q};
+  g.save();g.lineWidth=1;lwRR(g,x+1,y+5,w,h,13,'rgba(20,10,6,.4)');lwRR(g,x-2,y-2,w+4,h+4,14,'#2b1d1a');lwRR(g,x,y,w,h,12,gr(y,y+h,'#ffd95e','#ffc21a','#d8920c'));lwRR(g,x+8,y+2.5,w-16,2.5,1.2,'rgba(255,255,255,.6)');
+  lwRR(g,tx-3,ty-3,tw+6,th+6,17,'#2b1d1a');lwRR(g,tx,ty,tw,th,14,gr(ty,ty+th,'#3f5c1c','#7da32c','#a9cf45'));
+  g.save();lwPath(g,tx,ty,tw,th,14);g.clip();
+  /* hyvä alue vaaleana, täydellinen kohta kullanvärisenä */
+  const zg=g.createLinearGradient(px(.5-z)-8,0,px(.5+z)+8,0);zg.addColorStop(0,'rgba(190,255,140,0)');zg.addColorStop(.12,'rgba(190,255,140,.75)');zg.addColorStop(.88,'rgba(190,255,140,.75)');zg.addColorStop(1,'rgba(190,255,140,0)');g.fillStyle=zg;g.fillRect(px(.5-z)-8,ty,(px(.5+z)-px(.5-z))+16,th);
+  g.fillStyle='rgba(255,205,40,.9)';g.fillRect(px(.5-G),ty,px(.5+G)-px(.5-G),th);
+  for(const p of[.5-z,.5+z]){g.fillStyle='#2b1d1a';g.fillRect(px(p)-1.25,ty,2.5,th)}
+  /* kupla */
+  const bx=px(v),by=ty+th/2-1;if(ok){g.shadowColor=au?'#fff3b0':'#eaffd0';g.shadowBlur=14}const bg=g.createRadialGradient(bx-6,by-5,1,bx,by,B);bg.addColorStop(0,'#ffffff');bg.addColorStop(.55,'rgba(246,255,226,.92)');bg.addColorStop(1,'rgba(214,240,160,.75)');g.fillStyle=bg;g.beginPath();g.ellipse(bx,by,B*.8,10,0,0,7);g.fill();g.shadowBlur=0;g.strokeStyle='rgba(50,70,20,.65)';g.lineWidth=1.5;g.stroke();
+  lwRR(g,tx+10,ty+3,tw-20,5,2.5,'rgba(255,255,255,.35)');g.restore();
+  const s=au?'Täydellinen, päästä nyt!':ok?'Päästä nyt!':'Päästä, kun kupla on keskellä';g.font='900 15px Archivo,system-ui,sans-serif';g.textAlign='center';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#2b1d1a';g.strokeText(s,W/2,y+h+20);g.fillStyle=au?'#ffd95e':ok?'#b8f59a':'#fff6dc';g.fillText(s,W/2,y+h+20);g.restore()}
 /* ---- työmaan piirto ---- */
 let thTmp=null;
 function pxDrawSite(){
@@ -3247,11 +3316,11 @@ function pxDrawSite(){
     g.fillStyle='rgba(40,30,30,.45)';for(let x=pad+sh-(((job&&job.po)||0)*cs)%(4*cs);x>-OX;x-=4*cs)g.fillRect(x,pad,1,SW);g.restore();
     if(job&&job.slipLeft>0){g.save();g.beginPath();g.rect(pad+SW,pad,VW,SW);g.clip();for(let x=pad+SW;x<VW-OX;x+=SW)g.drawImage(S.ins,x,pad);g.restore()}}
   g.save();if(J&&J.slip){g.beginPath();g.rect(pad,pad,SW,SW);g.clip();g.translate(sh,0)}
-  if(THK){if(!thTmp||thTmp.width!==W||thTmp.height!==W)thTmp=pxCanvas(W,W);const q=thTmp.getContext('2d');q.clearRect(0,0,W,W);q.drawImage(S.cv,pad,pad);for(let k=0;k<N*N;k++)if(!vd[k])pxCellOver(q,k,pad+k%N*cs,pad+((k/N)|0)*cs);thClip(q);g.drawImage(thTmp,0,0)}
-  else{g.drawImage(S.cv,pad,pad);
+  if(THK){if(!thTmp||thTmp.width!==W||thTmp.height!==W)thTmp=pxCanvas(W,W);const q=thTmp.getContext('2d');q.clearRect(0,0,W,W);q.drawImage(S.cv,pad,pad);LAS.draw(q);for(let k=0;k<N*N;k++)if(!vd[k])pxCellOver(q,k,pad+k%N*cs,pad+((k/N)|0)*cs);thClip(q);g.drawImage(thTmp,0,0)}
+  else{g.drawImage(S.cv,pad,pad);LAS.draw(g);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!vd[k])pxCellOver(g,k,pad+i*cs,pad+j*cs)}}
   g.restore();
-  pxKorko(g);pxFps(g);
+  pxKorko(g);LAS.gear(g);pxFps(g);
   /* hahmot ja ajoneuvot syvyysjärjestyksessä */
   const list=[];pxTrucks(g,list);helpers.forEach((h,i)=>{if(!h.gone)pxHelper(g,h,i,list)});pxMe(g,list);pxPasser(g,list);pxBoss(g,list);pxBigA(g,list);pxLocal(g,list);pxLife(list,g);
   if(box&&!box.open){const[bx,by]=boxPos();list.push({y:by,f:()=>{const b=Math.round(Math.abs(Math.sin(pxT*4))*5),c=pxCrate();pxShadowE(g,bx,by,12,3);g.drawImage(c,Math.round(bx-13),Math.round(by-21-b));
@@ -3447,7 +3516,7 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
     const G=this.G;G.setTransform(1,0,0,1,0,0);G.clearRect(0,0,w,gh);this.Rf.setTransform(1,0,0,1,0,0);this.Rf.clearRect(0,0,w,gh);G.translate(OX,28-pad);
     if(slip){G.save();G.beginPath();G.rect(-OX,pad,pad+sh+OX,SW);G.clip();for(let x=pad+sh-SW;x>-OX-SW;x-=SW)G.drawImage(S.cur,x,pad);G.fillStyle='rgba(40,30,30,.45)';for(let x=pad+sh-(((job&&job.po)||0)*cs)%(4*cs);x>-OX;x-=4*cs)G.fillRect(x,pad,1,SW);G.restore();
       if(job&&job.slipLeft>0){G.save();G.beginPath();G.rect(pad+SW,pad,VW,SW);G.clip();for(let x=pad+SW;x<VW-OX;x+=SW)G.drawImage(S.ins,x,pad);G.restore()}}
-    G.save();if(slip){G.beginPath();G.rect(pad,pad,SW,SW);G.clip();G.translate(sh,0)}G.drawImage(S.cv,pad,pad);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!vd[k])pxCellOver(G,k,pad+i*cs,pad+j*cs)}G.restore();if(THK)thClip(G);pxKorko(G);pxFps(G);
+    G.save();if(slip){G.beginPath();G.rect(pad,pad,SW,SW);G.clip();G.translate(sh,0)}G.drawImage(S.cv,pad,pad);LAS.draw(G);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(!vd[k])pxCellOver(G,k,pad+i*cs,pad+j*cs)}G.restore();if(THK)thClip(G);pxKorko(G);LAS.gear(G);pxFps(G);
     /* hahmot */
     const s=this.S,H=this.H;s.setTransform(1,0,0,1,0,0);s.clearRect(0,0,w,h);H.setTransform(1,0,0,1,0,0);H.clearRect(0,0,w,h);s.translate(OX,OY);this.cap=true;this.say.length=0;const list=[];
     try{this.masts(list,s);pxTrucks(s,list);helpers.forEach((q,i)=>{if(!q.gone)pxHelper(s,q,i,list)});pxMe(s,list);pxPasser(s,list);pxBoss(s,list);pxBigA(s,list);pxLocal(s,list);pxLife(list,s);
@@ -5492,7 +5561,7 @@ $('refB').addEventListener('click',()=>{if(st.m>=20)st.m-=20;genOffers();showOff
 /* vaiheet 0-4 ovat harjoitusvalu samassa järjestyksessä kuin nappien numerot, 5-7 kartalla */
 const TUT=[
  {t:'1. Levitä betoni',x:'Jokainen valu tehdään tässä järjestyksessä, ja nappien numerot kertovat sen myös myöhemmin. Aloita levityksestä: pyyhi sormella kentän yli, niin pumppu valuttaa betonia. Täytä koko muotti.',el:'.tool[data-t="0"]',done:()=>job&&stats().a===stats().L},
- {t:'2. Ota korot',x:'Valitse Korko ja paina keltaista pistettä pohjassa. Päästä irti, kun mittarin viiva on vihreällä. Tee sama kaikille neljälle pisteelle. Korot kertovat, mihin korkeuteen pinta liipataan.',el:'.tool[data-t="3"]',done:()=>job&&!pt.some((v,q)=>canSet(q))},
+ {t:'2. Ota korot',x:'Valitse Korko ja pidä laattaa painettuna. Päästä irti, kun vatupassin kupla on keskellä. Pyyhkäise sitten betonikasat tasaisiksi, kunnes kaikki neljä pistettä ovat vihreitä.',el:'.tool[data-t="3"]',done:()=>job&&!pt.some((v,q)=>canSet(q))},
  {t:'3. Liippaa pinta',x:'Valitse Liippaa ja pyyhi koko laatta tasaiseksi. Hyvillä koroilla laatasta tulee suorempi, ja tilaaja maksaa enemmän.',el:'.tool[data-t="1"]',done:()=>job&&stats().b===stats().L},
  {t:'4. Hierrä pinta',x:'Valitse Hierrä, mutta odota ensin, että märkä kiilto häviää ja pinta muuttuu mataksi. Hierrä sitten koko laatta. Kaikki tilaajat eivät vaadi hiertoa: silloin nappi on harmaa ja vaihe jää väliin.',el:'.tool[data-t="4"]',done:()=>job&&(!job.tr||stats().h===stats().L)},
  {t:'5. Ruiskuta jälkihoitoaine',x:'Valitse Ruiskuta ja käy koko laatta läpi. Jälkihoitoaine estää valmista pintaa halkeilemasta. Tämän jälkeen valu on valmis.',el:'.tool[data-t="2"]',done:()=>st.tut>=5},
@@ -5529,7 +5598,7 @@ sndUI();
 $('tools').addEventListener('click',()=>{audioInit();SFX.click()});
 $('covB').addEventListener('click',()=>{if(!job)return;job.covered=1;for(let k=0;k<N*N;k++)if(ph[k]>=1&&ph[k]<=3)cov[k]=1;SFX.click();$('covB').hidden=true});
 $('helpB').addEventListener('click',()=>{
-  $('mcard').innerHTML='<h2>Ohjeet</h2><table>'+[['Levitä','Ohjaa pumpun puomia sormella: märkä betoni valuu letkusta soran päälle.'],['Korko','Pidä korkopistettä pohjassa ja päästä, kun viiva on vihreällä. Yksi piste riittää noin 4 × 4 ruudulle.'],['Liippaa','Tasoita märkä betoni ennen kuin se kovettuu (punainen hehku = kiire).'],['Hierrä','Hiertopintaurakoissa: märkä pinta kiiltää. Kun kiilto häviää ja pinta muuttuu mataksi, se saa vihreän reunan ja on valmis hierrettäväksi. Löysänä hierretty pinta laskee laatua. Violetti hehku = kohta kajahtaa, eikä kajahtanutta pintaa saa enää hierrettyä. Ruiskutus vasta hierron jälkeen.'],['Sirota','Padec-sirotelattiassa (hallit, varastot, autotallit): heitä sirote liipatulle pinnalle ennen koneliippausta. Jauho imee kosteutta ja tummuu, ja kun reuna muuttuu vihreäksi, pinta ajetaan koneella.'],['KJKK','Kaikki jauhot kiinni -kalja: kun koko laatta on sirotettu, työmiehet saavat kaljat ja tekevät loppuvalun 25 % nopeammin.'],['Ruiskuta','Jälkihoitoaine liipatulle pinnalle ajoissa (oranssi hehku = kiire), muuten tulee halkeamia.'],['Suoruusluokka','B, A tai A1 vaatii, että korot on otettu ennen liippausta.'],['Maine','Onnistuminen nostaa, epäonnistuminen ja myöhästyminen laskevat. Maine avaa koneet Kalustoon ja kasvattaa päivän tehtävien palkkioita.'],['Sää','Helle kiirehtii kaikkea, viileä hidastaa. Sade kastelee ruiskuttamattomia pintoja vähitellen, ruutu kerrallaan: kun pinta kuivuu, hierrä kastuneet ruudut ennen kuin aika loppuu (isolla laatalla aikaa on enemmän), muuten pinta jää laikukkaaksi. Pakkasella ruiskuttamaton betoni jäätyy noin 45 s:ssa ilman talvivalukalustoa.'],['Porukka','Palkkaa Kalustosta ja määrää tehtävät. Palkka juoksee urakan aikana.']].map(r=>'<tr><td style="font-weight:800;vertical-align:top;padding-right:10px">'+r[0]+'</td><td style="text-align:left;font-weight:500;white-space:normal">'+r[1]+'</td></tr>').join('')+'</table><button class="btn" id="mOk" style="width:100%">Sulje</button>';
+  $('mcard').innerHTML='<h2>Ohjeet</h2><table>'+[['Levitä','Ohjaa pumpun puomia sormella: märkä betoni valuu letkusta soran päälle.'],['Korko','Pidä laattaa painettuna ja päästä, kun vatupassin kupla on keskellä. Pyyhkäise sitten betonikasat tasaisiksi: piste vihertyy, kun sen alue on oikeassa korossa. Mitä tarkempi ajoitus, sitä pidempään laser kestää, ja kullan kohdalta se kestää koko valun.'],['Liippaa','Tasoita märkä betoni ennen kuin se kovettuu (punainen hehku = kiire).'],['Hierrä','Hiertopintaurakoissa: märkä pinta kiiltää. Kun kiilto häviää ja pinta muuttuu mataksi, se saa vihreän reunan ja on valmis hierrettäväksi. Löysänä hierretty pinta laskee laatua. Violetti hehku = kohta kajahtaa, eikä kajahtanutta pintaa saa enää hierrettyä. Ruiskutus vasta hierron jälkeen.'],['Sirota','Padec-sirotelattiassa (hallit, varastot, autotallit): heitä sirote liipatulle pinnalle ennen koneliippausta. Jauho imee kosteutta ja tummuu, ja kun reuna muuttuu vihreäksi, pinta ajetaan koneella.'],['KJKK','Kaikki jauhot kiinni -kalja: kun koko laatta on sirotettu, työmiehet saavat kaljat ja tekevät loppuvalun 25 % nopeammin.'],['Ruiskuta','Jälkihoitoaine liipatulle pinnalle ajoissa (oranssi hehku = kiire), muuten tulee halkeamia.'],['Suoruusluokka','B, A tai A1 vaatii, että korot on otettu ennen liippausta.'],['Maine','Onnistuminen nostaa, epäonnistuminen ja myöhästyminen laskevat. Maine avaa koneet Kalustoon ja kasvattaa päivän tehtävien palkkioita.'],['Sää','Helle kiirehtii kaikkea, viileä hidastaa. Sade kastelee ruiskuttamattomia pintoja vähitellen, ruutu kerrallaan: kun pinta kuivuu, hierrä kastuneet ruudut ennen kuin aika loppuu (isolla laatalla aikaa on enemmän), muuten pinta jää laikukkaaksi. Pakkasella ruiskuttamaton betoni jäätyy noin 45 s:ssa ilman talvivalukalustoa.'],['Porukka','Palkkaa Kalustosta ja määrää tehtävät. Palkka juoksee urakan aikana.']].map(r=>'<tr><td style="font-weight:800;vertical-align:top;padding-right:10px">'+r[0]+'</td><td style="text-align:left;font-weight:500;white-space:normal">'+r[1]+'</td></tr>').join('')+'</table><button class="btn" id="mOk" style="width:100%">Sulje</button>';
   $('modal').hidden=false});
 $('modal').addEventListener('click',e=>{if(e.target.id==='mOk'){$('modal').hidden=true;if(!job){emptyField();setView('map')}}});
 
@@ -5539,7 +5608,7 @@ const UP=[
  {id:'u1',name:'Pidempi linjalauta',desc:'Liippaa leveämmän kaistan',cost:()=>Math.round(40*1.8**st.up[1]),lvl:()=>st.up[1],buy:()=>st.up[1]++},
  {id:'u2',name:'Tehokkaampi ruisku',desc:'Jälkihoitoaine leviää laajemmalle',cost:()=>Math.round(40*1.8**st.up[2]),lvl:()=>st.up[2],buy:()=>st.up[2]++},
  {id:'u4',name:'Parempi hiertokone',desc:'Hiertää leveämmältä ja nopeammin',cost:()=>Math.round(60*1.8**st.up[4]),lvl:()=>st.up[4],buy:()=>st.up[4]++},
- {id:'u3',name:'Laser-taso korkomiehelle',desc:'Vihreä alue levenee ja viiva hidastuu, korkomies nopeutuu. Taso 2 avaa luokan A1',cost:()=>st.up[3]<4?Math.round(200*2.2**st.up[3]):Infinity,lvl:()=>st.up[3],buy:()=>st.up[3]++},
+ {id:'u3',name:'Laser-taso korkomiehelle',desc:'Vatupassin vihreä ja kultainen alue levenevät ja kupla hidastuu, korkomies nopeutuu. Taso 2 avaa luokan A1',cost:()=>st.up[3]<4?Math.round(200*2.2**st.up[3]):Infinity,lvl:()=>st.up[3],buy:()=>st.up[3]++},
  {id:'ret',name:'Hidastin-lisäaine',desc:'Betoni pysyy työstettävänä 25 % pidempään',cost:()=>st.ret<3?Math.round(150*3**st.ret):Infinity,lvl:()=>st.ret,buy:()=>st.ret++},
  {id:'g0',name:'Suojapeitteet',desc:'Sateella voit peittää laatan: peitetty pinta ei kastu, mutta sitä ei voi työstää sateen aikana',cost:()=>st.gear[0]?Infinity:250,lvl:null,buy:()=>{st.gear[0]=1}},
  {id:'g1',name:'Talvivalukalusto',desc:'Lämmitys estää jäätymisen pakkasella. Käyttö 0,3 €/s pakkasurakoissa',cost:()=>st.gear[1]?Infinity:600,lvl:null,buy:()=>{st.gear[1]=1}},
