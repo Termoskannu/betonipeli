@@ -23,6 +23,7 @@ Työnjako:
 ## Pelin rakenne lyhyesti
 
 - **Työmaa:** levitys → korko → liippaus → (hierto) → jälkihoito. Betoni kovettuu ajan kanssa, joten porukan ja ajoituksen hallinta on peli.
+- **Korot ja linjalaser:** levitetty betoni jää kasoille. Laser ajoitetaan vatupassilla kohdalleen, ja pyyhkäisy tasoittaa kasat oikeaan korkoon. Ajoituksen tarkkuus ratkaisee, kuinka monta pistettä laser kestää. Korkomies ottaa korkoja itsenäisesti. Koodi on oliossa `LAS`.
 - **Padec-sirotelattiat:** hallit, varastot, autotallit ja muut sisälattiat. Liippauksen jälkeen levitetään sirote, ja se ajetaan kiinni koneella. Kun kaikki jauhot ovat kiinni, porukka saa KJKK-kaljat ja tekee loppuvalun 25 % nopeammin. Pikakokeilu: alkuruudun näytösvalu Sirotelattia.
 - **Urakat ja maine:** kohteet kasvavat kartan vaiheiden mukana, kartan täyttyessä ja jokaisesta valetusta mantereesta (6 ruudusta mantereiden 32 ruutuun). Isoissa valuissa aikaa on ruutua kohden vähemmän, joten ne vaativat koulutetumman porukan ja paremmat työkalut. Tontin ikkuna näyttää suositellun tason. Maine avaa koneita, ja huono työ laskee sitä.
 - **Sää:** helle, viileä, sade (kastuneet ruudut hierretään lyhyessä ikkunassa), pakkanen. Etelämantereella sataa lunta, joka on pelkkä näkyvä tehoste.
