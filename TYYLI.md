@@ -39,9 +39,11 @@ Valmiissa laatassa ei näy ruudukkoa, vaan se on yhtä betonia. Vaihe leviää r
 
 - Valu tehdään kohteen muotoon (esim. sillan kansi tai juoksurata), ja ympärillä näkyy oikea paikka: joki, katsomo, terminaali.
 - Kesken: raudoitus ja muotit. Valmiina: maalaukset, autot, ihmiset ja kalusteet ilmestyvät, ja porukka juhlii laatan takana.
+- Valmis kohde istuu maisemaan: luonnolliset värit ja ääriviivat ilman violettia (`PXNAT`), kulumaa ja likaa pinnoissa (`pxAge`, `tsKulu`), varjo jokaisen esineen alla (`thShade`), ja ympäröivä maa kasvaa epätasaisesti laatan reunan yli (`K.reuna`). Puistot käyttävät maiseman omaa pintaa: lattian väri `'@g'`. Pienet litteät yksityiskohdat piirretään `tsOsa`-osana, jotta ne eivät saa omaa ääriviivaa.
 - Muodon reuna on pehmeä kaari, ei ruutujen portaita. Porukka kulkee laatalla, ei veden tai kentän yli.
 - Työmaan taulussa näkyy valun aikana pieni kuva valmiista kohteesta (`thSign`).
 - Uusi kohde koodissa: yksi rivi `TS`-tauluun. `of` = valujen nimet, `w` = muoto, `bg` = maan väri, `pre` = ympäristön esineet, `fin` = valmis kohde, `tf` = lisäaika kiertelevälle muodolle. Esineet ovat `TP`-taulussa (`tp('nimi', leveys, korkeus, piirto)`).
+- Kaupungit, tehdasalue, kehäkaupunki, palmusaari ja suurlentokenttä ovat pienoismalleja (`m3Scene`): rakennukset annetaan korkeuksina (`box`, `gable`, `cyl`, `tree`), ja sama aurinko laskee kaikille seinät ja varjot. Malli kattaa koko näkyvän maan. Laatan reuna ei saa näkyä: tyhjä väri näyttää taustan oman pellon, tiet jatkuvat kuvan reunaan ja reunat harvenevat puiksi (`m3Maisema`). Liikenne piirretään maan ja talojen väliin.
 - Mantereilla yksi valu on kokonainen kaupunki, lentokenttä tai tehdasalue ilmasta katsottuna. `m` = montako metriä yksi ruutu esittää, ja talojen tyyli tulee mantereesta (`TSC`). `mini|0.5|nimi` piirtää minkä tahansa esineen pienennettynä.
 - `pre`-kohtaan laitettu eläin, vene tai mönkijä alkaa elää itsestään, jos sen nimi on `LV`-taulussa (nopeus, jalat, pää, mitä se puuhaa). Mantereen asukkaat ovat taulussa `LVR`. Elävä tausta ei saa peittää laattaa eikä vaikuttaa peliin.
 - Laatan pitää olla yhtenäinen ja vähintään kaksi ruutua leveä, ja yläreunasta pitää päästä sisään.
