@@ -76,7 +76,7 @@ Kypärän väri kertoo tehtävän:
 - Käsin pikselöidyt 24 × 39 -spritet: kypärä, huomiotakki heijastinraidoilla, työhousut ja saappaat.
 - Ilmeet vaihtuvat tilanteen mukaan: keskittynyt työssä, hikoilu kiireessä, "!" kun porukka on jäljessä, iloinen juhlissa.
 - Animaatiot ovat eläviä: kävely, työliike, odotellessa venyttely ja vilkuilu, urakan lopussa juhlat ja kaljalle lähtö.
-- Linjaari ja kolamies piirretään nivelletyllä mallilla (`pxRig`) edestä, takaa ja sivulta. Työliikkeessä ja peruuttaessa on 8 kuvaa, ja katse on poispäin kulkusuunnasta.
+- Linjaari, kolamies, levittäjä, korkomies, jälkihoitaja ja sirottelija piirretään samalla nivelletyllä mallilla (`pxRig`) edestä, takaa ja sivulta. Saappaissa on kuraroiskeita, ja ne uppoavat märkään betoniin. Työliikkeessä ja peruuttaessa on 8 kuvaa, ja katse on poispäin kulkusuunnasta.
 - Ei pulleita naamoja tai isoja silmiä (ne tekevät pelistä lastenpelin).
 
 ## Ajoneuvot

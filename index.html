@@ -2887,6 +2887,8 @@ function pxUkkoAt(g,key,look,op,x,y,flip,bob,s){x=Math.round(x);y=Math.round(y);
 /* ajettava hiertokone kuljettajineen: valot heittävät kiilan betonille, terät pyörivät suojarenkaiden sisällä */
 function pxRide(g,look,op,x,y,s,spin,shake){const mx=Math.round(x-42),my=Math.round(y-44)+(shake&&((pxT*12|0)%2)?1:0),sway=shake?[0,1,0,-1][(pxT*4|0)%4]:0;pxShadowE(g,x,y+4,40,6);
   if(shake){g.fillStyle='rgba(255,250,220,0.13)';for(const sx of[-1,1])for(let j=0;j<10;j++){const w=10+j*3;g.fillRect(Math.round(x+sx*32-w/2),Math.round(y-10+j*2),w,2)}}
+  /* kädet kääntävät ohjaussauvoja vuorotellen ja kura roiskuu teristä */
+  if(shake){const q=(pxT*3|0)%4;if(!op.pose)op=Object.assign({},op,{armL:[-2,0,2,0][q],armR:[2,0,-2,0][q],lookDir:[-1,0,1,0][q]});if(fx.length<170&&Math.random()<.35){const e=Math.random()<.5?-1:1;fx.push({k:'blob',x:x+e*(30+Math.random()*10),y:y+4+Math.random()*4,h:2,vx:e*(18+Math.random()*22),vy:(Math.random()-.4)*16,vh:22+Math.random()*26,t:0,life:.4,r:1.5,c:'#8d9396'})}}
   g.drawImage(pxRiderBack(),mx,my);g.drawImage(pxSpr('ride',Object.assign({},look,op,{tool:null,hvp:1}),0,34),mx+22+sway,my-25);g.drawImage(pxRider(),mx,my);HD.cast(pxSpr('ride',Object.assign({},look,op,{tool:null,hvp:1}),0,34),x,y+4,mx+22+sway,my-25);HD.cast(pxRider(),x,y+4,mx,my);
   for(const cx of[20,64])for(let a=0;a<4;a++){const an=spin*(cx<40?1:-1)+a*Math.PI/2,c=Math.cos(an),sn=Math.sin(an);if(sn<-0.2)continue;
     for(let r=4;r<15;r+=2){const bx=cx+c*r,by=41.4+sn*r*0.3;if(bx>23&&bx<61&&by<42.5)continue;pxR(g,mx+bx,my+by,2,1,r>12?'#e8ecef':'#b8c0c8')}}
@@ -2900,12 +2902,12 @@ function pxPuddle(g,px,py,r){r=Math.max(2,Math.min(7,r));for(const[rr,c]of[[r+1,
    Luut lasketaan omassa avaruudessa: f = eteen, s = sivulle, h = ylös, ja heijastetaan katselusuuntaan. Malli on oikeista työmaavideoista:
    linjaari on kumarassa, sahaa linjalautaa molemmin käsin ja peruuttaa; kolamies seisoo hänen selkänsä takana levittämättömällä puolella,
    kurottaa kolalla linjaarin jalkoihin, vetää betonia itseensä päin ja peruuttaa edellä.
-   kind: 'lin' | 'kola', dir: 'f' | 'b' | 's' (sivu katsoo oikealle), w = työliikkeen vaihe 0..7, st = askeleen vaihe 0..7 tai -1 (seisoo) */
+   kind: 'lin' | 'kola' | 'lev' | 'kor' | 'jal' | 'sir' (sama malli kaikille), o.dry = väline kädessä ilman kuraa, dir: 'f' | 'b' | 's' (sivu katsoo oikealle), w = työliikkeen vaihe 0..7, st = askeleen vaihe 0..7 tai -1 (seisoo) */
 const PXR={w:104,h:96,x:52,y:62};
 const PXHS=['....hhHHXHHhh.....','...hHHHHXHHHhh....','..hHHHHHXHHHHhh...','..hHHHHHXHHHHhhj..','.hhHHHHHXHHHHhhj..','.hhhhhhhhhhhhhhjj.','.JjjjjjjjjjjjjjjJJ','..rrrrorSSSSSS....','..rRRrotSSSSSS....','..rRRrosSSddSd....','..rRrsosSSewSe....','...rssosSSeeSeS...','....stoSSbbSSSS...','....tSoSSSSmmS....','.....ttoSSSSSt....','......ttttttt.....','......uuuuu.......'];
 function pxRig(kind,dir,w,st,o){
   o=Object.assign({hel:'#f2f0ea',look:0,skin:0},o);const L=pxLib(1,PXR.w,PXR.h),lin=kind==='lin',tau=Math.PI*2,u=w/8;
-  const suit=o.suit,HV=suit?'#eef1f4':'#cbe63a',TR=suit?'#e4e8ec':o.player?'#4e5a70':'#cbe63a',BT=suit?'#7a8086':'#8d9298',BK=suit?'#b0b6bc':'#2c2d33',RF=suit?'#d9412b':'#eef2f4',GL='#f6f3e6',HB=[pxLit(HV,.22),HV,pxDrk(HV,.1),pxDrk(HV,.24)];
+  const suit=o.suit,HV=suit?'#eef1f4':o.ov?'#f58a2c':'#cbe63a',TR=suit?'#e4e8ec':o.hvp?'#cbe63a':'#4e5a70',BT=suit?'#7a8086':'#8d9298',BK=suit?'#b0b6bc':'#2c2d33',RF=suit?'#d9412b':'#eef2f4',GL='#f6f3e6',HB=[pxLit(HV,.22),HV,pxDrk(HV,.1),pxDrk(HV,.24)];
   const SK=[['#f8cfa8','#eeb48c','#d48e6a','#b0684e'],['#e0a878','#cc8c5e','#a86a44','#80503a']][o.skin]||['#f8cfa8','#eeb48c','#d48e6a','#b0684e'];
   const P=p=>dir==='s'?[PXR.x+p[0],PXR.y+p[1]*.5-p[2]]:dir==='f'?[PXR.x+p[1],PXR.y+p[0]*.64-p[2]]:[PXR.x-p[1],PXR.y-p[0]*.64-p[2]];
   const dep=p=>dir==='s'?p[1]:dir==='f'?p[0]:-p[0],mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),jobs=[];
@@ -2916,14 +2918,14 @@ function pxRig(kind,dir,w,st,o){
   /* työliike: veto 0..0,6 ja palautus */
   const pull=u<.6?u/.6:1-(u-.6)/.4,ease=pull*pull*(3-2*pull),saw=Math.sin(u*tau*2),back=u>=.6;
   /* asento */
-  const lean=lin?(dir==='s'?1.2:dir==='b'?1:.85)-ease*.10:(.52-ease*.4),sway=lin?saw*1.1:0,bobs=st>=0&&st%4===2?1:0;
-  const hipH=(lin?19.5:17)-bobs,hip=[lin?-3+ease*-1:-ease*2,sway*.6,hipH],TL=lin?13:12.5,chest=[hip[0]+Math.sin(lean)*TL,sway,hipH+Math.cos(lean)*TL];
+  const kn=kind==='kor'&&!o.dry?Math.max(0,Math.min(1,u<.5?(u-.05)*5:(.95-u)*5)):0,sw=o.dry?0:Math.sin(u*tau),kola=kind==='kola',lean=lin?(dir==='s'?1.2:dir==='b'?1:.85)-ease*.10:kola?.52-ease*.4:kind==='kor'?.1+kn*.75:.17+Math.abs(sw)*.05,sway=lin?saw*1.1:kola||kind==='kor'?0:sw*1.3,bobs=st>=0&&st%4===2?1:0;
+  const hipH=(lin?19.5:17)-bobs-kn*3.5,hip=[lin?-3+ease*-1:kola?-ease*2:-1-kn*3,sway*.6,hipH],TL=lin?13:12.5,chest=[hip[0]+Math.sin(lean)*TL,sway,hipH+Math.cos(lean)*TL];
   /* jalat: tukijalka jää eteen, kun keho siirtyy taaksepäin, ja vapaa jalka nousee ja vie askeleen taakse */
   for(const sd of[-1,1]){let ff=lin?(sd>0?3.5:-4.5):(sd>0?4.5:-4.5),fh=0;const wd=lin?6:4.4;
     if(st>=0){const p=(st/8+(sd>0?0:.5))%1;if(p<.5)ff=-6+p*24;else{const t=(p-.5)*2;ff=6-t*12;fh=Math.sin(t*Math.PI)*4.5}}
     const h0=[hip[0],hip[1]+sd*3.4,hipH-1],ft=[ff,sd*wd,fh+2],kn=mix(h0,ft,.5);kn[0]+=2.2+fh*.5;kn[1]+=sd*.6;
     add(dep([0,sd*4,0])-.5,()=>{cap(h0,kn,4,3.4,TR);cap(kn,ft,3.4,3,TR,{a:-9,b:.5});cap(kn,ft,3.6,3.3,suit?'#c8cdd2':BK,{a:.02,b:.2,flat:true});cap(kn,ft,3.7,3.4,RF,{a:.24,b:.46,flat:true});cap(kn,ft,3,2.7,BT,{a:.46,b:9});
-      const toe=[ft[0]+3,ft[1],ft[2]-.4];cap(ft,toe,2.4,2,BT)})}
+      const toe=[ft[0]+3,ft[1],ft[2]-.4];cap(ft,toe,2.4,2,BT);if(!suit){const[x,y]=P(ft),c='#b4b7b0';for(const[a,b]of[[-2,0],[1,-2],[2,1],[-1,-4],[3,0]])L.px(x+a,y+b,c,L.shape(0,0,0,0,()=>false,HV))}})}
   /* vartalo */
   const bw=dir==='s'?5.6:7.2,tee=o.tee&&!suit;
   add(lin&&dir==='b'?1:lin&&dir==='f'?-.1:.2,()=>{cap(hip,chest,bw,bw+.3,HB,{bias:.15});
@@ -2931,13 +2933,13 @@ function pxRig(kind,dir,w,st,o){
     else{cap(hip,chest,bw+.2,bw+.3,RF,{a:.22,b:.4,flat:true});cap(hip,chest,bw+.2,bw+.3,RF,{a:.66,b:.84,flat:true})}
     if(lin&&dir==='b'){/* kumartunut: housujen takamus ja musta vyötärö näkyvät */const c=[hip[0]-1.5,hip[1],hipH-1.5];cap(c,[c[0],c[1],c[2]+1],7.4,7.2,TR);const[x,y]=P(c);L.rr(x-6.4,y-7.6,12.8,2.6,1,BK,{flat:true});L.line(x,y-3,x,y+5,1,L.warm(TR,-.22))}});
   /* pää */
-  const hd=lin?[chest[0]+(dir==='s'?6.5:4),chest[1]+saw*.3,chest[2]+(dir==='s'?4.5:dir==='b'?3:4)]:[chest[0]+2.2-ease*.6,0,chest[2]+8.5];
+  const hd=lin?[chest[0]+(dir==='s'?6.5:4),chest[1]+saw*.3,chest[2]+(dir==='s'?4.5:dir==='b'?3:4)]:[chest[0]+2.2-(kola?ease*.6:0),sway*.8,chest[2]+8.5-kn*1.5];
   add(dir==='b'?(lin?-3:.6):dir==='f'?9:.7,()=>{const pt=L.shape(0,0,0,0,()=>false,HV),[cx,cy]=P(hd),h=o.hel,hr=suit?SK:PXHAIR[o.look],q=(x,y,c)=>L.px(Math.round(x),Math.round(y),c,pt);
     if(dir==='s'||(!lin&&dir==='f')){const n=[chest[0]+1.5,chest[1],chest[2]+2];cap(chest,n,3,3,SK[2])}
     const pal={X:pxLit(h,.6),H:pxLit(h,.28),h,j:pxDrk(h,.22),J:pxDrk(h,.42),S:SK[0],s:SK[1],t:SK[2],u:SK[3],R:PXHAIR[o.look][0],r:PXHAIR[o.look][1],d:PXHAIR[o.look][1],e:'#2a1a22',w:'#ffffff',b:'#f4a08a',m:'#a8483c',o:'#3a2a30'};
-    if(dir==='s'){const a=lin?.5:.16+(1-ease)*.12,ca=Math.cos(a),sa=Math.sin(a);
+    if(dir==='s'){const a=lin?.5:kola?.16+(1-ease)*.12:.12+kn*.3,ca=Math.cos(a),sa=Math.sin(a);
       for(let y=-13;y<=13;y++)for(let x=-13;x<=13;x++){const X=Math.round(x*ca+y*sa+8),Y=Math.round(-x*sa+y*ca+8),k=(PXHS[Y]||'')[X];let c=k&&pal[k];
-        if(c&&o.beard&&Y>=12&&Y<=15&&X>=7&&X<=13&&k!=='m')c=Y>14?pal.r:pal.R;if(c&&o.glasses&&Y>=10&&Y<=11&&X>=7&&X<=13)c='#3a2a30';if(c&&o.blink&&k==='e')c=pal.s;if(c)q(cx+x,cy+y,c)}}
+        if(c&&o.beard&&Y>=12&&Y<=15&&X>=7&&X<=13&&k!=='m')c=Y>14?pal.r:pal.R;if(o.stache&&Y===13&&X>=9&&X<=13&&c)c=pal.R;if(c&&o.glasses&&Y>=10&&Y<=11&&X>=7&&X<=13)c='#3a2a30';if(c&&o.blink&&k==='e')c=pal.s;if(c)q(cx+x,cy+y,c)}}
     else if(dir==='f'){/* kasvot ovat samat kuin seisovalla hahmolla, kypärä painuu katseen mukana */const U=pxUkko({hel:h,look:o.look,beard:o.beard,skin:o.skin,glasses:o.glasses,fringe:o.fringe,stache:o.stache,eyes:o.eyes||'focus',mouth:o.mouth||(back?'flat':'grit'),blink:o.blink}).g,dn=lin?2:1;
       for(let y=7;y<17;y++)for(let x=4;x<20;x++){const c=U[y+5][x+8];if(c&&y-dn<14)q(cx+x-12,cy+y-9-(y>12?0:0),c)}
       for(let y=0;y<7;y++)for(let x=0;x<24;x++){const c=U[y+5][x+8];if(c)q(cx+x-12,cy+y-9+dn,c)}}
@@ -2951,6 +2953,29 @@ function pxRig(kind,dir,w,st,o){
     const ya=(dir==='s'?.42:0)+saw*.07,fb=(dir==='s'?15:14)-ease*5,sl=saw*4,hl=(o.len||24),at=v=>[fb+Math.sin(ya)*v*(dir==='s'?1.2:1),sl+Math.cos(ya)*v,back?2.6:1.6],e0=at(-hl),e1=at(hl),A='#dcdcd2',ink='#6e6c66';
     add(dir==='b'?-8:dir==='f'?12:3.4,()=>{const[x0,y0]=P(e0),[x1,y1]=P(e1);L.line(x0,y0+2,x1,y1+2,3,'#a3a298');L.line(x0,y0,x1,y1,3,A);L.rr(x0-1,y0-1,2.2,4.4,0,ink,{flat:true});L.rr(x1-1,y1-1,2.2,4.4,0,ink,{flat:true})});
     for(const sd of[-1,1]){const g=at(sd*(dir==='s'?4:6.5));g[2]+=2;arm(sd,g,dir==='b'?-7.5:dir==='f'?12.5:sd>0?3.6:.1)}}
+  else if(kind==='lev'){/* letku tulee puomista olan yli, molemmat kädet ohjaavat suuta puolelta toiselle ja kura purkautuu eteen */
+    const T=dir==='s'?[13,0,45]:dir==='f'?[0,13,45]:[0,-13,45],hA=[11,sw*5+1.5,16],hB=[6.5,sw*3-1.5,20],mo=[16,sw*9,9+Math.abs(sw)],gr=[20,sw*11,0],z=dir==='b'?-8:dir==='f'?11:3.1,c1=mix(T,hB,.55);c1[0]+=dir==='s'?2:3;c1[1]+=dir==='s'?0:(dir==='f'?3:-3);
+    add(z-.05,()=>{const cv=[];for(let i=0;i<=14;i++){const t=i/14;cv.push(P(mix(mix(T,c1,t),mix(c1,hB,t),t)))}cv.push(P(hA),P(mo));
+      if(!o.dry){const a=P(mo),b=P(gr),R=6.2+(w%4)*.7,C=suit?['#8c8c92','#a8a8ae','#c6c6ca']:['#969a93','#b9bcb5','#dadcd6'],pp=L.shape(0,0,0,0,()=>false,HV);
+        L.ell(b[0],b[1]+1,R+2,(R+2)*.5,C[0],{part:pp,flat:true});L.ell(b[0],b[1]-.6,R,R*.55,C[1],{part:pp,flat:true});L.ell(b[0]-1,b[1]-1.6,R*.5,R*.26,C[2],{part:pp,flat:true});
+        for(let i=0;i<=8;i++){const t=i/8;L.ell(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t*t,2.1+t*.9,2,(i+w)%3?C[1]:C[2],{part:pp,flat:true})}
+        for(let i=0;i<5;i++){const q=((w*3+i*5)%8)/8,an=i*2.4+w;L.rr(b[0]+Math.cos(an)*(R+4*q),b[1]-1-Math.sin(q*Math.PI)*6+Math.sin(an)*2,1.6,1.6,0,C[i%2+1],{part:pp,flat:true})}}
+      const p=L.shape(0,0,0,0,()=>false,HV);for(let i=1;i<cv.length;i++)L.line(cv[i-1][0],cv[i-1][1],cv[i][0],cv[i][1],4.4,i%2?'#5e646a':'#6e757c',{part:p});const e=P(mo),k=cv[cv.length-2];L.line(k[0]+(e[0]-k[0])*.7,k[1]+(e[1]-k[1])*.7,e[0],e[1],5.4,'#3a3e44')});
+    arm(1,hA,z+.1);arm(-1,hB,dir==='s'?.15:z+.08)}
+  else if(kind==='kor'){/* mittatikku painetaan kuraan, polvet koukistuvat ja lasta taputtaa korkopisteen */
+    const rh=o.dry?4:(1-kn)*6,z=dir==='b'?-8:dir==='f'?11:3,rb=[13,-7,rh],pat=Math.sin(u*tau*4)*2.2,tr=mix([5,7.5,14],[14,2+pat,4],kn);
+    add(z-.1,()=>{if(kn>.6){const b=P([13,-3,0]);L.ell(b[0],b[1],8,3.6,suit?'#a8a8ae':'#a4a7a1');L.ell(b[0]-1,b[1]-.8,5,1.8,suit?'#c6c6ca':'#c9cbc5',{flat:true})}const p=L.shape(0,0,0,0,()=>false,HV);for(let i=0;i<9;i++){const a=P([rb[0],rb[1],rb[2]+i*4.2]),b=P([rb[0],rb[1],rb[2]+i*4.2+3.4]);L.line(a[0],a[1],b[0],b[1],2.6,i%2?'#f6f4ee':'#e0382c',{part:p})}});
+    arm(-1,[rb[0]-.5,rb[1],rh+17-kn*3],z);add(z+.25,()=>{const[x,y]=P([tr[0]+2,tr[1],tr[2]-2]);L.rr(x-4.5,y-1,9,2.4,.6,'#c3cad0');L.line(x,y-1,x,y-3,1.4,'#8a5a2c')});arm(1,tr,z+.3)}
+  else if(kind==='jal'){/* selkäsumutin: suutin pyyhkii kaaressa ja toinen käsi pumppaa */
+    const zt=dir==='b'?3:dir==='f'?-1:.1,z=dir==='b'?-8:dir==='f'?11:3,bk=[hip[0]-8,sway,18],bt=[chest[0]-9,sway,29];
+    add(zt,()=>{cap(bk,bt,5,5,'#efece4');cap(bk,mix(bk,bt,.1),5,5,'#f07a22');const[x,y]=P(bt);L.rr(x-2,y-7,4,3,1,'#2b3034')});
+    const h1=[10,4.5+sw*3,17],tp=[27,sw*12,9];add(z,()=>{const a=P(h1),b=P(tp);L.line(...a,...b,1.7,'#2f3238');L.ell(b[0],b[1],1.7,1.7,'#f07a22');
+      if(!o.dry)for(let i=0;i<15;i++){const t=((i*3+w*2)%15)/15,q=P([tp[0]+1+t*7,tp[1]+((i*7)%9-4)*(.4+t*1.3),tp[2]*(1-t)]);L.px(q[0],q[1],i%3?'#d8efff':'#8cc8f0',900)}});
+    arm(1,h1,z+.1);arm(-1,[6,-7,14+(o.dry?0:Math.sin(u*tau*2)*3)],dir==='s'?-.6:z+.05)}
+  else if(kind==='sir'){/* sirote: koura ankkuriin ja heitto kaaressa */
+    const z=dir==='b'?-8:dir==='f'?11:3,bh=[7,-7,13],t=o.dry?0:u<.3?0:u<.65?(u-.3)/.35:1-(u-.65)/.35,hd2=mix([8,-3,17],[14,11,20],t),J=['#b8aea2','#dcd2c4'];
+    add(z,()=>{const[x,y]=P(bh);L.poly([[x-5.5,y],[x+5.5,y],[x+4,y+9],[x-4,y+9]],'#e8e4d8');L.rr(x-5,y+3,10,2.4,0,'#ffc21a',{flat:true});L.ell(x,y,5.5,1.8,J[0])});arm(-1,bh,z+.05);arm(1,hd2,z+.1);
+    if(!o.dry&&u>.4)add(z+.2,()=>{const q=(u-.4)/.6,pp=L.shape(0,0,0,0,()=>false,HV);for(let i=0;i<14;i++){const a=(i*5%16)/16,p=P([15+q*13*(.5+a*.5),12-a*22*Math.min(1,q*1.6),Math.max(0,20*(1-q*q)+(i%4)-1)]);L.ell(p[0],p[1],1.5,1.2,J[i%2],{part:pp,flat:true})}})}
   else{/* kola: terä vetää pinnassa, palautus ilmassa */
     const fk=30-ease*11,hk=back?4*Math.sin((u-.6)/.4*Math.PI):0,sk=dir==='s'?0:dir==='b'?14:12,r=[fk-26,3.4,19-ease*1],k=[fk,sk,hk+2],m=mix(r,k,.40);
     add(dir==='b'?-9:dir==='f'?11:3,()=>{const[x0,y0]=P(mix(r,k,-.10)),[x1,y1]=P([k[0]-3,k[1],k[2]+3]);L.line(x0,y0,x1,y1,1.9,'#d8b48c');
@@ -2962,7 +2987,8 @@ function pxRig(kind,dir,w,st,o){
 /* sprite välimuistista ja piirto varjoineen. fc = katselusuunta: 'r' | 'l' | 'f' | 'b' */
 function pxRigAt(g,kind,look,fc,w,st,x,y,s){x=Math.round(x);y=Math.round(y);const dir=fc==='r'||fc==='l'?'s':fc,o=Object.assign({},look);delete o.tool;if(PI()===1||PI()===2)o.suit=1;
   const key='rig|'+kind+dir+(fc==='l'?1:0)+w+'|'+st+JSON.stringify(o);let c=PXC.get(key);if(!c){if(PXC.size>600)PXC.clear();c=pxToCanvas(pxRig(kind,dir,w,st,o),fc==='l');PXC.set(key,c)}
-  const dx=x-(fc==='l'?PXR.w-1-PXR.x:PXR.x),dy=y-PXR.y;pxShadowE(g,x+(fc==='r'?3:fc==='l'?-3:0),y,11,3);g.drawImage(c,dx,dy);HD.cast(c,x,y,dx,dy);if(s)pxBubble(g,s,x,y-42)}
+  const dx=x-(fc==='l'?PXR.w-1-PXR.x:PXR.x),dy=y-PXR.y;pxShadowE(g,x+(fc==='r'?3:fc==='l'?-3:0),y,11,3);g.drawImage(c,dx,dy);HD.cast(c,x,y,dx,dy);if(job&&y>pad&&x>pad&&x<pad+N*cs&&ph[Math.min(N-1,(y-pad)/cs|0)*N+Math.min(N-1,(x-pad)/cs|0)]===1){/* saappaat uppoavat kuraan */const q=st>=0?st%4>1?1:-1:0;for(const a of[-1,1]){const X=x+a*(dir==='s'?4:5),Y=y+(a===q?0:1);pxR(g,X-4,Y,9,1,'#8b8e89');pxR(g,X-3,Y+1,7,1,'#b9bcb6')}}
+  if(s)pxBubble(g,s,x,y-42)}
 /* peruuttavan hahmon katse on poispäin liikkeestä; pieni hystereesi estää välkkymisen */
 function pxBackFace(s,dx,dy){const n=Math.hypot(dx,dy);if(n>.05){const e=Math.min(1,n*.12);s.bx=(s.bx||0)*(1-e)-dx/n*e;s.by=(s.by||0)*(1-e)-dy/n*e;const ax=Math.abs(s.bx),ay=Math.abs(s.by),h=s.fc==='l'||s.fc==='r';if(Math.max(ax,ay)>.3){if(h?ay>ax*1.35:ay*1.35>ax)s.fc=s.by>0?'f':'b';else s.fc=s.bx>0?'r':'l'}}return s.fc||(s.fc='f')}
 const pxStep=s=>(s.walk/2.6|0)%8,pxLinLen=()=>Math.round(20+Math.min(10,st.up[1]*1.6));
@@ -2983,6 +3009,11 @@ function pxHelper(g,h,i,list){
   /* linjaari: lauta sahaa ja mies peruuttaa. Pitkät siirtymät kävellään tavallisesti lauta kädessä */
   let lin=false;if(role===1&&!party&&!kj&&!h.leaving&&!hq&&tgt&&!needSr(h.t)){if(s.tk!==h.t){s.tk=h.t;s.lng=Math.hypot(h.t%N+.5-h.x,((h.t/N)|0)+.5-h.y)>3}
     if(moving&&ddx!=null&&Math.hypot(ddx,ddy)<cs*1.5)pxBackFace(s,ddx,ddy);lin=!(s.lng&&moving);if(lin)s.lw=((s.lw||0)+pxDt*(working?9:6))%8}
+  /* muut ammattilaiset samalla mallilla: työliike, peruutus lyhyillä siirtymillä */
+  let rig=null,rst=-1,dry=0;if(!lin&&!party&&!kj&&!h.leaving&&role!==4){const id=hq?h.q:h.t,sirN=hq||(role===1&&tgt&&needSr(h.t));rig=sirN?'sir':['lev',null,'jal','kor'][role];
+    if(rig&&!tgt&&role!==0)rig=null;if(rig&&tgt&&s.tk!==id){s.tk=id;const p=role===3&&!hq?pPos(id):[id%N+.5,((id/N)|0)+.5];s.lng=Math.hypot(p[0]-h.x,p[1]-h.y)>3}
+    if(rig&&moving){if(s.lng&&rig!=='lev')rig=null;else{if(ddx!=null&&Math.hypot(ddx,ddy)<cs*1.5){const v=s.lng?-1:1;pxBackFace(s,ddx*v,ddy*v)}rst=s.lng?7-pxStep(s):pxStep(s)}}
+    if(rig){dry=working?0:1;s.lw=working?role===3&&!hq?Math.min(7,(h.w||0)/2.5*8):((s.lw||0)+pxDt*(rig==='jal'?8:7))%8:s.lw||0}}
   const urgent=working&&role===1&&h.t>=0&&ph[h.t]===1&&now-t0[h.t]>SET()*0.55;
   if(urgent){op=Object.assign({},op,{eyes:'wide',mouth:'grit'})}
   if(role===0&&!hq&&!moving&&!party&&behind()&&!s.emo&&Math.random()<pxDt*0.5)pxEmote(s,'!');
@@ -2990,6 +3021,7 @@ function pxHelper(g,h,i,list){
     if(role===4&&kj){/* kuski nousee koneen viereen */const mx=Math.round(x-42),my=Math.round(y-44);pxShadowE(g,x,y+4,40,6);g.drawImage(pxRiderBack(),mx,my);g.drawImage(pxRider(),mx,my);HD.cast(pxRider(),x,y+4,mx,my);pxUkkoAt(g,'c4',Object.assign({},look,{tool:null}),op,x,y+12,0,bob,s);return}
     if(role===4&&!h.leaving){pxRide(g,look,party?{pose:'cheer',eyes:'happy',mouth:'open',armUp:(pxT*5|0)%2}:working?{eyes:'focus',mouth:'flat'}:op,x,y,s,working||party?pxT*16:moving?pxT*8:0,working||moving);return}
     if(lin){pxRigAt(g,'lin',Object.assign({len:pxLinLen()},look,op.blink?{blink:1}:{}),s.fc||'f',s.lw|0,moving?pxStep(s):-1,x,y,s);if(urgent)pxSweat(g,s,x,y);return}
+    if(rig){pxRigAt(g,rig,Object.assign({dry},look,op.blink?{blink:1}:{}),s.fc||'f',dry?0:s.lw|0,rst,x,y,s);return}
     const L=Object.assign({},look);if(role===4)L.tool=null;const sir=!h.leaving&&!kj&&!party&&(hq||(role===1&&h.t>=0&&h.t<N*N&&needSr(h.t)));if(sir)L.tool='sir';
     if(sir&&working&&fx.length<200&&Math.random()<0.5)fx.push({k:'dust',x:x+(s.flip?-1:1)*(10+Math.random()*14),y:y+Math.random()*6,h:12,vx:(s.flip?-1:1)*12,vy:0,vh:4,t:0,life:0.5,r:2.5,c:'rgba(176,168,158,.7)'});
     if(working&&role===2&&Math.random()<0.7){const d=s.flip?-1:1;for(let q=0;q<2;q++)mist.push({x:x+d*(13+Math.random()*12),y:y-6+Math.random()*9,t:Math.random()*0.3})}
@@ -3017,15 +3049,16 @@ function pxMachine(g,h,x,y,s,moving){const M=MACH[h.mach-1];x=Math.round(x);y=Ma
 let pxMeS={px:null,py:null,walk:0,seed:1,emo:null,nx:3,flip:0,mv:0,act:null,sw:0},pxMePhs=0;
 function pxMe(g,list){
   if(!job||(tool===0&&pumping()))return;const pq=THK&&finishing>0?thPartyXY(0):null,x=pq?pq[0]:worker.x,y=pq?pq[1]:worker.y,s=pxMeS,moved=Math.abs(worker.phs-pxMePhs)>0.01;pxMePhs=worker.phs;
-  if(moved){if(tool===1)pxBackFace(s,Math.cos(worker.a)*4,Math.sin(worker.a)*4);s.mv=1;s.walk+=2;if(Math.abs(Math.cos(worker.a))>0.2)s.flip=Math.cos(worker.a)<0?1:0}else s.mv=Math.max(0,s.mv-pxDt*5);
+  if(moved){if(tool===1||tool===2||tool===6)pxBackFace(s,Math.cos(worker.a)*4,Math.sin(worker.a)*4);s.mv=1;s.walk+=2;if(Math.abs(Math.cos(worker.a))>0.2)s.flip=Math.cos(worker.a)<0?1:0}else s.mv=Math.max(0,s.mv-pxDt*5);
   const t=PXTOOL[tool]||'lev',party=finishing>0,busy=down&&!finishing,look=Object.assign({},PXME,{tool:tool===0?null:t});
   list.push({y,f:()=>{
     if(!party&&toast()){const[o2,b2]=pxToast(s);pxUkkoAt(g,'me',Object.assign({},PXME,{tool:null}),o2,x,y,s.flip,b2,s);return}
     if(tool===4&&!party){pxRide(g,PXME,busy?{eyes:'focus',mouth:'flat'}:{},x,y,s,busy?pxT*16:0,busy||s.mv>0.3);return}
     let op={},bob=0;
     if(party)[op,bob]=pxParty(s);
-    else if(tool===3&&hold){const f=(pxT*8|0)%4,rod=[0,1,2,1][f];op={rod,armR:-rod,eyes:'focus',mouth:'flat'}}
-    else if(tool===1&&busy){s.lw=((s.lw||0)+(s.mv>.3?pxDt*9:0))%8;pxRigAt(g,'lin',Object.assign({player:1,len:pxLinLen()},PXME),s.fc||'f',s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
+    else if(tool===3&&hold){pxRigAt(g,'kor',PXME,'f',3+((pxT*6|0)%3),-1,x,y,s);return}
+    else if(tool===1&&busy){s.lw=((s.lw||0)+(s.mv>.3?pxDt*9:0))%8;pxRigAt(g,'lin',Object.assign({len:pxLinLen()},PXME),s.fc||'f',s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
+    else if((tool===2||tool===6)&&busy){s.lw=((s.lw||0)+pxDt*8)%8;pxRigAt(g,tool===2?'jal':'sir',PXME,s.fc||'f',s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
     else if(busy&&s.mv>0.3){const f=(pxT*8|0)%4;op={f,eyes:'focus',mouth:'flat'};if(tool===1&&f%2)op.mouth='grit';bob=tool===1&&f%2?1:0}
     else[op,bob]=pxIdle(s,tool===1||tool===3);
     pxUkkoAt(g,'me',look,op,x,y,s.flip,bob,s)}})}
@@ -3356,19 +3389,19 @@ function pxTrucks(g,list){
     for(let i=0;i<3;i++){const a=((pxT*0.7+i/3)%1);g.globalAlpha=0.5*(1-a);pxDisc(g,MX+20-a*6,MY-2-a*18,1+a*3,'#e8e8e4');g.globalAlpha=1}}});
   /* pumppari kauko-ohjaimen kanssa auton vieressä */
   const px=TX+20,py=TY+76,s=pxBossS2;pxTrack(s,px,py);const bx=pxBoomE?pxBoomE[0]:px;
-  let op,bob;[op,bob]=pxIdle(s,false);op.tool='rc';op.lookDir=bx<px?-1:1;
+  let op,bob;[op,bob]=pxIdle(s,false);op.tool='rc';op.lookDir=bx<px?-1:1;{/* peukalot sauvoilla, kun kura kulkee */const T=pxBoomTarget();if(T&&T.on&&!op.pose){const q=(pxT*5|0)%4;op.armL=[0,-1,0,1][q];op.armR=[1,0,-1,0][q];bob=q===2?-1:0}}
   list.push({y:py,f:()=>pxUkkoAt(g,'rc',{hel:'#e9edf0',look:1,beard:true},op,px,py,0,bob,s)})}
 let pxBossS2={px:null,py:null,walk:0,seed:3,emo:null,nx:5,flip:0,mv:0,act:null,sw:0},pxBoomE=null,pxPour=[];
 function pxBoomTarget(){
   if(tool===0&&!finishing&&(down||!helpers.some(h=>!h.gone&&!h.leaving&&h.role===0)))return{x:worker.x,y:worker.y,hose:0,on:down};
   const[TX,TY]=pxTruckXY(),tx=TX+PXTRK.tx,ty=TY+PXTRK.ty;let tg=null,bd=Infinity;
-  for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=hX(h),y=pad+h.y*cs,d=Math.hypot(x-tx,y-ty);if(d<bd){bd=d;const s=pxState(h);tg={x,y,hose:!h.mach,flip:s.flip,on:!h.mach?(s.mv<0.3&&h.t>=0):1}}}
+  for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=hX(h),y=pad+h.y*cs,d=Math.hypot(x-tx,y-ty);if(d<bd){bd=d;const s=pxState(h);tg={x,y,hose:!h.mach,flip:s.fc==='l',on:!h.mach?(s.mv<0.3&&h.t>=0):1}}}
   return tg}
 function pxBoom(g){
   if(!job||!pumping()){pxBoomE=null;pxPour=[];return}
   const[TX,TY]=pxTruckXY(),B=[TX+PXTRK.tx,TY+PXTRK.ty+4],tg=pxBoomTarget();
   let E0=pxBoomE?pxBoomE.slice():[pad+N*cs*0.5,pad+cs*0.5-46];
-  if(tg)E0=tg.hose?[tg.x+(tg.flip?-9:9)+1,tg.y-44]:[tg.x,tg.y-46];
+  if(tg)E0=tg.hose?[tg.x+(tg.flip?-13:13),tg.y-45]:[tg.x,tg.y-46];
   if(!pxBoomE)pxBoomE=E0.slice();const a=Math.min(1,pxDt*7);pxBoomE[0]+=(E0[0]-pxBoomE[0])*a;pxBoomE[1]+=(E0[1]-pxBoomE[1])*a;
   const E=pxBoomE,bow=(E[0]<B[0]-60?-1:1)*44*(1-Math.min(1,Math.abs(E[0]-B[0])/220)),
     e1=[B[0]+(E[0]-B[0])*0.3+bow*0.8,B[1]+(E[1]-B[1])*0.3-72+Math.sin(pxT*1.3)*1.2],e3=[E[0]-4+bow*0.2,E[1]-40],e2=[B[0]+(E[0]-B[0])*0.66+6+bow,Math.min(e1[1],e3[1])-14+Math.sin(pxT*1.7)*1.2],P=[B,e1,e2,e3,E];
