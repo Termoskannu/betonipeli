@@ -81,7 +81,9 @@ Kypärän väri kertoo tehtävän:
 
 ## Ajoneuvot
 
-- Betoniauto seisoo pumppuauton perässä ja pudottaa betonin pumpun suppiloon. Rummussa on pyörivä kierrekuvio.
+- Betoniauto seisoo pumppuauton perässä. Rumpu sekoittaa hitaasti yhteen suuntaan ja purkaa toiseen, ja kura liukuu kourua pitkin suppiloon. Tyhjä auto vaihtuu eriväriseen.
+- Pumpussa näkyy, miten se toimii: sekoitin pyörii suppilossa, kaksi mäntää työntää vuorotellen, keltainen venttiiliputki vaihtaa puolta ja kura kulkee sykäyksinä puomin putkessa.
+- Perille tultaessa tukijalat menevät ulos ja puomi aukeaa lohko kerrallaan. Kun kaikki on levitetty, puomi taittuu ja autot ajavat pois. Kaikki on pelkkää piirtoa (`pxTrTick`).
 - Pumppuauton puomi taipuu nivelistä, ja letkun pää seuraa levittäjää tai pelaajan sormea.
 
 ## Kartta ja alkutarina
