@@ -2919,7 +2919,8 @@ function pxRig(kind,dir,w,st,o){
   const pull=u<.6?u/.6:1-(u-.6)/.4,ease=pull*pull*(3-2*pull),saw=Math.sin(u*tau*2),back=u>=.6;
   /* asento */
   const kn=kind==='kor'&&!o.dry?Math.max(0,Math.min(1,u<.5?(u-.05)*5:(.95-u)*5)):0,sw=o.dry?0:Math.sin(u*tau),kola=kind==='kola',lean=car?.12:lin?(dir==='s'?1.2:dir==='b'?1:.85)-ease*.10:kola?(o.dry?.08:.52-ease*.4):kind==='kor'?.1+kn*.75:.17+Math.abs(sw)*.05,sway=car?0:lin?saw*1.1:kola||kind==='kor'?0:sw*1.3,bobs=st>=0&&st%4===2?1:0;
-  const hipH=(lin&&!car?19.5:17)-bobs-kn*3.5,hip=[car||(kola&&o.dry)?-1:lin?-3+ease*-1:kola?-ease*2:-1-kn*3,sway*.6,hipH],TL=lin?13:12.5,chest=[hip[0]+Math.sin(lean)*TL,sway,hipH+Math.cos(lean)*TL];
+  const hipH=(lin&&!car?19.5:18)-bobs-kn*3.5,hip=[car||(kola&&o.dry)?-1:lin?-3+ease*-1:kola?-ease*2:-1-kn*3,sway*.6,hipH],TL=lin?13:12.5,chest=[hip[0]+Math.sin(lean)*TL,sway,hipH+Math.cos(lean)*TL],
+    /* hartiat jäävät selvästi leuan alle: vartalon kaari ja olkanivelet laskettu, kaula näkyy välissä */bent=lin&&!car,dn=(p,d)=>[p[0]-Math.sin(lean)*d,p[1],p[2]-Math.cos(lean)*d],ct=dn(chest,bent?2.5:4.5);
   /* jalat: tukijalka jää eteen, kun keho siirtyy taaksepäin, ja vapaa jalka nousee ja vie askeleen taakse */
   for(const sd of[-1,1]){let ff=lin&&!car?(sd>0?3.5:-4.5):(sd>0?4.5:-4.5),fh=0;const wd=lin&&!car?6:4.4;
     if(st>=0){const p=(st/8+(sd>0?0:.5))%1;if(p<.5)ff=-6+p*24;else{const t=(p-.5)*2;ff=6-t*12;fh=Math.sin(t*Math.PI)*4.5}}if(dir!=='s')ff*=st>=0?.65:.2;/* edestä ja takaa jalat ovat rinnakkain */
@@ -2928,25 +2929,26 @@ function pxRig(kind,dir,w,st,o){
       const toe=[ft[0]+3,ft[1],ft[2]-.4];cap(ft,toe,2.4,2,BT);if(!suit){const[x,y]=P(ft),c='#b4b7b0';for(const[a,b]of[[-2,0],[1,-2],[2,1],[-1,-4],[3,0]])L.px(x+a,y+b,c,L.shape(0,0,0,0,()=>false,HV))}})}
   /* vartalo */
   const bw=dir==='s'?5.6:7.2,tee=o.tee&&!suit;
-  add(car?.2:lin&&dir==='b'?1:lin&&dir==='f'?-.1:.2,()=>{cap(hip,chest,bw,bw+.3,HB,{bias:.15});
-    if(tee)cap(hip,chest,bw+.2,bw+.3,BK,{a:lin&&!car&&dir==='b'?-9:.02,b:lin&&!car&&dir==='b'?.02:.2,flat:true});
-    else{cap(hip,chest,bw+.2,bw+.3,RF,{a:.22,b:.4,flat:true});cap(hip,chest,bw+.2,bw+.3,RF,{a:.66,b:.84,flat:true})}
+  add(car?.2:lin&&dir==='b'?1:lin&&dir==='f'?-.1:.2,()=>{cap(hip,ct,bw,bw-.2,HB,{bias:.15});
+    if(tee)cap(hip,ct,bw+.2,bw+.3,BK,{a:bent&&dir==='b'?-9:-.1,b:bent&&dir==='b'?.02:.18,flat:true});
+    else{cap(hip,ct,bw+.2,bw+.3,RF,{a:.1,b:.38,flat:true});cap(hip,ct,bw+.2,bw+.3,RF,{a:.86,b:1.14,flat:true})}
     if(lin&&!car&&dir==='b'){/* kumartunut: housujen takamus ja musta vyötärö näkyvät */const c=[hip[0]-1.5,hip[1],hipH-1.5];cap(c,[c[0],c[1],c[2]+1],7.4,7.2,TR);const[x,y]=P(c);L.rr(x-6.4,y-7.6,12.8,2.6,1,BK,{flat:true});L.line(x,y-3,x,y+5,1,L.warm(TR,-.22))}});
   /* pää */
-  const hd=lin&&!car?[chest[0]+(dir==='s'?6.5:4),chest[1]+saw*.3,chest[2]+(dir==='s'?4.5:dir==='b'?3:4)]:[chest[0]+2.2-(kola?ease*.6:0),sway*.8,chest[2]+8.5-kn*1.5];
+  const hd=bent?[chest[0]+(dir==='s'?8.5:4),chest[1]+saw*.3,chest[2]+(dir==='s'?6:dir==='b'?4:10.5)]:[chest[0]+1+Math.sin(lean*.5)*10,sway*.8,chest[2]+Math.cos(lean*.5)*10-(dir==='b'?3:0)+(dir==='f'?kn*3+Math.sin(lean)*2:0)];
+  /* kaula ennen päätä, ettei se peitä leukaa tai partaa */if(dir==='s'||!bent)add(dir==='b'?.59:dir==='f'?8.9:.69,()=>cap(dn(chest,bent?-1:-1.2),[hd[0]-(dir==='s'?1.5:0),hd[1],hd[2]-(dir==='f'?8:4)],2.8,2.8,SK[2]));
   add(dir==='b'?(lin&&!car?-3:.6):dir==='f'?9:.7,()=>{const pt=L.shape(0,0,0,0,()=>false,HV),[cx,cy]=P(hd),h=o.hel,hr=suit?SK:PXHAIR[o.look],q=(x,y,c)=>L.px(Math.round(x),Math.round(y),c,pt);
-    if(dir==='s'||((!lin||car)&&dir==='f')){const n=[chest[0]+1.5,chest[1],chest[2]+2];cap(chest,n,3,3,SK[2])}
+    
     const pal={X:pxLit(h,.6),H:pxLit(h,.28),h,j:pxDrk(h,.22),J:pxDrk(h,.42),S:SK[0],s:SK[1],t:SK[2],u:SK[3],R:PXHAIR[o.look][0],r:PXHAIR[o.look][1],d:PXHAIR[o.look][1],e:'#2a1a22',w:'#ffffff',b:'#f4a08a',m:'#a8483c',o:'#3a2a30'};
     if(dir==='s'){const a=lin&&!car?.36:kola&&!o.dry?.1+(1-ease)*.12:kn*.3;
       for(let y=-13;y<=13;y++)for(let x=-13;x<=13;x++){const X=x+8,Y=y+8-Math.round(x*a),k=(PXHS[Y]||'')[X];let c=k&&pal[k];
         if(c&&o.beard&&Y>=12&&Y<=15&&X>=7&&X<=13&&k!=='m')c=Y>14?pal.r:pal.R;if(o.stache&&Y===13&&X>=9&&X<=13&&c)c=pal.R;if(c&&o.glasses&&Y>=10&&Y<=11&&X>=7&&X<=13)c='#3a2a30';if(c&&o.blink&&k==='e')c=pal.s;if(c)q(cx+x,cy+y,c)}}
     else if(dir==='f'){/* kasvot ovat samat kuin seisovalla hahmolla, kypärä painuu katseen mukana */const U=pxUkko({hel:h,look:o.look,beard:o.beard,skin:o.skin,glasses:o.glasses,fringe:o.fringe,stache:o.stache,eyes:o.eyes||(o.dry?'open':'focus'),mouth:o.mouth||(o.dry?'smile':back?'flat':'grit'),blink:o.blink,lookDir:o.lookDir}).g,dn=lin&&!car?2:o.dry?0:1;
-      for(let y=7;y<17;y++)for(let x=4;x<20;x++){const c=U[y+5][x+8];if(c&&y-dn<14)q(cx+x-12,cy+y-9-(y>12?0:0),c)}
+      for(let y=7;y<17;y++)for(let x=4;x<20;x++){const c=U[y+5][x+8];if(c&&y<16)q(cx+x-12,cy+y-9-(y>12?0:0),c)}
       for(let y=0;y<7;y++)for(let x=0;x<24;x++){const c=U[y+5][x+8];if(c)q(cx+x-12,cy+y-9+dn,c)}}
     else{const HK=PXUK.slice(0,7).concat(['.....rRRRRRRRRRRRr.....','.....rRRRRRRRRRRRr.....','....srRRRRRRRRRRRrt....','....srRRRRRRRRRRRrt....','.....rrRRRRRRRRRrr.....','......rrrRRRRRrrr......','.......utttttttu.......','........uuuuuuu........']);
       HK.forEach((r,y)=>{for(let x=0;x<r.length;x++){const c=pal[r[x]];if(c)q(cx+x-12,cy+y-9,c)}});for(const x of[6,17])for(let y=7;y<12;y++)q(cx+x-12,cy+y-9,'#3a2a30')}
     if(suit)for(let a=0;a<72;a++)q(cx+Math.cos(a/72*tau)*12,cy+Math.sin(a/72*tau)*11.5,'#dfe8ee')});
-  const arm=(sd,hand,z)=>{const sh=[chest[0]-Math.sin(lean)*1.5,chest[1]+sd*6.2,chest[2]-Math.cos(lean)*1.5],el=mix(sh,hand,.5);const len=Math.hypot(...sh.map((v,i)=>v-hand[i])),b=Math.sqrt(Math.max(0,49-len*len/4))*.7;el[1]+=sd*b*.7;el[0]-=b*.5;el[2]-=b*.3;
+  const arm=(sd,hand,z)=>{const sh=dn([chest[0],chest[1]+sd*6.4,chest[2]],bent?(dir==='f'?5:3):5.2),el=mix(sh,hand,.5);const len=Math.hypot(...sh.map((v,i)=>v-hand[i])),b=Math.sqrt(Math.max(0,49-len*len/4))*.7;el[1]+=sd*b*.7;el[0]-=b*.5;el[2]-=b*.3;
     add(z,()=>{if(tee){cap(sh,el,2.7,2.3,SK[1]);cap(sh,el,3.6,3.3,HV,{a:-9,b:.62});cap(el,hand,2.3,2.1,SK[1])}else{cap(sh,el,3.5,3.1,HV);cap(el,hand,3.1,2.8,HV);cap(sh,el,3.6,3.3,RF,{a:.5,b:.85,flat:true})}
       const[x,y]=P(hand);L.ell(x,y,2.8,2.6,GL);L.px(x+1,y+1,'#e8c83a')})};
   if(car){/* lauta kannossa kyljellä */const hl=(o.len||24),e0=P([-hl*.8,8,12]),e1=P([hl*.8,8,14]),z=dir==='s'?3.4:dir==='f'?1:-1;add(z,()=>{L.line(e0[0],e0[1]+1.6,e1[0],e1[1]+1.6,2.6,'#a3a298');L.line(...e0,...e1,2.6,'#dcdcd2')});arm(1,[3,8,14],z+.2);arm(-1,[2,-8,12],dir==='s'?-.6:.1)}
@@ -2969,7 +2971,7 @@ function pxRig(kind,dir,w,st,o){
     add(z-.1,()=>{if(kn>.6){const b=P([13,-3,0]);L.ell(b[0],b[1],8,3.6,suit?'#a8a8ae':'#a4a7a1');L.ell(b[0]-1,b[1]-.8,5,1.8,suit?'#c6c6ca':'#c9cbc5',{flat:true})}const p=L.shape(0,0,0,0,()=>false,HV);for(let i=0;i<9;i++){const a=P([rb[0],rb[1],rb[2]+i*4.2]),b=P([rb[0],rb[1],rb[2]+i*4.2+3.4]);L.line(a[0],a[1],b[0],b[1],2.6,i%2?'#f6f4ee':'#e0382c',{part:p})}});
     arm(-1,[rb[0]-.5,rb[1]+.5,rh+17-kn*3],z);add(z+.25,()=>{const[x,y]=P([tr[0]+2,tr[1],tr[2]-2]);L.rr(x-4.5,y-1,9,2.4,.6,'#c3cad0');L.line(x,y-1,x,y-3,1.4,'#8a5a2c')});arm(1,tr,z+.3)}
   else if(kind==='jal'){/* selkäsumutin: suutin pyyhkii kaaressa ja toinen käsi pumppaa */
-    const zt=dir==='b'?3:dir==='f'?-1:.1,z=dir==='b'?-8:dir==='f'?11:3,bk=[hip[0]-8,sway,18],bt=[chest[0]-9,sway,29];
+    const zt=dir==='b'?3:dir==='f'?-1:.1,z=dir==='b'?-8:dir==='f'?11:3,bk=[hip[0]-8,sway,18],bt=[chest[0]-9,sway,26];
     add(zt,()=>{cap(bk,bt,5,5,'#efece4');cap(bk,mix(bk,bt,.1),5,5,'#f07a22');const[x,y]=P(bt);L.rr(x-2,y-7,4,3,1,'#2b3034')});
     const so=dir==='b'?11:0,h1=[10,4.5+so*.6+sw*3,17],tp=[27,so+sw*(so?8:12),9];add(z,()=>{const a=P(h1),b=P(tp);L.line(...a,...b,1.7,'#2f3238');L.ell(b[0],b[1],1.7,1.7,'#f07a22');
       if(!o.dry)for(let i=0;i<15;i++){const t=((i*3+w*2)%15)/15,q=P([tp[0]+1+t*7,tp[1]+((i*7)%9-4)*(.4+t*1.3),tp[2]*(1-t)]);L.px(q[0],q[1],i%3?'#d8efff':'#8cc8f0',900)}});
@@ -2990,7 +2992,7 @@ function pxRig(kind,dir,w,st,o){
 function pxRigAt(g,kind,look,fc,w,st,x,y,s){x=Math.round(x);y=Math.round(y);const dir=fc==='r'||fc==='l'?'s':fc,o=Object.assign({},look);delete o.tool;if(PI()===1||PI()===2)o.suit=1;
   const key='rig|'+kind+dir+(fc==='l'?1:0)+w+'|'+st+JSON.stringify(o);let c=PXC.get(key);if(!c){if(PXC.size>2200)PXC.clear();c=pxToCanvas(pxRig(kind,dir,w,st,o),fc==='l');PXC.set(key,c)}
   const dx=x-(fc==='l'?PXR.w-1-PXR.x:PXR.x),dy=y-PXR.y;pxShadowE(g,x+(fc==='r'?3:fc==='l'?-3:0),y,11,3);g.drawImage(c,dx,dy);HD.cast(c,x,y,dx,dy);if(job&&y>pad&&x>pad&&x<pad+N*cs&&ph[Math.min(N-1,(y-pad)/cs|0)*N+Math.min(N-1,(x-pad)/cs|0)]===1){/* saappaat uppoavat kuraan */const q=st>=0?st%4>1?1:-1:0;for(const a of[-1,1]){const X=x+a*(dir==='s'?4:5),Y=y+(a===q?0:1);pxR(g,X-4,Y,9,1,'#8b8e89');pxR(g,X-3,Y+1,7,1,'#b9bcb6')}}
-  if(s)pxBubble(g,s,x,y-42)}
+  if(s)pxBubble(g,s,x,y-44)}
 /* peruuttavan hahmon katse on poispäin liikkeestä; pieni hystereesi estää välkkymisen */
 function pxFace(s,w){if(!s.fc){s.fc=w;s.ft=pxT;return w}if(w===s.fc||pxT-(s.ft||0)<.34)return s.fc;const op={f:'b',b:'f',l:'r',r:'l'};if(op[w]===s.fc){/* puolikierros sivun (tai edestä) kautta */s.fc=w==='l'||w==='r'?'f':(s.bx||0)<0?'l':'r';s.ft=pxT-.24}else{s.fc=w;s.ft=pxT}return s.fc}
 function pxBackFace(s,dx,dy){const n=Math.hypot(dx,dy);if(n>.05){const e=Math.min(1,n*.12);s.bx=(s.bx||0)*(1-e)-dx/n*e;s.by=(s.by||0)*(1-e)-dy/n*e}
