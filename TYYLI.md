@@ -77,6 +77,8 @@ Kypärän väri kertoo tehtävän:
 - Ilmeet vaihtuvat tilanteen mukaan: keskittynyt työssä, hikoilu kiireessä, "!" kun porukka on jäljessä, iloinen juhlissa.
 - Animaatiot ovat eläviä: kävely, työliike, odotellessa venyttely ja vilkuilu, urakan lopussa juhlat ja kaljalle lähtö.
 - Linjaari, kolamies, levittäjä, korkomies, jälkihoitaja ja sirottelija piirretään samalla nivelletyllä mallilla (`pxRig`) edestä, takaa ja sivulta. Saappaissa on kuraroiskeita, ja ne uppoavat märkään betoniin. Työliikkeessä ja peruuttaessa on 8 kuvaa, ja katse on poispäin kulkusuunnasta.
+- Myös muut ihmiset käyttävät samaa mallia (`pxRig`, kind `act`): Bossman, työnjohtaja, pumppari, ohikulkijat, asukkaat ja porukan juhlat. `o.act` on teko (`free`, `cup`, `mega`, `rc`, `wave`, `fist`, `cheer`, `pump`, `clap`, `toast`, `hips`, `stretch`) ja `o.hold` se, mitä kädessä on. Siviilivaatteet tulevat `pxRegCiv`-taulusta.
+- Eläimillä on nivelletyt jalat, niska, pää ja häntä. Nelijalkaisen mitat ovat taulussa `LVQ`, ja muut lajit piirtää `lvOdd`. Asennot ovat `idle`, `look`, `walk`, `hop` ja `eat`.
 - Ei pulleita naamoja tai isoja silmiä (ne tekevät pelistä lastenpelin).
 
 ## Ajoneuvot
