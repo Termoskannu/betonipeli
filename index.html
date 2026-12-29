@@ -543,6 +543,16 @@ body:has(#coach:not([hidden]):not(.min)) #hdflow{opacity:0}
 #hdcmp button::after{content:'';position:absolute;inset:-6px -3px}
 #hdcmp button.off{text-decoration:line-through;opacity:.65}
 #hdcmp button:focus-visible,#splash button:focus-visible{outline:3px solid #ffc21a;outline-offset:2px}
+/* letkun tukos */
+#tukos{position:fixed;z-index:4;left:50%;top:calc(104px + env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,calc(100% - 20px));box-sizing:border-box;padding:12px;background:#2e231e;border:3px solid #2b1d1a;border-radius:8px;box-shadow:0 5px 0 #1e120c,0 12px 30px rgba(0,0,0,.45);color:#fff6dc;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tukos[hidden]{display:none}
+#tukos .tkh{display:flex;justify-content:space-between;align-items:center;font-weight:900;font-size:19px;color:#ffc21a}
+#tukos .tkn{display:flex;gap:5px}#tukos .tkn i{width:13px;height:13px;border:2px solid #1e120c;border-radius:3px;background:#5a463c}#tukos .tkn i.ok{background:#7af09a}
+#tukos p{margin:4px 0 8px;min-height:38px;font-size:14px;line-height:19px}#tukos p.m{font-weight:900;font-size:17px;line-height:38px}
+#tukos .tkp{position:relative;height:46px;border:3px solid #1e120c;border-radius:6px;overflow:hidden;background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0) 35%,rgba(0,0,0,.32)),linear-gradient(90deg,#d9412b 0 10%,#4fc46a 10% 30%,#8d969c 30% 70%,#4fc46a 70% 90%,#d9412b 90%)}
+#tukos .tkp b{position:absolute;top:50%;left:0;width:38px;height:34px;margin:-17px 0 0 -19px;border:3px solid #3a3438;border-radius:44% 56% 48% 52%/55% 46% 54% 45%;background:radial-gradient(circle at 35% 30%,#d8dad4 0 14%,#a9aca5 15% 55%,#7d807b 56%)}
+#tukos button{width:100%;margin-top:10px;min-height:56px;border:3px solid #1e120c;border-radius:8px;background:#ffc21a;color:#2b1d1a;font:900 18px Archivo,system-ui,sans-serif;box-shadow:0 4px 0 #1e120c;cursor:pointer;touch-action:manipulation}
+#tukos button:active{transform:translateY(3px);box-shadow:0 1px 0 #1e120c}#tukos button:focus-visible{outline:3px solid #fff6dc;outline-offset:2px}
 body.demo #mapB,body.demo #openB,body.demo #goalB{display:none}
 #tools.six .tool.tool{font-size:10.5px;letter-spacing:-.01em}
 #ph5:not([hidden])~.ph,.phases:has(#ph5:not([hidden])) .ph.ph{padding:2px 4px 4px;font-size:8.5px;letter-spacing:-.03em}
@@ -1837,6 +1847,7 @@ function endJob(){
   job=null;genOffers();save();
 }
 function act(k,t,a,me){
+  if(t===0&&TUKOS.on())return;/* tukkeutuneesta letkusta ei tule betonia */
   const rs=rainState();
   if(rs==='rain'&&cov[k]){if(me&&now-wetMsgT>1.2){wetMsgT=now;const[x,y]=cellXY(k);addFloat(x,y,'Peitetty','#9cc4ff')}return}
   if(t===4&&rw[k]&&ph[k]>=1&&ph[k]<=3){
@@ -2086,7 +2097,7 @@ function updHelpers(dt){
       const dy=N+2.5-h.y;if(dy<=0.05){h.gone=1;continue}
       const sp=Math.min(dy,dt*(h.mach?1.8:2.4));h.y+=sp;h.a=Math.PI/2;h.phs+=sp*6;continue}
     if(h.role===3){korkomies(h,dt);continue}
-    if(h.role===0&&behind()){h.t=-1;h.phs+=dt*2;continue}
+    if(h.role===0&&(TUKOS.on()||behind())){h.t=-1;h.phs+=dt*2;continue}
     if((h.t<0&&!(h.nx>now))||(h.t>=0&&(!valid(h,h.t)||((h.role<2||h.role===4)&&Math.random()<dt)))){h.t=pickTarget(h);h.nx=h.t<0?now+0.3:0}
     if(h.t<0){h.phs+=dt*2;continue}
     const tx=h.t%N+.5,ty=((h.t/N)|0)+.5,dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy);
@@ -2184,6 +2195,32 @@ function passerby(dt){
 /* jalanjäljet tasoon: kengänpohja ja korko, haalistuvat korjauksen edetessä */
 /* pumppuauto ja puomi ovat työmaalla levityksen ajan */
 const pumping=()=>{const s0=stats();return job&&s0.a<s0.L&&pad>=18};
+/* ===== TUKOS: letku tukkeutuu kerran, kun osuus job.tukos laatasta on levitetty (toistaiseksi vain näytösvalussa, ks. HD.SHOW) =====
+   Pumpulla ajetaan vuorotellen eteen ja taakse, kunnes möykky murenee. Levitys seisoo sen ajan, muu porukka jatkaa.
+   job.tk: x = möykyn paikka putkessa 0..1, v = suunta, n = onnistuneet vaihdot */
+const TUKOS={need:4,el:null,help:'Aja pumppua edestakaisin: vaihda suunta, kun möykky on vihreällä.',
+  on:()=>!!(job&&job.tk&&!job.tk.done),
+  dom(){if(this.el)return this.el;const e=this.el=document.createElement('div');e.id='tukos';e.hidden=true;e.setAttribute('role','group');e.setAttribute('aria-label','Letkun tukos');
+    e.innerHTML='<div class="tkh"><span>Tukos letkussa!</span><span class="tkn">'+'<i></i>'.repeat(this.need)+'</span></div><p aria-live="polite"></p><div class="tkp"><b></b></div><button>Vaihda suunta</button>';
+    document.body.appendChild(e);const b=e.querySelector('button');b.addEventListener('pointerdown',q=>{if(!q.isPrimary)return;audioInit();this.hit()});b.addEventListener('click',q=>{if(!q.detail)this.hit()});/* näppäimistö */return e},
+  /* palaute näkyy hetken ohjeen paikalla */
+  msg(t,c){const m=this.el.querySelector('p');m.textContent=t||this.help;m.style.color=c||'';m.classList.toggle('m',!!t);this.mt=t?1.3:0},
+  tick(dt){const live=job&&job.tukos&&!HD.attract&&!finishing&&view==='site'&&!HD.hold();
+    if(live&&!job.tk){const s=stats();if(s.a>=s.L*job.tukos&&s.a<s.L)this.start()}
+    const show=!!(live&&this.on());if(this.el&&this.el.hidden===show)this.el.hidden=!show;if(!show||!$('modal').hidden)return;
+    const k=job.tk;if(this.mt>0&&(this.mt-=dt)<=0)this.msg();
+    if(k.w>0)k.w-=dt;else k.x+=k.v*dt*(.46+.05*k.n);/* alussa möykky odottaa, että ohjeen ehtii lukea */
+    if(k.x<=.04||k.x>=.96){k.x=k.x<.5?.04:.96;k.v=-k.v;k.n=Math.max(0,k.n-1);this.msg('Liikaa painetta!','#ff9a86');SFX.korkoBad();HD.kick(0,.25);this.ui()}
+    const b=this.el.querySelector('b');b.style.left=(k.x*100).toFixed(2)+'%';b.style.transform='scale('+(1-k.n*.15)+') rotate('+Math.round(k.x*300)+'deg)'},
+  start(){this.dom();job.tk={x:.5,v:1,n:0,w:2.5};this.msg();this.ui();nburst(.5,'lowpass',240,.5);beep(90,.45,'sawtooth',.12,0,45);buzz([60,40,60]);HD.kick(0,.5)},
+  ui(){this.el.querySelectorAll('.tkn i').forEach((e,i)=>e.classList.toggle('ok',i<job.tk.n))},
+  hit(){if(!this.on()||this.el.hidden||job.tk.w>0)return;const k=job.tk,ok=k.v>0?k.x>=.7&&k.x<=.9:k.x>=.1&&k.x<=.3;k.v=-k.v;
+    if(!ok){this.msg('Liian aikaisin, odota vihreää','#ffd27a');SFX.wet();return}
+    k.n++;this.ui();if(k.n>=this.need){this.open();return}
+    this.msg(['Möykky liikahti!','Murenee!','Vielä kerran!'][k.n-1],'#9cf0a8');beep(300+k.n*110,.1,'triangle',.12);nburst(.12,'lowpass',500,.25);buzz(20)},
+  /* tukos aukeaa: letkun päästä roiskahtaa */
+  open(){job.tk.done=1;this.el.hidden=true;const t=pxBoomTarget(),x=t?t.x:W/2,y=t?t.y:W/2;SFX.win();nburst(.5,'lowpass',700,.5);HD.kick(.5,.5);addFloat(x,y-34,'Tukos aukesi!','#9cf0a8');
+    for(let q=0;q<26;q++){const a=Math.random()*7,v=30+Math.random()*110;fx.push({k:'blob',x,y,h:8,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.6,vh:70+Math.random()*130,t:0,life:.8,r:2+Math.random()*3,c:q%3?'#8d9396':'#b4b7b0'})}}};
 /* ilmoitusnauha pikselikehyksellä yläpalkkien alla */
 let banT=-1;/* milloin nauha viimeksi näkyi: Bossman väistää sitä */
 function cBanner(g,txt,col,y){banT=pxT;g.font='900 14px Archivo,system-ui,sans-serif';const w=Math.round(Math.min(VW-16,g.measureText(txt).width+30)),x=Math.round((W-w)/2);y=Math.round(y+Math.sin(now*4)*1.5);
@@ -3910,9 +3947,11 @@ function pxTrucks(g,list){
   if(s.a<=0)return;
   const px=TX+82,py=TY+80,q0=pxBossS2;pxTrack(q0,px,py);const bx=pxBoomE?pxBoomE[0]:px;
   /* peukalot sauvoilla, kun kura kulkee tai puomi liikkuu; katse seuraa puomin päätä */const[op]=pxIdle(q0,false),on=s.on>.4||(s.a>0&&s.a<1)?1:0;
-  list.push({y:py,f:()=>pxRigAt(g,'act',Object.assign({hel:'#e9edf0',look:1,beard:true,act:'rc',on,lookDir:bx<px?-1:1},op.blink?{blink:1}:{}),'f',on?(pxT*7|0)%8:(pxT*2|0)%8,-1,px,py,q0)})}
+  list.push({y:py,f:()=>pxRigAt(g,'act',Object.assign({hel:'#e9edf0',look:1,beard:true,act:'rc',on,lookDir:bx<px?-1:1},op.blink?{blink:1}:{}),'f',on?(pxT*7|0)%8:(pxT*2|0)%8,-1,px,py,q0)});
+  if(TUKOS.on())list.push({y:1e6,f:()=>pxSpeech(g,px,py-50,'Tukos!',1)})}
 let pxBossS2={px:null,py:null,walk:0,seed:3,emo:null,nx:5,flip:0,mv:0,act:null,sw:0},pxBoomE=null,pxPour=[];
-function pxBoomTarget(){
+function pxBoomTarget(){const t=pxBoomTarget0();if(t&&TUKOS.on())t.on=false;return t}
+function pxBoomTarget0(){
   if(tool===0&&!finishing&&(down||!helpers.some(h=>!h.gone&&!h.leaving&&h.role===0)))return{x:worker.x,y:worker.y,hose:0,on:down};
   const[TX,TY]=pxTruckXY(),tx=TX+PXTRK.tx,ty=TY+PXTRK.ty;let tg=null,bd=Infinity;
   for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=hX(h),y=pad+h.y*cs,d=Math.hypot(x-tx,y-ty);if(d<bd){bd=d;const s=pxState(h);tg={h,x,y,hose:!h.mach,flip:s.fc==='l',on:!h.mach?(s.mv<0.3&&h.t>=0):1}}}
@@ -4328,7 +4367,7 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
     if(D>.25&&q%2===0)this.vo(F(r),t,s*1.2,'sawtooth',.05*hdSm(.25,.8,D),420+900*D,.006);if(D>.6&&q%8>=6)this.vo(F(c[3]+(q%2?12:13)),t,s*.9,'square',.02*hdSm(.6,1,D),2600,.005,1);
     if(I>.55)for(const e of G.me)if(e[0]===n%64){const v=.045*hdSm(.5,.8,I);this.vo(F(e[1]-12),t,s*e[2]*1.05,'sawtooth',v,1500,.05,1);this.vo(F(e[1]),t,s*e[2]*1.05,'triangle',v*1.1,2600,.04,1)}},
   /* ---- näytösvalut: oma tilapäinen tila, oikeaan tallennukseen ei kosketa ---- */
-  SHOW:{ilta:{n:'Iltavalu',pres:0,f:{n:'Iltavalu',size:10,g:'#5d8a3a',cls:1,minQ:80,pay:2400,time:240,wx:'norm',h0:18.4,h1:22.3}},
+  SHOW:{ilta:{n:'Iltavalu',pres:0,f:{n:'Iltavalu',size:10,g:'#5d8a3a',cls:1,minQ:80,pay:2400,time:240,wx:'norm',h0:18.4,h1:22.3,tukos:.4}},
     myrsky:{n:'Myrsky-yö',pres:0,f:{n:'Myrsky-yö',size:11,g:'#6f7273',cls:1,minQ:70,pay:4200,time:300,tr:true,wx:'sade',h0:23.4,h1:29.8}},
     kuu:{n:'Kuun kaista',pres:1,f:{n:'Kuun kaista',size:10,g:'#8e9096',cls:1,minQ:80,pay:9000,time:260,tr:true,wx:'norm'}},
     sirote:{n:'Sirotelattia',pres:0,f:{n:'Varastohalli',size:9,g:'#6f7273',cls:1,minQ:80,pay:3600,time:260,tr:true,pad:true,wx:'norm',h0:9,h1:20}}},
@@ -6206,7 +6245,7 @@ let prev=performance.now(),uiT=0,saveT=0;
 function loop(t){
   const dt=Math.min(0.05,Math.max(0,(t-prev)/1000));HD.perf((t-prev)/1000);prev=t;
   HD.tick(dt);HD.music(dt);if(!HD.keep)simMap(dt);slipTick(dt);
-  if(job&&!finishing&&view==='site'&&!HD.hold())siteTick(dt);
+  if(job&&!finishing&&view==='site'&&!HD.hold())siteTick(dt);TUKOS.tick(dt);
   for(const f of floats)f.t+=dt*1.2;floats=floats.filter(f=>f.t<1);fxTick(dt);
   for(const m of mist)m.t+=dt*2;mist=mist.filter(m=>m.t<1);
   for(const q of splats){q.t+=dt*2.5;q.x+=q.vx*dt;q.y+=q.vy*dt}splats=splats.filter(q=>q.t<1);
