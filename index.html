@@ -1555,7 +1555,7 @@ Object.assign(M3P,{puu(K,w,h,[q,k,rg='EU'],z){const s=q*z,x=w/2,y=h-s*.18;if(rg=
 /* yhteiset piirtoapurit: ympäristö valun aikana (tsPre) ja valmis kohde (tsFin) */
 const tsHex=(()=>{const m=new Map();return c=>{if(typeof c!=='string')return c;let v=m.get(c);if(!v)m.set(c,v=pxH(c));return v}})();
 /* laatan reunus on valmiissa kohteessa ohut reunakivi eikä muottilauta */
-const thCurb=()=>thDone()&&(!!TS[THK]||['airport','junction','playground','garage'].includes(THK));
+const thCurb=()=>thDone()&&(!!TS[THK]||['airport','junction','playground','garage','dam','harbour'].includes(THK));
 let TSG=()=>'#6cab48';
 function tsPre(P,T){const s=TS[THK],{spr,U,V,w,h,sx0,sy0,SW,fill,sand,grass,tree}=T;TSG=grass;
   fill((x,y)=>{if(y<sy0-6+(pxVn(x,1,14,60)-.5)*12)return sand(x,y);const c=s.bg&&s.bg(x,y,(x+.5-sx0)/SW,(y+.5-sy0)/SW,T);return c?tsHex(c):grass(x,y)});
@@ -1570,7 +1570,9 @@ let TSE=null;function tsReuna(SW,sisa){const k=[THK,SW,VW,VH,(pxJob()||{}).reg,p
   for(let y=0;y<SW;y++)for(let x=0;x<SW;x++)if(m[y*SW+x])d[(y+1)*W+x+1]=99;if(sisa||THF)d.fill(99);else{for(let y=1;y<=SW;y++)for(let x=1;x<=SW;x++){const i=y*W+x;if(!d[i])continue;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(!d[i+b*W+a]&&!vesi(x-1+a*6,y-1+b*6))d[i]=1}
     for(let y=1;y<=SW;y++)for(let x=1;x<=SW;x++){const i=y*W+x;if(d[i])d[i]=Math.min(d[i],(d[i-1]||98)+1,(d[i-W]||98)+1)}for(let y=SW;y>0;y--)for(let x=SW;x>0;x--){const i=y*W+x;if(d[i])d[i]=Math.min(d[i],(d[i+1]||98)+1,(d[i+W]||98)+1)}}
   const o=new Uint8Array(SW*SW);for(let y=0;y<SW;y++)for(let x=0;x<SW;x++)o[y*SW+x]=d[(y+1)*W+x+1];TSE={k:THF?'':k,d:o};return o}
-function tsFin(H){const s=TS[THK],{S,U,V,R,layer,ground,SW,list}=H,F=TF,sisa=/K\.room/.test(s.fin);let n=0;
+const TSV=(()=>{const v=(f,suora)=>({suora,fin:K=>K.floor(f)}),asf=()=>'#84868e';
+  return{bridge:v(asf,1),dam:v(asf,1),harbour:v(()=>null,1),airport:v(asf),junction:v(asf),moonpad:v(()=>null),playground:v(FL.til(24,'#c8c0b2','#bab2a4','#968e80')),garage:v(()=>null,1),terrace:v((u,v,x,y)=>FL.til(26,'#d8b896','#ccaa88','#a08466')(u,v,x,y))}})();
+function tsFin(H){const s=TS[THK]||TSV[THK],{S,U,V,R,layer,ground,SW,list}=H,F=TF,sisa=s.suora||/K\.room/.test(s.fin);let n=0;
   /* laatan alle palautetaan maiseman oma maa, ja yläreuna häipyy hiekkaan */
   if(!s.m3&&pxBG)ground(()=>{const c=pxCanvas(VW,VH),q=c.getContext('2d'),y0=pad+OY-14;q.drawImage(pxBG.cv,0,0);q.clearRect(0,0,VW,y0);q.globalCompositeOperation='destination-out';for(let i=0;i<12;i++){q.fillStyle='rgba(0,0,0,'+(1-i/12)+')';q.fillRect(0,y0+i,VW,1)}H.g().drawImage(c,-OX,-OY)});
   const K={H,z:SW/346,p(q,u,v,o){const[a,b,f]=thProp(q);if(!THF&&!HDCALM&&lvParty(q)){lvCheer(list,H.g(),q,U(u)-(a>>1),V(v)-b,o&&o.z!=null?V(o.z):V(v));return}const e=m3Esine(q);if(e){H.malli(e,U(u)-(a>>1),V(v)-b,o&&o.z!=null?V(o.z):V(v));return}S('ts'+q,a,b,U(u)-(a>>1),V(v)-b,f,o&&o.z!=null?V(o.z):V(v))},
@@ -2598,7 +2600,7 @@ function thClip(g){thMask();g.globalCompositeOperation='destination-in';g.drawIm
 /* urakan lopussa porukka juhlii laatan takana, jotta valmis kohde näkyy */
 const thPartyXY=i=>[Math.round(pad+cs+i%7*(N*cs-2*cs)/6),pad-10-(i/7|0)*16];
 /* muottilauta maskin reunaa pitkin */
-function thBoards(P,sx0,sy0,steel){if(thDone()&&TS[THK]&&TS[THK].m3)return;const SW=N*cs,m=thMask(),BW=thCurb()?2:6,Q=BW+2,W=SW+2*Q,D=new Uint8Array(W*W).fill(99);let fr=[];
+function thBoards(P,sx0,sy0,steel){if(thDone()&&(TS[THK]&&TS[THK].m3||['moonpad','terrace'].includes(THK)))return;const SW=N*cs,m=thMask(),BW=thCurb()?2:6,Q=BW+2,W=SW+2*Q,D=new Uint8Array(W*W).fill(99);let fr=[];
   for(let y=0;y<SW;y++)for(let x=0;x<SW;x++)if(m[y*SW+x]){D[(y+Q)*W+x+Q]=0;fr.push([x+Q,y+Q])}
   for(let d=1;d<=BW;d++){const nx=[];for(const[x,y]of fr)for(const[a,b]of(d%2?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]])){const X=x+a,Y=y+b;if(X<0||Y<0||X>=W||Y>=W||D[Y*W+X]<=d)continue;D[Y*W+X]=d;nx.push([X,Y])}fr=nx}
   const bare=thCurb();const C=bare?['#8e918c','#d6d4c8']:steel?['#4a1e18','#8a3226','#b8452f','#d2604a','#b8452f','#4a1e18']:['#5a3418','#b07a40','#d29a5a','#d29a5a','#eab878','#5a3418'];
@@ -2795,7 +2797,7 @@ function thList(list,g){if(!THK)return;if(!thDone())list.push({y:-5000,f:()=>thS
   const ground=f=>layer('maa'+(gn++||''),-9999,f),varjot=()=>{if(shd.length)layer('varjot',-8000,()=>{for(const[c,x,y]of shd)g.drawImage(c,x,y)})};let gn=0;
   const carS=(key,x,y,c,vert,up)=>S('car'+key,vert?20:34,vert?34:20,x,y,L=>{if(vert){const q=v=>up?v:34-v;L.rr(1,1,18,32,5,c);L.rr(3.5,Math.min(q(9),q(15)),13,6,2,'#2f4454');L.rr(3.5,Math.min(q(24),q(28)),13,4,1.5,'#2f4454');L.rr(4,Math.min(q(15.6),q(23.4)),12,7.6,1,pxLit(c,.2));for(const u of[3,13])L.rr(u,Math.min(q(1.4),q(3.6)),4,2,.5,'#fff6c8',{flat:true})}else{L.rr(1,1,32,18,5,c);L.rr(20,3.5,6,13,2,'#2f4454');L.rr(6,3.5,4,13,1.5,'#2f4454')}});
   const malli=(e,x,y,yy)=>{shd.push([e.sh,x-M3M,y-M3M]);list.push({y:yy,f:()=>{HD.castFlat(e.im,x-M3M,y-M3M,8);g.drawImage(e.im,x-M3M,y-M3M)}})};
-  if(TS[THK]){if(thDone()){tsFin({malli,S,U,V,R,layer,ground,SW,list,g:()=>g});varjot()}return}
+  if(TS[THK]){if(thDone()){tsFin({malli,S,U,V,R,layer,ground,SW,list,g:()=>g});varjot()}return}if(thDone()&&TSV[THK])tsFin({malli,S,U,V,R,layer,ground,SW,list,g:()=>g});
   if(THK==='bridge'){
     const L0=U(.285),R0=U(.715);
     if(thDone())ground(()=>{for(const x of[L0+3,R0-5])R(x,pad-2,2,SW+8,'#f2ede2');for(let y=pad+4;y<pad+SW;y+=26)R(U(.5)-1,y,4,14,'#ffd24a');for(const v of[.33,.66])R(L0,V(v),R0-L0,2,'#6e706c')});
