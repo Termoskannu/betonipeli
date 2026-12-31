@@ -12,7 +12,7 @@ export class Game {
   bossReady() { return S.pour >= 4 && !E.lvlLock(Math.min(S.site + 1, SITES.length - 1)); }
   newPour(boss) {
     if (boss === undefined) boss = this.bossReady() && !S.fails; this.boss = !!boss; this.filler = S.pour >= 4 && !boss; this.first = S.site === 0 && !S.runs;
-    this.phases = this.first ? [0, 1, 2, 3, 4].slice(0, S.pour + 1) : [0, 1, 2, 3, 4]; const y = this.yard; y.slab.reset(); y.clearFlags(); y.korko(null); this.q = { k: 0, kn: 0, g: 0 }; this.cond = null; this.rushLeft = 0;
+    this.phases = this.first ? [0, 1, 2, 3, 4].slice(0, S.pour + 1) : [0, 1, 2, 3, 4]; const y = this.yard; y.slab.reset(); y.clearFlags(); y.korko(null); this.q = { k: 0, kn: 0, g: 0 }; this.own = 0; this.cond = null; this.rushLeft = 0;
     if (!boss && S.site >= 3 && Math.random() < .28 + Math.min(.2, S.site * .012)) { this.cond = pick(S.site >= 5 ? ['sade', 'helle', 'tuuli', 'kiire'] : ['sade', 'tuuli']); if (E.chapOf(S.site).space && this.cond === 'sade') this.cond = 'tuuli'; }
     if (this.cond === 'kiire') this.rushLeft = CONDS.kiire.rush; this.rushOk = this.cond === 'kiire';
     y.fx.weather(this.cond === 'sade' ? 'sade' : y.M.snow ? 'lumi' : null); this.time = E.bossTime(); this.mode = 'work'; this.modeT = 0; this.pi = -1; this.stuck = 0;
@@ -49,20 +49,20 @@ export class Game {
     this.tip = [Math.max(-3.1, Math.min(3.1, x)), Math.max(-2.3, Math.min(2.3, z))]; const now = performance.now();
     if (down) this.last = [x, z]; else { const d = Math.hypot(x - this.last[0], z - this.last[1]); if (d < .32) return; this.last = [x, z]; } if (now - (this.lastHit || 0) < 62) return; this.lastHit = now; this.combo = Math.min(1, this.combo + .045);
     const w = this.work(); let k = 1 + this.combo; const crit = Math.random() < .045; if (crit) k *= 6; if (this.ph === 3 && this.gl && this.gT > 0 && Math.hypot(x - this.gl[0], z - this.gl[1]) < 1.15) { k *= 3; this.q.g++; this.gT -= .45; this.ui.float(x, z, 'Kiilto!', 'gold'); sfx.good(); }
-    this.yard.slab.brush(x, z, Math.min(.16, E.handPow(this.ph) * k / w)); this.fxHit(x, z); sfx.tap(this.ph); if (crit) { sfx.crit(); vib(15); this.ui.float(x, z, 'Täysosuma!', 'gold'); this.hooks.shake(.12); }
+    const f0 = this.yard.slab.frac; this.yard.slab.brush(x, z, Math.min(.16, E.handPow(this.ph) * k / w)); this.own += Math.max(0, this.yard.slab.frac - f0); this.fxHit(x, z); sfx.tap(this.ph); if (crit) { sfx.crit(); vib(15); this.ui.float(x, z, 'Täysosuma!', 'gold'); this.hooks.shake(.12); }
   }
   fxHit(x, z) { const f = this.yard.fx, Z = z + .9; if (this.ph === 0) { f.splat(x, Z); f.splat(x, Z); } else if (this.ph === 4) for (let i = 0; i < 4; i++) f.spray(x, .8, Z - .4); else f.one(x, .3, Z, (Math.random() - .5) * 2, 1.4, (Math.random() - .5) * 2, .045, .4, '#c9cfcf'); }
   tapKorko() {
-    if (this.cyc < .25) return; const e = Math.abs(this.cyc - HIT), w = E.korkoWin(), p = this.pts[this.k];
+    if (this.cyc < .25) return; this.hooks.press?.(); const e = Math.abs(this.cyc - HIT), w = E.korkoWin(), p = this.pts[this.k];
     if (e <= w) { this.ui.float(p[0], p[1], 'Täydellinen!', 'gold'); sfx.perfect(this.k); vib(20); E.stat('perf'); this.yard.fx.burst(p[0], .4, p[1] + .9, 10, ['#ffc21a', '#fff6d0', '#1fbf62'], 1.8, .06, 3); this.take(1); }
     else if (e <= w * 2.4) { this.ui.float(p[0], p[1], 'Hyvä', 'ok'); sfx.good(); this.take(.6); }
     else { this.ui.float(p[0], p[1], this.cyc < HIT ? 'Liian aikaisin' : 'Liian myöhään', 'bad'); sfx.miss(); this.cyc = -.3; }
   }
-  take(q, auto) { const p = this.pts[this.k]; this.q.k += q; this.q.kn++; this.yard.slab.pad(p[0], p[1]); this.yard.flag(this.k, p); if (auto) sfx.phase(); this.k++; this.prog = 0; this.cyc = -.22; if (this.k >= this.pts.length) { this.yard.korko(null); this.k = this.pts.length - 1; this.prog = 1; this.next(); } }
+  take(q, auto) { const p = this.pts[this.k]; this.q.k += q; this.q.kn++; this.yard.slab.pad(p[0], p[1]); this.yard.flag(this.k, p); if (!auto) this.own += 1 / this.pts.length; if (auto) sfx.phase(); this.k++; this.prog = 0; this.cyc = -.22; if (this.k >= this.pts.length) { this.yard.korko(null); this.k = this.pts.length - 1; this.prog = 1; this.next(); } }
   quality() { const k = this.q.kn ? this.q.k / this.q.kn : .6; return Math.min(1, this.phases.includes(3) ? k * .72 + Math.min(1, this.q.g / 3) * .28 : k); }
   /* ---- valun loppu ---- */
   finish() {
-    const y = this.yard, j = S.pour, q = this.quality(), site = S.site; const r = this.res = E.finishPour(q, this.cond, this.rushOk && this.rushLeft > 0, this.filler); this.mode = 'end'; this.modeT = 0; y.clearFlags(); y.fx.coins(0, .9, r.boss ? 26 : 12); sfx.coin(); if (r.bottle >= 0) this.ui.bottle(r.bottle, E.bottleName(r.bottle));
+    const y = this.yard, j = S.pour, q = this.quality(), site = S.site; const r = this.res = E.finishPour(q, this.cond, this.rushOk && this.rushLeft > 0, this.filler); r.own = Math.min(1, this.own / this.phases.length); const ex = r.pay * E.OWN * r.own; S.m += ex; r.pay += ex; if (r.m) r.m += ex; this.mode = 'end'; this.modeT = 0; y.clearFlags(); y.fx.coins(0, .9, r.boss ? 26 : 12); sfx.coin(); if (r.bottle >= 0) this.ui.bottle(r.bottle, E.bottleName(r.bottle));
     if (r.up) this.ui.levelUp(r.up); if (!this.filler && j < 4) y.addPart(j); if (r.boss) { this.mode = 'site'; this.hooks.orbit(1); y.addPart(4); y.boss.mood = 'cheer'; if (!y.boss.on) y.callBoss(6); y.boss.stay = y.boss.t + 5; y.fx.confetti(); sfx.win(); vib([30, 40, 60]); setTimeout(() => this.ui.siteDone(site, r), 1700); } else this.ui.result(r, q); E.save();
   }
   failBoss() { const c = E.failBoss(); this.mode = 'end'; this.modeT = -.8; this.res = {}; this.yard.korko(null); this.yard.boss.mood = 'yell'; this.yard.callBoss(4); sfx.fail(); vib(120); this.hooks.shake(.35); this.ui.bossFail(c); E.save(); }

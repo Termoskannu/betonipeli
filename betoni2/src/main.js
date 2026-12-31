@@ -10,22 +10,35 @@ import { Mini, GAMES } from './mini.js';
 import { WorldMap, POS } from './map.js';
 import { B, MODELS, person, pose, ownCar, rocket, trowel } from './models.js';
 import * as A from './audio.js';
+import { Hands } from './hands.js';
 
 E.load(); E.newDay();
 const cv = $('#cv'), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.06; R.setClearColor(0, 0);
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 1, 140), hemi = new THREE.HemisphereLight('#e2f3ff', '#a08c6c', 1.75), sun = new THREE.DirectionalLight('#fff0d0', 2.9);
 sun.position.set(-9, 15, 8); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -9.5, right: 9.5, top: 9, bottom: -9, near: 2, far: 40 }); sun.shadow.normalBias = .045; sun.shadow.radius = 3; scene.add(hemi, sun);
 let view = 'yard', mini = null, map = null, t = 0, dpr = Math.min(2, devicePixelRatio || 1), shake = 0, orb = 0, orbT = 0, camY = 0, camYT = 0, W = 1, H = 1, free = [0, 0, 1, 1], paused = 0;
-const yard = new Yard(scene), h = { layout, look: () => { yard.look(); }, game: () => game, map: openMap, pause: n => { paused = n; game.pause = n; }, thumb, thumbClear: k => { delete TH[k]; }, project, projObj, putki, practice, restart, double }, ui = new UI(h);
-const game = new Game(yard, ui, { shake: v => { shake = Math.max(shake, v); }, orbit: v => { orbT = v; }, swap, rocket: rocketTrip, mini: (id, god, cb) => runMini(id, { god }, cb) });
+let pov = 0, idle = 0; const yard = new Yard(scene), hands = new Hands(scene), aim = new THREE.Vector3(), H0 = new THREE.Vector3(), cp = new THREE.Vector3(), cl = new THREE.Vector3(), fr = [0, 0, 1, 1]; const h = { layout, look: () => { yard.look(); }, game: () => game, map: openMap, pause: n => { paused = n; game.pause = n; }, thumb, thumbClear: k => { delete TH[k]; }, project, projObj, putki, practice, restart, double, endWork, press: () => { hands.hit = 1; } }, ui = new UI(h);
+const game = new Game(yard, ui, { shake: v => { shake = Math.max(shake, v); }, orbit: v => { orbT = v; }, swap, rocket: rocketTrip, mini: (id, god, cb) => runMini(id, { god }, cb), press: h.press });
 yard.say = (k, m) => { A.sfx.boss(); ui.bossSay(m); };
 
 /* ---- koko ja kamera ---- */
-function layout() { W = innerWidth; H = innerHeight; R.setPixelRatio(dpr); R.setSize(W, H, false); const wide = W >= 860, sh = document.body.classList.contains('min') ? 64 : H * (H <= 730 ? .37 : .41); free = wide ? [0, 60, W - 416, H - 60] : [0, 128, W, H - sh - 58]; cam.aspect = W / H; mini?.resize(W, H); map?.resize(W, H); }
+function layout() { W = innerWidth; H = innerHeight; R.setPixelRatio(dpr); R.setSize(W, H, false); const wide = W >= 860, sh = document.body.classList.contains('min') || document.body.classList.contains('work') ? 64 : H * (H <= 730 ? .37 : .41); free = wide ? [0, 60, W - 416, H - 60] : [0, 128, W, H - sh - 58]; cam.aspect = W / H; mini?.resize(W, H); map?.resize(W, H); }
 addEventListener('resize', layout);
+const mixv = (a, b, k) => a + (b - a) * k;
+// Kaksi kuvakulmaa: yleiskuva saaresta ja oma silmäkulma laatan reunalta. pov liukuu niiden välillä.
 function placeCam(dt) {
-  orb += (orbT - orb) * (1 - Math.exp(-dt * 2)); camY += (camYT - camY) * (1 - Math.exp(-dt * 3)); const fw = free[2] - free[0], fh = Math.max(120, free[3] - free[1]), tan = Math.tan(12 * Math.PI / 180), need = Math.max(10.2 / fw, 9.9 / fh) * H / 2 / tan, d = Math.min(95, need) * (1 + orb * .16), az = .42 + orb * (Math.sin(t * .35) * .35 - .25), el = .76 - orb * .1;
-  const ty = .4 + orb * .9 + camY; cam.position.set(Math.sin(az) * Math.cos(el) * d, ty + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d + .55); if (shake > 0) { cam.position.x += Math.sin(t * 70) * shake; cam.position.y += Math.cos(t * 83) * shake; shake = Math.max(0, shake - dt * 1.4); } cam.lookAt(0, ty, .55); const cx = (free[0] + free[2]) / 2, cy = (free[1] + free[3]) / 2; cam.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); }
+  for (let i = 0; i < 4; i++) fr[i] = Math.abs(fr[i] - free[i]) < 1 || fr[3] === 1 ? free[i] : mixv(fr[i], free[i], 1 - Math.exp(-dt * 9));
+  const want = game.mode !== 'site' && !camYT && orbT === 0 && idle < 9; pov = want ? Math.min(1, pov + dt * 1.7) : Math.max(0, pov - dt * 1.3); const k = pov * pov * (3 - 2 * pov); yard.pov = k;
+  orb += (orbT - orb) * (1 - Math.exp(-dt * 2)); camY += (camYT - camY) * (1 - Math.exp(-dt * 3)); const fw = fr[2] - fr[0], fh = Math.max(120, fr[3] - fr[1]), tan = Math.tan(12 * Math.PI / 180), need = Math.max(10.2 / fw, 9.9 / fh) * H / 2 / tan, d = Math.min(95, need) * (1 + orb * .16), az = .42 + orb * (Math.sin(t * .35) * .35 - .25), el = .76 - orb * .1, ty = .4 + orb * .9 + camY;
+  cp.set(Math.sin(az) * Math.cos(el) * d, ty + Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d + .55); cl.set(0, ty, .55); let ln = Math.log(tan);
+  if (k > 0) { const F = Math.tan(36 * Math.PI / 180), D = Math.min(13, Math.max(6.4, 5.5 * H / fw / 2 / F, 4.3 * H / fh / 2 / F)), T = game.ph === 1 && game.pts ? game.pts[game.k] : game.tip; aim.x = mixv(aim.x, T[0] * .42, 1 - Math.exp(-dt * 4)); aim.z = mixv(aim.z, T[1] * .12, 1 - Math.exp(-dt * 4)); const bob = game.hold ? Math.sin(t * 6) * .02 : 0, p = .76;
+    // etäisyys ja polttoväli liukuvat yhdessä, jotta laatta pysyy ruudulla koko ajan
+    ln = mixv(ln, Math.log(F), k); const f = Math.exp(ln), dist = Math.exp(mixv(Math.log(d), Math.log(D), k)), A2 = mixv(az, 0, k), E2 = mixv(el, p, k); cl.set(mixv(0, aim.x, k), mixv(ty, .2 + bob, k), mixv(.55, 1.05 + aim.z, k)); cp.set(cl.x + Math.sin(A2) * Math.cos(E2) * dist, cl.y + Math.sin(E2) * dist, cl.z + Math.cos(A2) * Math.cos(E2) * dist); }
+  cam.fov = Math.atan(Math.exp(ln)) * 360 / Math.PI; cam.near = k > .5 ? .2 : 1; cam.position.copy(cp); if (shake > 0) { const q = shake * (k > .5 ? .5 : 1); cam.position.x += Math.sin(t * 70) * q; cam.position.y += Math.cos(t * 83) * q; shake = Math.max(0, shake - dt * 1.4); } cam.lookAt(cl); const cx = (fr[0] + fr[2]) / 2, cy = (fr[1] + fr[3]) / 2; cam.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); cam.updateMatrixWorld();
+  const on = k > .6 && game.mode === 'work'; hands.show(on); if (on) { H0.set(cx / W * 2 - 1 + .16, 1 - (fr[3] + 6) / H * 2, .5).unproject(cam).sub(cam.position).normalize(); const a = H0.multiplyScalar(2.7).add(cam.position), T = game.ph === 1 ? game.pts[game.k] : game.tip; hands.tick(dt, t, a, { x: T[0], z: T[1] + .9 }, game.ph, game.hold, game.ph === 0 && game.hold); } }
+// Kun sormi tekee töitä, alalevy väistyy ja palaa hetken päästä
+function presence(dt) { const b = document.body.classList; if (game.pause) return; if (game.hold) idle = 0; else idle += dt; if (game.hold && game.mode === 'work' && !b.contains('work') && W < 860) { b.add('work'); layout(); } else if (b.contains('work') && idle > 3) endWork(); }
+function endWork() { if (document.body.classList.contains('work')) { document.body.classList.remove('work'); layout(); return true; } return false; }
 const V = new THREE.Vector3(); function project(x, y, z) { V.set(x, y, z).project(view === 'mini' ? mini.cam : cam); return [(V.x + 1) / 2 * W, (1 - V.y) / 2 * H]; } function projObj(o, hh) { o.getWorldPosition(V); return project(V.x, V.y + hh * o.scale.y, V.z); }
 function sky() { const c = E.chapOf(S.site), b = document.body; b.style.setProperty('--s0', c.sky[0]); b.style.setProperty('--s1', c.sky[1]); b.classList.toggle('space', !!c.space); hemi.color.set(c.space ? '#cfd6ff' : '#e2f3ff'); hemi.intensity = c.space ? 1.4 : 1.75; sun.color.set(S.site >= 8 && S.site < 12 ? '#ffdcb0' : '#fff0d0'); }
 
@@ -77,7 +90,7 @@ function mapTick(dt) { map.tick(dt, t); const c = CHAPTERS[map.chap()], k = map.
 
 /* ---- silmukka ---- */
 let last = performance.now(), slow = 0, fast = 0, sv = 0;
-function frame(n) { requestAnimationFrame(frame); const raw = (n - last) / 1000, dt = Math.min(.05, Math.max(0, raw)); last = n; t += dt; A.tick(); if (view === 'mini' && mini) { mini.tick(dt, t); ui.bubTick(); if (mini) R.render(mini.scene, mini.cam); } else if (view === 'map') { S.m += E.rent() * dt; mapTick(dt); R.render(map.scene, map.cam); } else { game.tick(dt, t); yard.tick(dt, t, game.st); placeCam(dt); ui.tick(t, dt); R.render(scene, cam); }
+function frame(n) { requestAnimationFrame(frame); const raw = (n - last) / 1000, dt = Math.min(.05, Math.max(0, raw)); last = n; t += dt; A.tick(); if (view === 'mini' && mini) { mini.tick(dt, t); ui.bubTick(); if (mini) R.render(mini.scene, mini.cam); } else if (view === 'map') { S.m += E.rent() * dt; mapTick(dt); R.render(map.scene, map.cam); } else { game.tick(dt, t); presence(dt); yard.tick(dt, t, game.st); placeCam(dt); ui.tick(t, dt); R.render(scene, cam); }
   // jos puhelin ei pysy mukana, kuvaa piirretään karkeammin
   if (raw > .028 && raw < .2) slow++; else fast++; if (slow + fast > 90) { if (slow > 50 && dpr > 1) { dpr = Math.max(1, dpr - .35); layout(); if (dpr <= 1.3) sun.shadow.mapSize.set(1024, 1024), sun.shadow.map?.dispose(), sun.shadow.map = null; } slow = fast = 0; } sv += dt; if (sv > 5) { sv = 0; E.save(); } }
 let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = 1; E.save(); } else if (hid) { hid = 0; back(); } }); addEventListener('pagehide', () => E.save());

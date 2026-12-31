@@ -20,7 +20,7 @@ while (t < hours * 3600 && S().site < SITES.length) {
   for (let p = 0; p < 5; p++) { if (i === 0 && S().runs === 0 && p > j) continue; const w = E.phaseWork(p); const c = E.crewDps(p), h = E.handPow(p) * 7 * act; if (p === 1) d += Math.min(w / (c || 1e-9), E.korkoN() * 1.3 / act); else d += w / (c + h); }
   d = Math.max(d, 9);
   if (boss && (d > E.bossTime() || lock)) { S().pour = 3; const q = .5; const pay = E.payout(q, i, 3); S().m += pay; E.stat('pour'); E.addXp(13); fails++; S().pour = 4; d = d / 1.9; t += d; siteT += d; }
-  else { t += d; siteT += d; E.finishPour(.55); if (S().site !== i) { log.push([S().runs, SITES[i].n, (t / 60).toFixed(0) + ' min', '+' + (siteT / 60).toFixed(1), 'lv' + S().lvl, 'k' + S().kehut, S().crew.join('/'), 'h' + S().hand, 'st' + S().st, 'f' + fails]); siteT = 0; fails = 0; } }
+  else { t += d; siteT += d; { const c = E.crewDps(0), h = E.handPow(0) * 7 * act, r = E.finishPour(.55); S().m += (r.pay || 0) * E.OWN * h / (c + h); } if (S().site !== i) { log.push([S().runs, SITES[i].n, (t / 60).toFixed(0) + ' min', '+' + (siteT / 60).toFixed(1), 'lv' + S().lvl, 'k' + S().kehut, S().crew.join('/'), 'h' + S().hand, 'st' + S().st, 'f' + fails]); siteT = 0; fails = 0; } }
   S().m += E.rent() * d; clock += d * 1000; mini += d; if (mini > 130) { mini = 0; S().m += E.scale() * 3; E.addXp(12); }
   if (S().site >= E.PRES && siteT > 2400) { log.push(['--- uusi firma', E.presGain(), 'kehua', (t / 60).toFixed(0) + ' min', 'kohde ' + S().site]); E.prestige(); siteT = 0; fails = 0; }
 }

@@ -5,7 +5,7 @@ export const T = {           // tahtiin vaikuttavat luvut yhdessä paikassa
   work0: 40, workG: 3.85,    // valun työmäärä: ensimmäinen kohde ja kasvu kohteesta toiseen
   pay0: 22, payG: 4.05,      // valun palkkio
   phase: [1.15, .6, 1, 1, .8],
-  crewG: 1.09, crewDps: 1.5,
+  crewG: 1.09, crewDps: 1.3,
   handG: 1.11, hand0: 1.4,
   stG: 1.13, bossWork: 1.9, bossPay: 3, bossTime: 45,
   gear: 8, offline: 4
@@ -46,8 +46,9 @@ export function bonus() {
   return bon = b;
 }
 export const boosted = id => (S.boost[id] || 0) > Date.now();
+export const OWN = .5; // oman työn osuus palkkiosta: kaikki itse = +50 %
 export const crewDps = r => { const b = bonus(), L = S.crew[r]; return L * T.crewDps * mileMul(L) * b.role[r] * b.crew * (boosted('kahvi') ? 3 : 1) * (boosted('virta') ? 2 : 1); };
-export const handPow = r => { const b = bonus(); return (S.hand * T.hand0 * mileMul(S.hand) * b.role[5] + .05 * crewDps(r)) * b.hand * (boosted('virta') ? 2 : 1); };
+export const handPow = r => { const b = bonus(); return (S.hand * T.hand0 * mileMul(S.hand) * b.role[5] + .16 * crewDps(r)) * b.hand * (boosted('virta') ? 2 : 1); };
 export const payout = (q = 0, i = S.site, j = S.pour, cond) => basePay(i) * (1 + .1 * Math.min(j, 3)) * (j >= 4 ? T.bossPay : 1) * (1 + .5 * q) * bonus().pay * (cond ? CONDS[cond].pay : 1) * (boosted('urakka') ? 3 : 1);
 export const phaseWork = (p, i, j) => work(i, j) * T.phase[p];
 // Porukan oma tahti: kuinka kauan valu kestää ilman pelaajaa

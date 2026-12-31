@@ -28,6 +28,7 @@ npm run build
 | `src/mini.js` | Viisi pikahommaa |
 | `src/goals.js` | Ohjatut tavoitteet |
 | `src/models.js`, `src/site.js`, `src/slab.js`, `src/fx.js` | 3D-mallit, työmaa, betoni ja hiukkaset |
+| `src/hands.js` | Omat kädet ja työkalut, kun valu näkyy pelaajan silmin |
 | `src/map.js` | Kartta |
 | `src/ui.js`, `src/style.css` | Valikot ja ulkoasu |
 | `src/main.js` | Kamera, kosketus ja näkymien vaihto |
