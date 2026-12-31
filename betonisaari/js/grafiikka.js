@@ -1,4 +1,5 @@
-/* Tämä tiedosto on tehty komennolla node tyokalut/poimi.js Betonipelin index.html:stä. Älä muokkaa käsin. */
+/* Betonisaaren pikseligrafiikka ja työmaan työvaiheet (G). Lähtökohta on poimittu Betonipelistä 31.12.2026.
+   Tästä eteenpäin tämä on Betonisaaren omaa koodia, jota muokataan suoraan tässä. */
 (function(){
 'use strict';
 let cv=null,ctx=null,ENV={k:'grass',g:'#5d8a3a',rg:null},box=null,pendingModal=null;
@@ -2390,7 +2391,7 @@ const regNextOK=()=>isGlobe()&&co().reg.every(ri=>regProg(ri)>=0.4)&&co().reg.le
 const XPN=l=>Math.round(40*1.6**l);
 function lvlOf(r){let x=st.xp[r]||0,l=0;while(x>=XPN(l)){x-=XPN(l);l++}return{l,x,need:XPN(l)}}
 const lvlMul=r=>1+0.06*lvlOf(r).l;
-/* ---- Betonisaaren liitos: Betonipelin työmaa ilman sen valikoita. Tämä pätkä liitetään grafiikka.js:n loppuun (tyokalut/poimi.js). ---- */
+/* ---- Betonisaaren liitos: Betonipelin työmaa ilman sen valikoita. Käyttäjä on valu.js. ---- */
 Object.assign(HD,{flowUI(){},card(){},bars(){},engine(){},hold(){return this.intro>0}});
 let cbTyo=()=>{},muotoN=0;
 const TYO={get job(){return job},get N(){return N},get tool(){return tool},set tool(t){if(hold)hold=null;tool=t;last&&(last=null);down=false},get now(){return now},get cs(){return cs},get pad(){return pad},get OX(){return OX},get OY(){return OY},get down(){return down},get worker(){return worker},get hold(){return hold},get ph(){return ph},get vd(){return vd},get fp(){return fp},get pt(){return pt},get def(){return def},get finishing(){return finishing},get helpers(){return helpers},

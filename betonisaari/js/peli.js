@@ -32,12 +32,8 @@ const I={eur:sv(`<circle cx="20" cy="20" r="16.5" fill="#ffc21a" ${m}/><circle c
  ristii:sv(`<path d="M11 11l18 18M29 11L11 29" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`)};I.auto=I.kalusto;
 const pulloS=p=>`<svg viewBox="0 0 34 54" aria-hidden="true"><path d="M13 3h8v11c0 4 6 6 6 13v19c0 4-2 5-5 5H12c-3 0-5-1-5-5V27c0-7 6-9 6-13z" fill="${p.c}" stroke="#3b2a1d" stroke-width="2.4"/><rect x="11.500" y="1.500" width="11" height="6" rx="2" fill="#e9edf0" stroke="#3b2a1d" stroke-width="2"/><rect x="7" y="29" width="20" height="13" fill="#fff8e6" stroke="#3b2a1d" stroke-width="1.600"/><path d="M11 38l4-6 3 4 2-3 4 5z" fill="${p.c}"/><path d="M12 24c1-3 3-4 3.500-7" stroke="#fff" stroke-width="2.600" stroke-linecap="round" opacity=".75" fill="none"/>${p.r>1?'<path d="M28 6l1.500 3.500L33 11l-3.500 1.500L28 16l-1.500-3.500L23 11l3.500-1.500z" fill="#fff3a8" stroke="#c98200"/>':''}</svg>`;
 
-/* ---- Rakennusten pikkukuvat samasta 3D-mallista ---- */
-const kuvat={};
-function kuva(i,n){n=n||200;if(M.kuva)return M.kuva(i,n);const a=i+'_'+n;if(kuvat[a])return kuvat[a];const k=T.KOHTEET[i],s=new THREE.Scene(),b=new M.Kit();b.pohja(M.MUODOT[k.f],-.16,.16,'#c9cccb');M.R[k.m](b);const G=b.verkko();M.animoi(G,.4);s.add(G);s.environment=W.s.environment;const bb=new THREE.Box3().setFromObject(G),c=bb.getCenter(new THREE.Vector3()),r=Math.max(bb.max.x-bb.min.x,(bb.max.y-bb.min.y)*.85+(bb.max.z-bb.min.z)*.62)/2*1.06;
- const cam=new THREE.OrthographicCamera(-r,r,r,-r,1,80);cam.position.set(c.x+9,c.y+20,c.z+22);cam.lookAt(c);s.add(new THREE.HemisphereLight('#e4f3ff','#b5a78a',1.15));const d=new THREE.DirectionalLight('#fff1d8',2.3);d.position.set(-14,24,12);d.castShadow=true;d.shadow.mapSize.set(1024,1024);d.shadow.normalBias=.04;Object.assign(d.shadow.camera,{left:-8,right:8,top:8,bottom:-8,far:60});s.add(d);
- const R=W.r,rt=new THREE.WebGLRenderTarget(n,n,{samples:4,colorSpace:THREE.SRGBColorSpace}),ca=R.getClearAlpha(),pc=R.getClearColor(new THREE.Color());R.setRenderTarget(rt);R.setClearColor(0,0);R.clear();R.render(s,cam);const px=new Uint8Array(n*n*4);R.readRenderTargetPixels(rt,0,0,n,n,px);R.setRenderTarget(null);R.setClearColor(pc,ca);rt.dispose();d.shadow.map&&d.shadow.map.dispose();G.traverse(m=>m.geometry&&m.geometry.dispose());
- const cv=document.createElement('canvas');cv.width=cv.height=n;const x=cv.getContext('2d'),im=x.createImageData(n,n);for(let y=0;y<n;y++)im.data.set(px.subarray((n-1-y)*n*4,(n-y)*n*4),y*n*4);x.putImageData(im,0,0);kuvat[a]=cv.toDataURL();return kuvat[a]}
+/* Rakennusten pikkukuvat piirtää mallit.js */
+const kuva=(i,n)=>M.kuva(i,n);
 
 /* ---- Ilmoitukset ja lentävät tekstit ---- */
 const ilmo=(h,ms)=>{const d=document.createElement('div');d.innerHTML=h;$('ilm').append(d);while($('ilm').children.length>3)$('ilm').firstChild.remove();setTimeout(()=>d.remove(),ms||2600)};
@@ -187,7 +183,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){talleta();
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('.kuva,textarea'))e.preventDefault()});document.addEventListener('gesturestart',e=>e.preventDefault());
 
 A.aseta(S.ase.aani,S.ase.musa);
-try{W.alusta($('k'))}catch(e){document.body.innerHTML='<p style="color:#fff;padding:40px;font-size:18px">Peli tarvitsee 3D-grafiikkaa (WebGL), jota tämä selain ei tue. Kokeile Safaria tai Chromea.</p>';return}
+try{W.alusta($('k'))}catch(e){document.body.innerHTML='<p style="color:#fff;padding:40px;font-size:18px">Peli ei käynnistynyt tässä selaimessa. Kokeile Safaria tai Chromea.</p>';return}
 const naytos=()=>{const D=T.uusi(nyt());for(let i=0;i<8;i++)D.k[i].l=1;return D};W.lataaSaari(Math.min(4,S.saari||0),ekaKerta?naytos():S);
 if(ekaKerta){$('alku').hidden=false;W.kohti(0,4,Math.max(76,W.sovita(34)),.95,true);$('alkuB').onclick=()=>{A.heraa();A.s('osto');$('pilvet').classList.add('on');setTimeout(()=>{$('alku').hidden=true;W.lataaSaari(0,S);W.kohti(0,18,60,1,true);$('pilvet').classList.remove('on');T.osta.kohde(S,0);aloitaValu('kohde',0);talleta()},380)}}else{$('koti').hidden=false;W.kohti(0,20,90,1.1,true);keskita();naytE=S.eur;paivitaUI(1);paluu()}
 requestAnimationFrame(kehys);
