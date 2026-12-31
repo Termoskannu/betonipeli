@@ -1,6 +1,6 @@
 /* Piirtää etenemisgraafin simulaatiosta: node tyokalut/graafi.js kohde.png (tarvitsee Playwrightin) */
 const {PELAAJAT,pelaa}=require('./simulaatio.js'),T=require('../js/talous.js'),{chromium}=require('playwright'),path=require('path');
-const PV=26,VARI={ahkera:'#2a78d6',tavallinen:'#1baf7a',rento:'#eda100'},med=a=>a.sort((x,y)=>x-y)[a.length>>1];
+const PV=21,VARI={ahkera:'#2a78d6',tavallinen:'#1baf7a',rento:'#eda100'},med=a=>a.sort((x,y)=>x-y)[a.length>>1];
 const D=Object.keys(VARI).map(k=>{const a=[1,2,3,4,5].map(s=>pelaa(PELAAJAT[k],45,s)),r=a[0],mil=i=>({pv:med(a.map(q=>q.mil.find(m=>m[0]===i)[1])),min:med(a.map(q=>q.mil.find(m=>m[0]===i)[2]))});return{k,n:PELAAJAT[k].n,min:PELAAJAT[k].i.reduce((s,x)=>s+x[1],0),r,s:[7,15,23,31,39].map(mil)}});
 for(const d of D)console.log(d.n,d.min+' min/pv',d.s.map(x=>'pv '+x.pv.toFixed(1)+' ('+x.min.toFixed(0)+' min)').join(' | '));
 const W=1000,X0=70,X1=985,x=v=>X0+(v-1)/(PV-1)*(X1-X0);

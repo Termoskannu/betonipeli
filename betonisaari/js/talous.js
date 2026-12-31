@@ -8,26 +8,30 @@ const SAARET=[
  {n:'Satamasaari',d:'Nostureita, tuulivoimaa ja lentokenttä'},
  {n:'Talvisaari',d:'Mökkejä, jäätä ja revontulia'},
  {n:'Kuu',d:'Kupoleita ja raketteja, painovoimaa vähän'}];
-// n = nimi, m = rakennuksen malli, f = laatan muoto, e = erikoisvalu
+// Pienestä isoon: jokainen saari alkaa pienellä valulla. n = nimi, m = rakennuksen malli, f = laatan muoto, r = laatan koko ruutuina, e = erikoisvalu
 const KOHTEET=[
- ['Autotallin laatta','autotalli','nelio'],['Terassi','terassi','ell'],['Rantasauna','sauna','suora'],['Omakotitalo','talo','tee'],
- ['Leikkipuisto','leikki','ympyra'],['Jäätelökioski','kioski','kuusi'],['Lähikauppa','kauppa','levea'],['Kyläkoulu','koulu','uu',1],
- ['Huoltoasema','huolto','levea'],['Kahvila','kahvila','ell'],['Kerrostalo','kerrostalo','nelio'],['Paloasema','palo','tee'],
- ['Uimahalli','uima','allas'],['Kirjasto','kirjasto','kuusi'],['Jäähalli','halli','soikio'],['Tornitalo','torni','plus',1],
- ['Majakka','majakka','ympyra'],['Kalatori','kalatori','levea'],['Varasto','varasto','suora'],['Tuulivoimala','tuuli','kuusi'],
- ['Betonitehdas','tehdas','ell'],['Konttisatama','kontti','levea'],['Telakka','telakka','uu'],['Lentokenttä','kentta','plus',1],
- ['Erämökki','mokki','nelio'],['Poropirtti','poro','tee'],['Iglukylä','iglu','soikio'],['Hissiasema','hissi','suora'],
- ['Kylpylä','kylpyla','allas'],['Hyppyrimäki','hyppyri','ell'],['Tähtitorni','tahti','ympyra'],['Lumilinna','linna','plus',1],
- ['Asuinkupoli','kupoli','ympyra'],['Aurinkovoimala','aurinko','levea'],['Mönkijätalli','monkija','suora'],['Kuukasvihuone','kasvi','soikio'],
- ['Kraatterikaivos','kaivos','kuusi'],['Antenniasema','antenni','tee'],['Polttoaineasema','sailio','uu'],['Laukaisualusta','raketti','plus',1]
-].map((a,i)=>({i,n:a[0],m:a[1],f:a[2],e:!!a[3],s:i>>3}));
+ ['Terassi','terassi','ell',5],['Rantasauna','sauna','suora',5],['Autotallin laatta','autotalli','nelio',6],['Jäätelökioski','kioski','kuusi',6],
+ ['Leikkipuisto','leikki','ympyra',7],['Omakotitalo','talo','tee',8],['Lähikauppa','kauppa','levea',8],['Kyläkoulu','koulu','uu',9,1],
+ ['Kahvila','kahvila','ell',7],['Huoltoasema','huolto','levea',7],['Kirjasto','kirjasto','kuusi',7],['Paloasema','palo','tee',8],
+ ['Kerrostalo','kerrostalo','nelio',8],['Uimahalli','uima','allas',9],['Jäähalli','halli','soikio',9],['Tornitalo','torni','plus',10,1],
+ ['Majakka','majakka','ympyra',7],['Kalatori','kalatori','levea',7],['Varasto','varasto','suora',8],['Tuulivoimala','tuuli','kuusi',8],
+ ['Betonitehdas','tehdas','ell',9],['Konttisatama','kontti','levea',9],['Telakka','telakka','uu',10],['Lentokenttä','kentta','plus',11,1],
+ ['Erämökki','mokki','nelio',7],['Poropirtti','poro','tee',8],['Iglukylä','iglu','soikio',8],['Hissiasema','hissi','suora',8],
+ ['Tähtitorni','tahti','ympyra',9],['Kylpylä','kylpyla','allas',9],['Hyppyrimäki','hyppyri','ell',10],['Lumilinna','linna','plus',11,1],
+ ['Mönkijätalli','monkija','suora',8],['Kuukasvihuone','kasvi','soikio',8],['Asuinkupoli','kupoli','ympyra',9],['Antenniasema','antenni','tee',9],
+ ['Kraatterikaivos','kaivos','kuusi',10],['Aurinkovoimala','aurinko','levea',10],['Polttoaineasema','sailio','uu',11],['Laukaisualusta','raketti','plus',12,1]
+].map((a,i)=>({i,n:a[0],m:a[1],f:a[2],r:a[3],e:!!a[4],s:i>>3}));
+// vanhojen tallennusten järjestys (ennen kuin kohteet järjestettiin pienestä isoon)
+const VANHA='autotalli terassi sauna talo leikki kioski kauppa koulu huolto kahvila kerrostalo palo uima kirjasto halli torni majakka kalatori varasto tuuli tehdas kontti telakka kentta mokki poro iglu hissi kylpyla hyppyri tahti linna kupoli aurinko monkija kasvi kaivos antenni sailio raketti'.split(' ');
 
 const NK=KOHTEET.length,V={
  hinta0:120,hintaG:2.2,            // kohteen hinta = hinta0*hintaG^i, ensimmäinen ilmainen
  takaisin0:1500,takaisinG:1.22,     // montako sekuntia kohde maksaa itseään takaisin tasolla 1
  par0:.6,parG:1.3,               // parannuksen hinta suhteessa kohteeseen ja sen kasvu
  rajat:[10,25,50,75,100],          // näillä tasoilla tulot tuplaantuvat
- saari:.25,tahti:.02,keikkaS:60,poissa:[4,6,8,12]};
+ saari:.25,tahti:.02,keikkaS:60,poissa:[4,6,8,12],
+ alku:[1.1,1.1,1.1,1.1,.7,.7,.7,.7],kohdeOsa:[.7,.4,.28,.15,.08], // valmis valu maksaa näin ison osan seuraavasta kohteesta
+ keikkaOsa:[.4,.27,.16,.07,.035]};
 const hinta=i=>i===0?0:Math.round(V.hinta0*Math.pow(V.hintaG,i-1));
 const perus=i=>(i===0?.3:hinta(i)/(V.takaisin0*Math.pow(V.takaisinG,i)));
 const tasoKerroin=l=>V.rajat.reduce((m,r)=>l>=r?m*2:m,1);
@@ -69,7 +73,7 @@ const pv=n=>n<10?'0'+n:''+n,paiva=d=>d.getFullYear()+'-'+pv(d.getMonth()+1)+'-'+
 const viikko=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);x.setDate(x.getDate()-(x.getDay()+6)%7);return paiva(x)};
 function siemen(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
-function uusi(nyt){return{v:1,eur:0,ks:0,aika:nyt,alku:nyt,peliaika:0,k:KOHTEET.map(()=>({l:0,t:0,m:0})),saari:0,
+function uusi(nyt){return{v:1,j:2,eur:0,ks:0,aika:nyt,alku:nyt,peliaika:0,k:KOHTEET.map(()=>({l:0,t:0,m:0})),saari:0,
  kal:{pumppu:0,linjaari:0,hierto:0,auto:0,pomo:0},pul:PULLOT.map(()=>0),laat:0,laatTyhja:0,yo:0,boost:0,
  omat:['ky_kelt','au_or','pu_huo'],puk:{kypara:'ky_kelt',auto:'au_or',puku:'pu_huo'},putki:0,
  pvt:null,vk:null,vv:null,saav:{},t:{valut:0,kolme:0,putkiMax:0,kissa:0,viikko:0,tienattu:0},
@@ -101,7 +105,9 @@ function kirjaa(S,k,n,nyt){paivita(S,nyt);const o=[];for(const t of S.pvt.t){con
 function saavutukset(S){const o=[];for(const a of SAAVUT)if(!S.saav[a.k]&&a.f(S)){S.saav[a.k]=1;S.ks+=KS.saavutus;o.push({n:a.n,ks:KS.saavutus})}return o}
 
 const putkiKerroin=S=>1+.2*Math.min(5,S.putki);
-const keikkaPalkka=(S,nyt)=>Math.max(30,tulo(S)*V.keikkaS)*(1+.15*S.kal.auto)*(sarja(S,3)?1.5:1);
+/* Keikka maksaa aina vähintään sovitun osan seuraavasta kohteesta, joten siihen ei tarvitse grindata */
+const osaSeur=(S,f)=>{const n=seuraava(S);return n===null?0:hinta(n)*f(n)};
+const keikkaPalkka=(S,nyt)=>Math.max(30,tulo(S)*V.keikkaS*(1+.15*S.kal.auto)*(sarja(S,3)?1.5:1),osaSeur(S,n=>V.keikkaOsa[n>>3]));
 /* Valun tulos. laji: 'kohde' | 'keikka' | 'viikko'. r={tahdet,laatu,hukka,kissa,virtaus} */
 function valuValmis(S,laji,i,r,nyt,rnd){rnd=rnd||Math.random;paivita(S,nyt);const o={eur:0,ks:0,tav:[],tahdet:r.tahdet,putki:0};
  S.t.valut++;S.t.kissa+=r.kissa||0;if(r.tahdet>=3){S.t.kolme++;S.putki=Math.min(5,S.putki+1)}else S.putki=Math.max(0,S.putki-1);
@@ -110,7 +116,7 @@ function valuValmis(S,laji,i,r,nyt,rnd){rnd=rnd||Math.random;paivita(S,nyt);cons
  if(laji==='kohde'){const k=S.k[i],eka=!k.l;k.t=Math.max(k.t,r.tahdet);if(eka){k.l=1;k.m=0;
    if(KOHTEET[i].e){S.ks+=KS.erikois;o.tav.push({n:'Erikoisvalu',ks:KS.erikois})}
    if(saariValmis(S,KOHTEET[i].s)){const g=KOHTEET[i].s===3?KS.planeetta:KOHTEET[i].s===4?KS.planeetta:KS.saari;S.ks+=g;o.saari=KOHTEET[i].s;o.tav.push({n:SAARET[KOHTEET[i].s].n+' valmis',ks:g})}}
-  o.eur=pal*.6}
+  o.eur=Math.max(pal*.6,eka?osaSeur(S,()=>i<8?V.alku[i]:V.kohdeOsa[i>>3])*(i<4?1:.5+r.tahdet*.25):0)}
  else if(laji==='keikka')o.eur=pal;
  else{o.eur=pal;const p=Math.round(r.pisteet||0);o.ennatys=p>S.vv.paras;if(o.ennatys){S.vv.paras=p;S.vv.t=r.tahdet}if(!S.vv.ok){S.vv.ok=1;S.t.viikko++;S.ks+=KS.viikkovalu;o.tav.push({n:'Viikkovalu tehty',ks:KS.viikkovalu})}}
  lisaa(S,o.eur);
@@ -145,7 +151,7 @@ const YKS=['','t','M','mrd','bilj.','brd','trilj.','trd'];
 function raha(x){x=Math.floor(x);if(x<10000)return x.toLocaleString('fi-FI')+' €';let e=0;while(x>=1000&&e<YKS.length-1){x/=1000;e++}return x.toLocaleString('fi-FI',{maximumFractionDigits:x<100?1:0})+' '+YKS[e]+' €'}
 const sek=x=>x<10?x.toLocaleString('fi-FI',{maximumFractionDigits:1})+' €':raha(x);
 
-function lataa(txt,nyt){const o=JSON.parse(txt);if(!o||o.v!==1||!Array.isArray(o.k))throw Error('Tallennus ei kelpaa');const u=uusi(nyt),S=Object.assign(u,o);S.k=KOHTEET.map((_,i)=>Object.assign({l:0,t:0,m:0},o.k[i]));
+function lataa(txt,nyt){const o=JSON.parse(txt);if(!o||o.v!==1||!Array.isArray(o.k))throw Error('Tallennus ei kelpaa');if(!o.j){o.k=KOHTEET.map(k=>o.k[VANHA.indexOf(k.m)]);o.j=2}const u=uusi(nyt),S=Object.assign(u,o);S.k=KOHTEET.map((_,i)=>Object.assign({l:0,t:0,m:0},o.k[i]));
  S.kal=Object.assign(uusi(nyt).kal,o.kal);S.t=Object.assign(uusi(nyt).t,o.t);S.ase=Object.assign(uusi(nyt).ase,o.ase);S.puk=Object.assign(uusi(nyt).puk,o.puk);S.pul=PULLOT.map((_,i)=>(o.pul||[])[i]||0);
  for(const f of['eur','ks'])if(!isFinite(S[f])||S[f]<0)S[f]=0;if(!isFinite(S.aika)||S.aika>nyt)S.aika=nyt;return S}
 

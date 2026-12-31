@@ -19,7 +19,7 @@ function aani(n,a){const c=v.cb;if(n==='varina')return A.varina(a[0]);if(n==='ce
 VALU.koko=()=>{if(v)Y.koko(ALA)};const ALA=92;
 const lapio=l=>1-Math.exp(-l/7);
 VALU.aloita=function(a,cb){VALU.lopeta();teePohja();const k=a.kal,s=a.saari,T0=W.TEEMA[s],P=M.MUODOT[a.f],q=W.paikka(s,a.paikka),rnd=a.siemen?T.siemen(a.siemen):Math.random;
- const n=a.ohje?7:cl(8+s+(a.erikois?1:0),8,12),X0=Math.min(...P.map(p=>p[0])),X1=Math.max(...P.map(p=>p[0])),Z0=Math.min(...P.map(p=>p[1])),Z1=Math.max(...P.map(p=>p[1])),I=Math.max(X1-X0,Z1-Z0),nx=Math.max(4,Math.round((X1-X0)/I*n)),nz=Math.max(4,Math.round((Z1-Z0)/I*n)),ex=n-nx>>1,ez=n-nz>>1,
+ /* laatan koko: kohteella oma, keikka on aina pienempi kuin saaren kohteet */const n=a.koko||(a.viikko?8:[5,6,6,7,7][s]),X0=Math.min(...P.map(p=>p[0])),X1=Math.max(...P.map(p=>p[0])),Z0=Math.min(...P.map(p=>p[1])),Z1=Math.max(...P.map(p=>p[1])),I=Math.max(X1-X0,Z1-Z0),nx=Math.max(4,Math.round((X1-X0)/I*n)),nz=Math.max(4,Math.round((Z1-Z0)/I*n)),ex=n-nx>>1,ez=n-nz>>1,
  /* kohteen muoto venytetään täysiin ruutuihin, jotta reunat osuvat ruudukkoon */muoto=(u,w)=>{const a=(u*n-ex)/nx,b=(w*n-ez)/nz;return a>=0&&b>=0&&a<=1&&b<=1&&M.sisalla(P,X0+cl(a,.004,.996)*(X1-X0),Z0+cl(b,.004,.996)*(Z1-Z0))},ty=a.ohje?[0,3,1,2]:[0,3,1,4,2];
  /* kaluston tasot ovat Betonipelin työkalujen tasoja. Porukka tulee mukaan, kun kalusto kasvaa */
  const up=[1+k.pumppu*.34+(a.sarjat[1]?1:0),1+k.linjaari*.34+(a.sarjat[0]?1:0),1+k.hierto*.34,Math.min(5,2+k.linjaari*.2),1+k.hierto*.34+(a.sarjat[2]?1:0)],wl=x=>Math.min(4,Math.max(0,(x-4)/5|0));
