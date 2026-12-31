@@ -25,7 +25,7 @@ export const SITES = [
   { id: 'stadion', n: 'Stadion', c: 2, m2: 18000 },
   { id: 'torni', n: 'Pilvenpiirtäjä', c: 2, m2: 32000 },
   { id: 'satama', n: 'Satama', c: 3, m2: 90000 },
-  { id: 'voimala', n: 'Tuulivoimapuisto', c: 3, m2: 140000 },
+  { id: 'voimala', n: 'Tuulimylly', c: 3, m2: 140000 },
   { id: 'kentta', n: 'Lentokenttä', c: 3, m2: 600000 },
   { id: 'eurooppa', n: 'Eurooppa', c: 4, m2: 1.0e13 },
   { id: 'afrikka', n: 'Afrikka', c: 4, m2: 3.0e13 },
@@ -116,7 +116,7 @@ export const OUTFITS = [
   { id: 'talvi', n: 'Toppahaalari', d: 'Porukan teho +15 %', hel: '#c8e6f5', vest: '#c4322a', leg: '#7d221d', b: { crew: .15 }, tier: 1 },
   { id: 'sadeasu', n: 'Sadeasu', d: 'Palkkiot +20 %', hel: '#1f7a5c', vest: '#1f8a68', leg: '#176a50', b: { pay: .2 }, tier: 1 },
   { id: 'camo', n: 'Hirviporukka', d: 'Käden teho +30 %', hel: '#e8562a', vest: '#6c7a45', leg: '#4c5733', b: { hand: .3 }, tier: 2 },
-  { id: 'puku', n: 'Pikkutakki', d: 'Palkkiot +35 %', hel: '#f6f6f2', vest: '#23272f', leg: '#23272f', b: { pay: .35 }, tier: 2 },
+  { id: 'puku', px: { glasses: 1, beard: true }, n: 'Pikkutakki', d: 'Palkkiot +35 %', hel: '#f6f6f2', vest: '#23272f', leg: '#23272f', b: { pay: .35 }, tier: 2 },
   { id: 'kulta', n: 'Kultakypärä', d: 'Kaikki +40 %', hel: '#f2b705', vest: '#2b2620', leg: '#1c1916', b: { pay: .4, crew: .4, hand: .4 }, tier: 3, gold: 1 }
 ];
 

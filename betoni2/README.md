@@ -27,12 +27,16 @@ npm run build
 | `src/game.js` | Valun vaiheet, korot, Bossman ja yllätykset |
 | `src/mini.js` | Viisi pikahommaa |
 | `src/goals.js` | Ohjatut tavoitteet |
-| `src/models.js`, `src/site.js`, `src/slab.js`, `src/fx.js` | 3D-mallit, työmaa, betoni ja hiukkaset |
-| `src/rig.js` | Ihmisten liikkeet ja työkalut (vanhan pelin animaatioista) |
+| `src/site.js`, `src/slab.js` | Työmaa, porukan paikat ja betonin tila |
+| `src/vanha.js` | Vanhan pelin pikselipiirrin. Syntyy komennolla `npm run poimi`, älä muuta käsin |
+| `src/vanha.alku.js`, `src/vanha.loppu.js` | Piirtimen liitos uuteen peliin |
+| `src/kuvat.gen.js` | Valmiiden kohteiden kuvat. Syntyy komennolla `npm run kuvat` (vaatii Playwrightin) |
 | `src/map.js` | Kartta |
 | `src/ui.js`, `src/style.css` | Valikot ja ulkoasu |
-| `src/main.js` | Kamera, kosketus ja näkymien vaihto |
+| `src/main.js` | Kosketus, näkymien vaihto ja rakettimatka |
 
 Tahdin voi laskea ilman peliä: `npm run simu`. Se tulostaa, monessako minuutissa kukin kohde valmistuu.
 
-3D-kirjasto on three.js (MIT), kuvakkeet Lucide (ISC) ja fontti Archivo (OFL).
+Grafiikka on vanhan Betonipelin pikseligrafiikkaa. Kun vanhan pelin piirrokset muuttuvat, aja `npm run poimi`, `npm run build`, `npm run kuvat` ja `npm run build`.
+
+Kuvakkeet ovat Lucide (ISC) ja fontti Archivo (OFL).
