@@ -10,6 +10,10 @@ iPhonella: avaa pelin osoite Safarissa ja valitse **Jaa → Lisää Koti-valikko
 
 Isoja karttoja voi zoomata nipistämällä, hiiren rullalla tai napeista − ja +, ja lähennettyä karttaa siirretään sormella.
 
+## Betonipeli 2
+
+Kansiossa `betoni2` on uusi, erillinen 3D-peli. Sillä on omat tallennukset ja oma [README](betoni2/README.md).
+
 ## Miten peliä kehitetään
 
 Koko peli on yhdessä tiedostossa, `index.html`. Koodia ei tarvitse kirjoittaa itse: kerro Claudelle (esim. Claude Code), mitä haluat muuttaa, ja se tekee muutoksen ja tallentaa sen tänne.

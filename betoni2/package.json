@@ -1,0 +1,1 @@
+{"name":"betoni2","private":true,"type":"module","scripts":{"build":"node build.mjs","simu":"node tools/simu.mjs"},"dependencies":{"three":"0.188.0"},"devDependencies":{"esbuild":"0.28.2","lucide-static":"1.98.0","@fontsource-variable/archivo":"6.0.2"}}
