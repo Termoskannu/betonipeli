@@ -21,6 +21,9 @@ Pelaa avaamalla `index.html`. Kun haara on yhdistetty, peli löytyy osoitteesta 
 | `js/valu.js` | Betonin käyttäytyminen ja valun vaiheet |
 | `js/peli.js` | Valikot, ohjaus ja pääsilmukka |
 | `js/aani.js` | Äänet ja musiikki |
+| `pikseli.html` | Kokeiluversio: sama HUD ja pelirakenne, mutta Betonipelin grafiikka ja työvaiheet |
+| `js/pikseli/` | Kokeiluversion saaret, rakennukset ja valun liitos. `grafiikka.js` on poimittu Betonipelistä, älä muokkaa sitä käsin |
+| `tyokalut/poimi.js` | Poimii Betonipelin piirron ja työmaan uudelleen, kun `../index.html` muuttuu (`liima.js` on liitoskohta) |
 | `tyokalut/simulaatio.js` | Botti pelaa talouden läpi: `node tyokalut/simulaatio.js` |
 | `tyokalut/graafi.js` | Etenemisgraafi kuvaksi: `node tyokalut/graafi.js graafi.png` |
 
