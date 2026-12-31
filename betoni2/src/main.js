@@ -21,7 +21,9 @@ const game = new Game(yard, ui, { shake: v => { shake = Math.max(shake, v); }, o
 yard.say = (k, m) => { A.sfx.boss(); ui.bossSay(m); };
 
 /* ---- koko ja kamera ---- */
-function layout() { W = innerWidth; H = innerHeight; R.setPixelRatio(dpr); R.setSize(W, H, false); const wide = W >= 860, sh = document.body.classList.contains('min') ? 64 : H * (H <= 730 ? .37 : .41); free = wide ? [0, 60, W - 416, H - 60] : [0, 128, W, H - sh - 58]; cam.aspect = W / H; mini?.resize(W, H); map?.resize(W, H); }
+// koon vaihto tyhjentää kuvan, joten se tehdään vasta juuri ennen piirtoa
+let dirtySize = 1, cw = 0, ch = 0, cd = 0; function fit() { dirtySize = 0; if (cw === W && ch === H && cd === dpr) return; cw = W; ch = H; cd = dpr; R.setPixelRatio(dpr); R.setSize(W, H, false); }
+function layout() { W = innerWidth; H = innerHeight; dirtySize = 1; const wide = W >= 860, sh = document.body.classList.contains('min') ? 64 : H * (H <= 730 ? .37 : .41); free = wide ? [0, 60, W - 416, H - 60] : [0, 128, W, H - sh - 58]; cam.aspect = W / H; mini?.resize(W, H); map?.resize(W, H); }
 addEventListener('resize', layout);
 function placeCam(dt) {
   orb += (orbT - orb) * (1 - Math.exp(-dt * 2)); camY += (camYT - camY) * (1 - Math.exp(-dt * 3)); const fw = free[2] - free[0], fh = Math.max(120, free[3] - free[1]), tan = Math.tan(12 * Math.PI / 180), need = Math.max((8.7 + orb * 1.5) / fw, (7.7 + orb * 2.2) / fh) * H / 2 / tan, d = Math.min(95, need) * (1 + orb * .16), az = .42 + orb * (Math.sin(t * .35) * .35 - .25), el = .76 - orb * .1;
@@ -77,7 +79,7 @@ function mapTick(dt) { map.tick(dt, t); const c = CHAPTERS[map.chap()], k = map.
 
 /* ---- silmukka ---- */
 let last = performance.now(), slow = 0, fast = 0, sv = 0;
-function frame(n) { requestAnimationFrame(frame); const raw = (n - last) / 1000, dt = Math.min(.05, Math.max(0, raw)); last = n; t += dt; A.tick(); if (view === 'mini' && mini) { mini.tick(dt, t); ui.bubTick(); if (mini) R.render(mini.scene, mini.cam); } else if (view === 'map') { S.m += E.rent() * dt; mapTick(dt); R.render(map.scene, map.cam); } else { game.tick(dt, t); yard.tick(dt, t, game.st); placeCam(dt); ui.tick(t, dt); R.render(scene, cam); }
+function frame(n) { requestAnimationFrame(frame); const raw = (n - last) / 1000, dt = Math.min(.05, Math.max(0, raw)); last = n; t += dt; if (dirtySize) fit(); A.tick(); if (view === 'mini' && mini) { mini.tick(dt, t); ui.bubTick(); if (mini) R.render(mini.scene, mini.cam); } else if (view === 'map') { S.m += E.rent() * dt; mapTick(dt); R.render(map.scene, map.cam); } else { game.tick(dt, t); yard.tick(dt, t, game.st); placeCam(dt); ui.tick(t, dt); R.render(scene, cam); }
   // jos puhelin ei pysy mukana, kuvaa piirretään karkeammin
   if (raw > .028 && raw < .2) slow++; else fast++; if (slow + fast > 90) { if (slow > 50 && dpr > 1) { dpr = Math.max(1, dpr - .35); layout(); if (dpr <= 1.3) sun.shadow.mapSize.set(1024, 1024), sun.shadow.map?.dispose(), sun.shadow.map = null; } slow = fast = 0; } sv += dt; if (sv > 5) { sv = 0; E.save(); } }
 let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = 1; E.save(); } else if (hid) { hid = 0; back(); } }); addEventListener('pagehide', () => E.save());
