@@ -226,40 +226,7 @@ export const LANE = -2.1, ZC = .9;   // tien ja laatan keskikohta
 export const partGeo = (id, k) => { const b = new B(k * 17 + id.length); MODELS[id].f[k](b); return b.mesh(); };
 
 /* ===== Ihmiset ===== */
-export function person(o = {}) {
-  const s = { hel: '#ffc21a', vest: '#d4ec3a', leg: '#3d4a60', skin: '#e8b48c', big: 0, ...o }, g = new THREE.Group(), P = {}; const W = s.big ? 1.3 : 1;
-  const part = (n, x, y, z, f) => { const b = new B(3); b.j = 0; f(b); const m = b.mesh(); m.position.set(x, y, z); g.add(m); P[n] = m; return m; };
-  for (const [n, x] of [['legL', -.12], ['legR', .12]]) part(n, x * W, .52, 0, b => { b.box(0, -.4, 0, .17 * W, .42, .19, s.leg); b.box(0, -.52, .035, .18 * W, .15, .28, '#2a2320'); b.box(0, -.3, 0, .176 * W, .05, .196, '#dfe6e8'); });
-  part('body', 0, .5, 0, b => { b.box(0, 0, 0, .44 * W, .5, .27 * W, s.vest); if (!s.plain) { b.box(0, .12, 0, .45 * W, .06, .28 * W, '#eef3f4'); for (const x of [-.13, .13]) b.box(x * W, .18, 0, .055, .32, .28 * W, '#eef3f4'); } b.box(0, -.02, 0, .45 * W, .06, .28 * W, '#2a2320'); if (s.big) b.sph(0, .16, .1, .22, s.vest, .9); if (s.tank) b.box(0, .06, -.24, .3, .42, .2, '#f4f1ea').box(0, .06, -.36, .2, .16, .08, '#f47a22'); });
-  part('head', 0, 1.0, 0, b => { b.box(0, .0, 0, .14, .08, .14, s.skin); b.box(0, .06, .01, .27, .25, .26, s.skin); for (const x of [-.07, .07]) b.box(x, .17, .14, .04, .05, .02, '#2a1f1c'); b.box(0, .13, .15, .06, .06, .05, '#d99a74');
-    if (s.beard) b.box(0, .04, .09, .285, .1, .14, s.hair || '#7a4a2c'); if (s.stache) b.box(0, .1, .15, .2, .045, .05, s.hair || '#4a3428'); if (s.mad) for (const x of [-1, 1]) b.box(x * .075, .225, .143, .1, .025, .02, '#2a1f1c', 0, 0, x * .4);
-    if (s.hel) { b.dome(0, .25, 0, .2, .19, s.hel, 10).box(0, .24, .06, .36, .035, .44, s.hel).box(0, .3, 0, .06, .15, .36, s.gold ? '#fff2b0' : s.hel); } else b.dome(0, .22, -.02, .18, .16, s.hair || '#5a3a28', 8); if (s.star) b.box(0, .34, .17, .1, .1, .03, '#ffc21a', 0, 0, .785); });
-  for (const [n, x] of [['armL', -.28], ['armR', .28]]) part(n, x * W, .94, 0, b => { b.box(0, -.2, 0, .13, .22, .15, s.vest); b.box(0, -.4, 0, .11, .22, .13, s.sleeve || s.vest); b.box(0, -.48, 0, .12, .1, .14, '#f4ead2'); });
-  const T = new THREE.Group(); g.add(T); g.userData = { P, T, ph: Math.random() * 9, w: W, lift: 0 };
-  const tool = f => { const b = new B(5); b.j = 0; f(b); T.add(b.mesh()); };
-  if (s.tool === 'lev') tool(b => { b.cyl(.0, .35, .34, .08, .7, '#3a4247', { rx: .35 }); });
-  if (s.tool === 'kor') tool(b => { for (let i = 0; i < 7; i++) b.box(.34, i * .22, .2, .05, .22, .05, i % 2 ? '#e0382c' : '#f8f6f0'); b.box(.34, .9, .24, .16, .14, .1, '#ffc21a'); });
-  if (s.tool === 'lii') tool(b => { b.box(0, .02, .75, 1.7, .07, .13, '#cfd6d8').box(0, .02, .62, .06, .75, .05, '#a9784c', 0, -.62); });
-  if (s.tool === 'jal') tool(b => { b.cyl(.28, .55, .15, .025, .75, '#2a2f33', { rx: 1.9, n: 6 }); });
-  if (s.tool === 'mega') tool(b => { b.cyl(.2, 1.1, .2, .05, .4, '#f4f1ea', { rx: Math.PI / 2, t: 3 }).cyl(.2, 1.1, .56, .15, .05, '#e0382c', { rx: Math.PI / 2 }); });
-  if (s.tool === 'clip') tool(b => { b.box(.1, .62, .27, .3, .38, .03, '#8a5c3a', 0, -.5).box(.1, .64, .29, .25, .32, .02, '#fff', 0, -.5); });
-  return g;
-}
-// Asennot: walk, work (rooli 0–4), idle, cheer, yell
-export function pose(g, a, t, k = 1) {
-  const { P, ph } = g.userData, s = Math.sin; t += ph; P.legL.rotation.x = P.legR.rotation.x = 0; P.armL.rotation.set(0, 0, 0); P.armR.rotation.set(0, 0, 0); P.body.rotation.x = 0; P.head.rotation.set(0, 0, 0); P.head.position.set(0, 1, 0); g.userData.T.visible = a !== 'cheer'; let y = 0;
-  if (a === 'walk') { const w = s(t * 11 * k) * .6; P.legL.rotation.x = w; P.legR.rotation.x = -w; P.armL.rotation.x = -w * .8; P.armR.rotation.x = w * .8; y = Math.abs(s(t * 11 * k)) * .04; }
-  else if (a === 'lev') { P.armL.rotation.set(-1, 0, .3); P.armR.rotation.set(-1, 0, -.3); P.body.rotation.x = .14; P.head.position.z = .07; y = s(t * 17) * .015; P.legL.rotation.x = -.2; P.legR.rotation.x = .2; }
-  else if (a === 'kor') { P.armR.rotation.x = -1.1; P.head.rotation.x = .3; }
-  else if (a === 'lii') { const w = s(t * 6) * .16; P.body.rotation.x = .5; P.head.position.set(0, .93, .24); P.head.rotation.x = .25; P.armL.rotation.set(-1.1 + w, 0, .1); P.armR.rotation.set(-1.1 + w, 0, -.1); P.armL.position.set(-.28, .88, .2); P.armR.position.set(.28, .88, .2); P.legL.rotation.x = w; P.legR.rotation.x = -w; }
-  else if (a === 'ride') { P.legL.rotation.x = P.legR.rotation.x = -1.35; P.armL.rotation.x = -.9; P.armR.rotation.x = -.9 + s(t * 5) * .15; }
-  else if (a === 'jal') { P.armR.rotation.set(-1.15, s(t * 5) * .4, 0); P.armL.rotation.x = -.6; g.userData.T.rotation.y = s(t * 5) * .25; }
-  else if (a === 'cheer') { y = Math.abs(s(t * 8)) * .16; P.armL.rotation.z = -2.7 + s(t * 8) * .2; P.armR.rotation.z = 2.7 - s(t * 8) * .2; }
-  else if (a === 'yell') { P.armR.rotation.x = -1.9; P.armL.rotation.z = -.5 - Math.abs(s(t * 9)) * .5; P.head.rotation.x = -.12 + s(t * 20) * .04; }
-  else if (a === 'crouch') { y = -.3; P.legL.rotation.x = -1.2; P.legR.rotation.x = -1.2; P.body.rotation.x = .4; P.head.position.set(0, .96, .18); P.armL.rotation.x = P.armR.rotation.x = -1; }
-  else { P.head.rotation.y = s(t * .7) * .5; P.body.scale.y = 1 + s(t * 2) * .012; P.armL.rotation.z = -.05; P.armR.rotation.z = .05; }
-  if (a !== 'lii') { P.armL.position.set(-.28 * (g.userData.w || 1), .94, 0); P.armR.position.set(.28 * (g.userData.w || 1), .94, 0); } g.userData.lift = y;
-}
+export { person, pose, trowel } from './rig.js';
 
 /* ===== Ajoneuvot (nokka +x-suuntaan) ===== */
 const wheels = (b, xs, w = .5, r = .24) => { for (const x of xs) for (const z of [-w, w]) b.cyl(x, r, z - .09, r, .18, '#1e2327', { rx: Math.PI / 2, n: 12 }).cyl(x, r, z + (z > 0 ? .08 : -.12), r * .5, .04, '#b9c2c4', { rx: Math.PI / 2, n: 8 }); };
@@ -281,5 +248,4 @@ export function ownCar(k) {
   if (k === 3) { b.box(.35, .3, 0, 1.6, .42, 1, '#2f6fb0').box(.15, .7, 0, .85, .42, .92, '#24343c').box(.15, 1.08, 0, .8, .05, .94, '#2f6fb0').box(-.95, .3, 0, 1.1, .1, 1, '#24343c'); for (const z of [-.48, .48]) b.box(-.95, .3, z, 1.1, .4, .06, '#2f6fb0'); b.box(-1.48, .3, 0, .06, .4, 1, '#2f6fb0').sph(-.95, .42, 0, .35, '#8f9698', .6); wheels(b, [-.95, .8], .48, .26); }
   return b.mesh();
 }
-export function trowel() { const b = new B(2); b.j = .01; for (const x of [-.36, .36]) { b.cyl(x, .1, 0, .4, .06, '#8d979a', { n: 14 }); for (let i = 0; i < 4; i++) b.box(x, .02, 0, .8, .03, .12, '#c9d0d2', i * .785); } b.box(0, .2, 0, 1.1, .22, .5, '#d9281e').box(0, .42, -.1, .36, .16, .32, '#24343c').box(0, .4, .3, .5, .3, .05, '#24343c'); return b.mesh(); }
 export function rocket() { const b = new B(2); b.j = .01; const r = [.7, 1, 1.24, 1.32, 1.24, 1, .72]; for (let i = 0; i < 7; i++) b.cyl(0, 1 + i * .62, 0, r[i], .64, i % 2 ? '#f6f5ef' : '#f47a22', { n: 16, t: (r[i + 1] || .5) / r[i] }); b.cyl(0, 5.34, 0, .5, .9, '#d9412b', { t: 0, n: 16 }).cyl(0, .5, 0, .8, .55, '#59656a', { t: .8 }); for (let i = 0; i < 4; i++) { const a = i * 1.571; b.box(Math.cos(a) * 1.05, .1, Math.sin(a) * 1.05, 1, 1.5, .12, '#d9412b', -a); } b.cyl(0, 3.4, 1.1, .32, .3, '#24343c', { rx: Math.PI / 2 }).cyl(0, 3.4, 1.15, .24, .3, '#8fd3f2', { rx: Math.PI / 2 }); return b.mesh(); }

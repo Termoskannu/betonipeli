@@ -19,13 +19,13 @@ const RN = ['Levittäjä', 'Korkomies', 'Linjaari', 'Hiertäjä', 'Jälkihoitaja
 
 export class UI {
   constructor(h) { this.h = h; this.tab = 'crew'; this.bulk = 1; this.bs = []; this.last = 0; document.querySelectorAll('[data-i]').forEach(e => { e.outerHTML = icon(e.dataset.i); }); this.shown = S.m;
-    $('#tabs').innerHTML = TABS.map(t => `<button data-t="${t[0]}">${icon(t[2])}<span>${t[1]}</span></button>`).join(''); $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (!this.h.endWork() && this.tab === b.dataset.t && innerWidth < 860) document.body.classList.toggle('min'); else { document.body.classList.remove('min'); this.tab = b.dataset.t; $('#panel').scrollTop = 0; } sfx.page(); this.h.layout(); this.refresh(); };
+    $('#tabs').innerHTML = TABS.map(t => `<button data-t="${t[0]}">${icon(t[2])}<span>${t[1]}</span></button>`).join(''); $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (this.tab === b.dataset.t && innerWidth < 860) document.body.classList.toggle('min'); else { document.body.classList.remove('min'); this.tab = b.dataset.t; $('#panel').scrollTop = 0; } sfx.page(); this.h.layout(); this.refresh(); };
     $('#panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) this.act(b.dataset.a, b.dataset.v, b); });
     // pitkä painallus ostokselle ostaa toistuvasti
     let rep = 0; const stop = () => clearInterval(rep); $('#panel').addEventListener('pointerdown', e => { const b = e.target.closest('[data-a=buy]'); stop(); this.held = 1; if (b) { const v = b.dataset.v, t0 = Date.now(); rep = setInterval(() => { if (Date.now() - t0 > 420) { this.held = 0; this.act('buy', v); } }, 90); } }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) addEventListener(n, () => { stop(); if (this.held) setTimeout(() => { this.held = 0; this.refresh(); }, 80); }); $('#panel').addEventListener('scroll', stop);
     $('#goal').onclick = () => this.goalTap(); $('#mapB').onclick = () => h.map(true); $('#mapX').onclick = () => h.map(false); $('#menuB').onclick = () => this.settings(); $('#lvl').onclick = () => this.go('me'); $('#kehut').onclick = () => this.go('me', '#sk'); $('#mapX').className = 'big';
     $('#side').onclick = e => { const b = e.target.closest('button'); if (b && !h.game().useBoost(b.dataset.b)) sfx.no(); }; }
-  go(t, sel) { this.h.endWork(); document.body.classList.remove('min'); this.tab = t; this.h.layout(); this.refresh(); const e = sel && $(sel); e ? e.scrollIntoView({ block: 'start', behavior: 'smooth' }) : ($('#panel').scrollTop = 0); }
+  go(t, sel) { document.body.classList.remove('min'); this.tab = t; this.h.layout(); this.refresh(); const e = sel && $(sel); e ? e.scrollIntoView({ block: 'start', behavior: 'smooth' }) : ($('#panel').scrollTop = 0); }
   /* ---- jatkuva päivitys ---- */
   tick(now, dt) {
     const d = S.m - this.shown; this.shown = Math.abs(d) < 1 ? S.m : this.shown + d * Math.min(1, dt * 9); this.bubTick(); if (now - this.last < .1) return; this.last = now; const G = this.h.game();

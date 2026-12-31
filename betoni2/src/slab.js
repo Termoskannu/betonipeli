@@ -31,19 +31,24 @@ export class Slab {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD + 'float gR; vec2 gB;').replace('#include <color_fragment>', `
         vec4 q=texture2D(uD,vS+(vec2(vn(vS*90.),vn(vS*90.+7.))-.5)*.022); vec4 q0=texture2D(uD,vS); if(q0.b<.5) discard;
         vec2 P=vS*vec2(${w.toFixed(2)},${d.toFixed(2)}); float st=q.r*4.; float N=vn(P*3.),F=vn(P*22.);
-        float a=smoothstep(.12,.42,st+(F-.5)*.2), li=smoothstep(1.15,1.75,st+(N-.5)*.3), hi=smoothstep(2.15,2.75,st+(N-.5)*.3), ja=smoothstep(3.1,3.8,st+(F-.5)*.3);
+        float a=smoothstep(.12,.42,st+(F-.5)*.2), li=smoothstep(1.42,1.58,st+(F-.5)*.1), hi=smoothstep(2.42,2.58,st+(F-.5)*.1), ja=smoothstep(3.35,3.65,st+(F-.5)*.35);
         // raudoitus: teräsverkko eristeen päällä
         vec2 r=abs(fract(P*2.2)-.5); float bar=max(smoothstep(.43,.46,r.x),smoothstep(.43,.46,r.y)); float sh=max(smoothstep(.36,.44,abs(fract(P.x*2.2+.06)-.5)),smoothstep(.36,.44,abs(fract(P.y*2.2+.06)-.5)));
         vec3 bas=mix(vec3(.80,.79,.74),vec3(.70,.69,.64),F); bas=mix(bas,bas*.72,sh); bas=mix(bas,vec3(.42,.19,.10)+.06*F,bar);
         // betoni
-        vec3 wet=mix(vec3(.26,.27,.28),vec3(.42,.43,.43),N*.6+F*.4); wet=mix(wet,vec3(.44,.45,.45),q.g*.5);
-        float str=vn(vec2(P.x*1.3,P.y*26.)); vec3 lii=mix(vec3(.50,.51,.51),vec3(.60,.61,.60),str);
-        vec2 c=fract(P*.82)-.5; float arc=sin(length(c)*52.+vn(P*4.)*3.); vec3 hie=uTint*(.98+.05*arc+.06*(N-.5)); vec3 don=uTint*(.97+.07*(N-.5))*vec3(.99,1.01,1.02);
-        vec3 con=mix(mix(mix(wet,lii,li),hie,hi),don,ja); diffuseColor.rgb=mix(bas,con,a); diffuseColor.rgb*=diffuseColor.rgb*.55+.45;
+        // 1 levitetty: tumma, märkä ja möykkyinen
+        float L1=vn(P*4.7+3.),L2=vn(P*9.); vec3 wet=mix(vec3(.17,.18,.19),vec3(.42,.42,.41),smoothstep(.25,.8,L1*.65+L2*.35)); wet=mix(wet,vec3(.09,.10,.11),smoothstep(.62,.8,vn(P*13.+9.))*.5); wet=mix(wet,vec3(.60,.61,.59),smoothstep(.15,.6,q.g));
+        // 2 liipattu: tasainen keskiharmaa, laudan leveät kaistat ja pitkät vetojäljet
+        float ln=P.x/1.65, lf=fract(ln), sd=mod(floor(ln),2.), str=vn(vec2(P.x*24.,P.y*.9)); float ridge=smoothstep(.045,.0,min(lf,1.-lf)); vec3 lii=mix(vec3(.47,.49,.51),vec3(.57,.59,.60),str)+(sd-.5)*.035+ridge*.09;
+        // 3 hierretty: vaalea, päällekkäiset siipien kaaret
+        float arc=0.; for(int i=0;i<2;i++){ vec2 g=P*.95+float(i)*vec2(.5,.37); vec2 c=fract(g)-.5; float rr=length(c); float an=atan(c.y,c.x); float w=smoothstep(.56,.36,rr); arc=mix(arc,sin(rr*40.+vn(P*3.)*2.)*.5+.5,w); } vec3 hie=uTint*mix(vec3(.86,.84,.79),vec3(1.05,1.03,.98),arc);
+        // 4 hoitoaine: valkoinen, kiiltävä kalvo
+        vec3 don=mix(vec3(.88,.93,.97),vec3(.97,.99,1.),vn(P*1.6+uT*.05))-.05*smoothstep(.55,.8,vn(P*7.)); if(uTint.r>uTint.b+.05) don*=vec3(1.,.93,.88);
+        vec3 con=mix(mix(mix(wet,lii,li),hie,hi),don,ja); {float rim=max(smoothstep(.0,.35,li)*smoothstep(1.,.35,li),smoothstep(.0,.35,hi)*smoothstep(1.,.35,hi)); con*=1.-rim*.45;} diffuseColor.rgb=mix(bas,con,a); diffuseColor.rgb*=diffuseColor.rgb*.55+.45;
         float edge=smoothstep(.5,.62,q0.b); diffuseColor.rgb*=mix(.7,1.,edge);
         float gl=uGloss.w*smoothstep(uGloss.z,uGloss.z*.35,distance(P,uGloss.xy)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.86,.35),gl*(.55+.2*sin(uT*7.)));
-        gR=mix(.95,mix(mix(mix(.28,.42,li),.5,hi),.22,ja),a);
-        float hh=(1.-li)*(vn(P*4.7+3.)*.10+vn(P*9.)*.05)*(1.-q.g*.7)+li*(1.-hi)*str*.012+hi*(1.-ja)*arc*.004; hh*=a; gB=vec2(dFdx(hh),dFdy(hh));`)
+        gR=mix(.95,mix(mix(mix(.3,.5,li),.62,hi),.12,ja),a);
+        float hh=(1.-li)*(L1*.15+L2*.07)*(1.-q.g*.85)+li*(1.-hi)*(str*.014+ridge*.03)+hi*(1.-ja)*arc*.006; hh*=a; gB=vec2(dFdx(hh),dFdy(hh));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
         .replace('#include <normal_fragment_maps>', `{vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 R1=cross(sy,normal),R2=cross(normal,sx);float det=dot(sx,R1);vec3 gd=sign(det)*(gB.x*R1+gB.y*R2);normal=normalize(abs(det)*normal-gd*1.1);}`)
         .replace('#include <opaque_fragment>', `{vec3 V=normalize(vViewPosition);float fr=pow(1.-max(dot(V,normal),0.),3.);outgoingLight+=vec3(.75,.88,.95)*fr*(1.-gR)*.55*a;}\n#include <opaque_fragment>`);
@@ -55,15 +60,19 @@ export class Slab {
     this.form = b.mesh(); this.g.add(this.form); this.reset();
   }
   reset() { this.v.fill(0); this.i = 0; this.left = -1; this.fl = new Float32Array(this.n); this.sync(); }
-  start(area) { this.area = area; this.i = 0; this.done = 0; this.todo = 0; for (const k of this.cells) this.todo += Math.max(0, area + 1 - this.v[k]); this.tot = this.todo || 1; }
+  start(area) { this.area = area; this.i = 0; if (!this.lanes) this.mklanes(); { const q = this.lanes.p[0]; this.cw = { x: q[0], z: q[1], i: 1, v: 1 }; } this.done = 0; this.todo = 0; for (const k of this.cells) this.todo += Math.max(0, area + 1 - this.v[k]); this.tot = this.todo || 1; }
   get frac() { return 1 - this.todo / this.tot; }
   fill(k, amt) { const r = this.area + 1 - this.v[k]; if (r <= 0) return 0; const a = Math.min(r, amt); this.v[k] += a; if (r - a < 1e-5) this.v[k] = this.area + 1; this.todo -= a; return a; }
   // Porukan työ: etenee järjestyksessä. amt = osuus koko vaiheesta (0…1). Palauttaa työkohdan.
-  crew(amt) {
-    amt *= this.cells.length; const O = this.order, W = 26; let g = 0;
-    while (amt > 1e-6 && g++ < 400) { while (this.i < O.length && this.v[O[this.i]] >= this.area + 1) this.i++; if (this.i >= O.length) break; const s = amt / W; let u = 0; for (let j = this.i, c = 0; j < O.length && c < W; j++, c++) u += this.fill(O[j], s * (1.6 - 1.2 * c / W)); amt -= u; if (u < 1e-9) break; }
-    this.dirty = 1; const k = O[Math.min(O.length - 1, this.i + 6)]; return this.pos(k);
+  crew(amt, dt = .016) {
+    const c = this.cw; if (!c) return null; const total = this.lanes.len, need = amt / dt * total; c.v = Math.max(.7, Math.min(4.2, need * 1.05)); let go = c.v * dt, g = 0;
+    // vaihe etenee kaistaa pitkin; valmiin kohdan yli mennään ripeämmin
+    const L = this.lanes.p; while (go > 0 && g++ < 60 && c.i < L.length) { const p = L[c.i], d = Math.hypot(p[0] - c.x, p[1] - c.z), sp = p[2] ? 1 : 2.2; if (d <= go * sp) { c.x = p[0]; c.z = p[1]; go -= d / sp; c.i++; if (this.near(p)) continue; if (c.i < L.length) go += .12; } else { c.x += (p[0] - c.x) / d * go * sp; c.z += (p[1] - c.z) / d * go * sp; go = 0; } }
+    if (c.i >= L.length) { const k = this.cells.find(k => this.v[k] < this.area + 1); if (k !== undefined) { const p = this.pos(k), d = Math.hypot(p[0] - c.x, p[1] - c.z) || 1, s = Math.min(d, 3 * dt); c.x += (p[0] - c.x) / d * s; c.z += (p[1] - c.z) / d * s; } }
+    this.brush(c.x, c.z, amt, .82); return { x: c.x, z: c.z, v: c.v, f: L[Math.min(c.i, L.length - 1)][3] };
   }
+  near(p) { for (const k of this.cells) if (this.v[k] < this.area + 1) { const q = this.pos(k); if (Math.abs(q[0] - p[0]) < .5 && Math.abs(q[1] - p[1]) < .3) return 1; } return 0; }
+  mklanes() { const n = 4, w = this.w / n, p = []; let len = 0, l = null; for (let i = 0; i < n; i++) { const x = -this.w / 2 + (i + .5) * w, R = []; for (let z = this.d / 2 - .25; z > -this.d / 2; z -= .4) if (this.inside(x, z) || this.inside(x - w * .35, z) || this.inside(x + w * .35, z)) R.push([x, z, 1]); if (i % 2) R.reverse(); for (const q of R) { if (l) len += Math.hypot(q[0] - l[0], q[1] - l[1]); l = q; p.push(q); q[3] = i % 2; } } this.lanes = { p, len: len || 1 }; }
   pos(k) { return [((k % NX) + .5) / NX * this.w - this.w / 2, ((k / NX | 0) + .5) / NZ * this.d - this.d / 2]; }
   // Pelaajan sormi: täyttää lähimmät keskeneräiset solut, ylijäämä leviää kauemmas
   brush(x, z, amt, R = .95) {

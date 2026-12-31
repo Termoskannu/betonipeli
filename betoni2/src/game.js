@@ -18,7 +18,7 @@ export class Game {
     y.fx.weather(this.cond === 'sade' ? 'sade' : y.M.snow ? 'lumi' : null); this.time = E.bossTime(); this.mode = 'work'; this.modeT = 0; this.pi = -1; this.stuck = 0;
     if (boss) { y.callBoss(5); sfx.boss(); } this.enter(0); this.ui.pour();
   }
-  enter(i) { this.pi = i; const p = this.ph = this.phases[i]; music(Math.min(3, i), E.chapOf(S.site).space ? 1 : this.boss ? 2 : 0); this.gT = 0; this.yard.slab.gloss(0, 0, 1, 0);
+  enter(i) { this.pi = i; const p = this.ph = this.phases[i]; music(Math.min(3, i), E.chapOf(S.site).space ? 1 : this.boss ? 2 : 0); this.gT = 0; this.job = null; this.yard.slab.gloss(0, 0, 1, 0);
     if (p === 1) { this.pts = this.yard.slab.points(E.korkoN()); this.k = 0; this.prog = 0; this.cyc = -.25; } else this.yard.slab.start(AREA[p]); this.ui.phase(); }
   work() { return E.phaseWork(this.ph, S.site, this.boss ? 4 : Math.min(S.pour, 3)) * (this.cond ? CONDS[this.cond].work : 1); }
   progress() { return this.ph === 1 ? (this.k + Math.min(1, this.prog)) / this.pts.length : this.yard.slab.frac; }
@@ -26,7 +26,7 @@ export class Game {
     const y = this.yard, st = { ph: -1, trucks: 0, tip: this.tip, flow: 0, cheer: 0, hand: 0 }; this.modeT += dt; if (this.pause) dt = 0;
     this.combo = Math.max(0, this.combo - dt * (this.hold ? .12 : .45));
     if (this.mode === 'work' && dt) { this.step(dt, t); }
-    if (this.mode === 'work') { st.ph = this.ph; st.trucks = this.ph === 0; st.at = this.at; st.hand = this.hold; if (this.ph === 0) { st.flow = this.hold || S.crew[0] > 0 && !this.stuck; st.tip = this.hold ? this.tip : this.at && S.crew[0] ? this.at : this.tip; } }
+    if (this.mode === 'work') { st.ph = this.ph; st.trucks = this.ph === 0; st.job = this.job; if (this.hold) this.ownT = .35; else this.ownT = Math.max(0, (this.ownT || 0) - dt); st.own = this.ownT > 0 ? (this.ph === 1 ? [this.pts[this.k][0] + (S.crew[1] ? .9 : 0), this.pts[this.k][1]] : this.tip) : null; st.hand = this.hold; if (this.ph === 0) {  } }
     if (this.mode === 'end') { st.cheer = this.modeT < 1; if (this.modeT > (this.res.next ? 1e9 : .95) && !this.pause) { this.lift(); this.newPour(); } }
     if (this.mode === 'site') st.cheer = 1; this.st = st;
     if (dt) this.life(dt);
@@ -36,8 +36,8 @@ export class Game {
     const y = this.yard, sl = y.slab, w = this.work();
     if (this.boss) { this.time -= dt; if (this.time <= 0) return this.failBoss(); } if (this.rushLeft > 0) { this.rushLeft -= dt; if (this.rushLeft <= 0) { this.rushOk = false; this.ui.toast('Kiire voitti', 'Palkkio on tavallinen'); } }
     if (this.stuck > 0) this.stuck -= dt;
-    if (this.ph === 1) { this.cyc += dt; if (this.cyc > CYC) this.cyc = -.12; const p = this.pts[this.k], per = w / this.pts.length; this.at = p; this.prog += Math.min(dt / .3, E.crewDps(1) / per * dt); const r = 2.15 - Math.max(0, this.cyc) / HIT * 1.15; y.korko(p, r, this.prog, Math.abs(this.cyc - HIT) < E.korkoWin()); if (this.prog >= 1) this.take(.25, 1); return; }
-    const d = E.crewDps(this.ph) * (this.stuck > 0 && this.ph === 0 ? .15 : 1), cap = dt / .85; if (d) this.at = sl.crew(Math.min(cap, d / w * dt)); else this.at = null;
+    if (this.ph === 1) { this.cyc += dt; if (this.cyc > CYC) this.cyc = -.12; const p = this.pts[this.k], per = w / this.pts.length; this.job = S.crew[1] ? { x: p[0], z: p[1], v: 3 } : null; this.prog += Math.min(dt / .3, E.crewDps(1) / per * dt); const r = 2.15 - Math.max(0, this.cyc) / HIT * 1.15; y.korko(p, r, this.prog, Math.abs(this.cyc - HIT) < E.korkoWin()); if (this.prog >= 1) this.take(.25, 1); return; }
+    const d = E.crewDps(this.ph) * (this.stuck > 0 && this.ph === 0 ? .15 : 1), cap = dt / .85; this.job = d ? sl.crew(Math.min(cap, d / w * dt), dt) : null;
     if (E.boosted('talkoot') && Math.random() < dt * 9) { const c = sl.order[Math.min(sl.order.length - 1, sl.i + (Math.random() * 60 | 0))], p = sl.pos(c); sl.brush(p[0], p[1], Math.min(.09, E.handPow(this.ph) * 1.6 / w)); y.fx.dust(p[0], p[1] + .9, 1); }
     if (this.ph === 3) { if (!this.gl || this.gT <= 0) { const L = sl.cells.filter(k => sl.v[k] < sl.area + 1); if (L.length) { this.gl = sl.pos(L[Math.random() * L.length | 0]); this.gT = 1.7; } } this.gT -= dt; sl.gloss(this.gl[0], this.gl[1], 1.05, Math.min(1, this.gT * 3)); }
     if (sl.frac > .99995) this.next();
@@ -53,7 +53,7 @@ export class Game {
   }
   fxHit(x, z) { const f = this.yard.fx, Z = z + .9; if (this.ph === 0) { f.splat(x, Z); f.splat(x, Z); } else if (this.ph === 4) for (let i = 0; i < 4; i++) f.spray(x, .8, Z - .4); else f.one(x, .3, Z, (Math.random() - .5) * 2, 1.4, (Math.random() - .5) * 2, .045, .4, '#c9cfcf'); }
   tapKorko() {
-    if (this.cyc < .25) return; this.hooks.press?.(); const e = Math.abs(this.cyc - HIT), w = E.korkoWin(), p = this.pts[this.k];
+    if (this.cyc < .25) return; const e = Math.abs(this.cyc - HIT), w = E.korkoWin(), p = this.pts[this.k];
     if (e <= w) { this.ui.float(p[0], p[1], 'Täydellinen!', 'gold'); sfx.perfect(this.k); vib(20); E.stat('perf'); this.yard.fx.burst(p[0], .4, p[1] + .9, 10, ['#ffc21a', '#fff6d0', '#1fbf62'], 1.8, .06, 3); this.take(1); }
     else if (e <= w * 2.4) { this.ui.float(p[0], p[1], 'Hyvä', 'ok'); sfx.good(); this.take(.6); }
     else { this.ui.float(p[0], p[1], this.cyc < HIT ? 'Liian aikaisin' : 'Liian myöhään', 'bad'); sfx.miss(); this.cyc = -.3; }
