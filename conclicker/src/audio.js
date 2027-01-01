@@ -4,7 +4,7 @@ import { Band, bpmAt } from './musiikki.js';
 let c = null, out, band = null, buf, layer = 0, mood = 0;
 export function init() {
   if (c) { if (c.state !== 'running') c.resume().catch(() => {}); return; }
-  try { c = new (window.AudioContext || window.webkitAudioContext)(); const comp = c.createDynamicsCompressor(); comp.connect(c.destination); out = c.createGain(); out.gain.value = .6; out.connect(comp); buf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; band = new Band(c, buf); const m = c.createGain(); m.gain.value = .45; band.g.connect(m); m.connect(comp); } catch (e) { c = null; }
+  try { c = new (window.AudioContext || window.webkitAudioContext)(); const comp = c.createDynamicsCompressor(); comp.connect(c.destination); out = c.createGain(); out.gain.value = .6; out.connect(comp); buf = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; band = new Band(c, buf); const m = c.createGain(); m.gain.value = .34; band.g.connect(m); m.connect(comp); } catch (e) { c = null; }
 }
 function tone(f, d, ty = 'triangle', v = .1, at = 0, f2 = 0, dst = out, atk = .004) { const t = Math.max(c.currentTime, at || 0), o = c.createOscillator(), a = c.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); a.gain.setValueAtTime(.0001, t); a.gain.linearRampToValueAtTime(v, t + atk); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a); a.connect(dst); o.start(t); o.stop(t + d + .03); return a; }
 function noise(d, f, v, at = 0, dst = out, ty = 'lowpass', q = 1) { const t = Math.max(c.currentTime, at || 0), n = c.createBufferSource(), l = c.createBiquadFilter(), a = c.createGain(); n.buffer = buf; l.type = ty; l.frequency.value = f; l.Q.value = q; a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); n.connect(l); l.connect(a); a.connect(dst); n.start(t, Math.random() * .4); n.stop(t + d + .03); }
@@ -28,9 +28,9 @@ export function music(l, m) { layer = l; mood = m; }
 /* sormen matka ruudun leveyksinä ja osumien potku */
 export const swipe = d => band?.swipe(d), kick = x => band?.kick(x);
 /* kappale: kartta ja tauko omansa, tarkastus ja avaruus omansa, muuten kohteen mukaan */
-const WORK = ['tyo', 'vuoro', 'hierto', 'pakkanen', 'myrsky'];
+const WORK = ['tyo', 'rento', 'vuoro', 'pakkanen'];
 export function tick(dt, view, tauko) {
   if (!band) return; const calm = tauko || view === 'map' || view === 'trip'; band.feel(dt, calm); if (c.state !== 'running') return;
-  band.run(S.mus && !document.hidden, view === 'map' ? 'kartta' : tauko ? 'rento' : mood === 1 ? 'avaruus' : mood === 2 ? 'suuri' : WORK[S.site % WORK.length], calm ? .3 : .4 + layer * .05);
+  band.run(S.mus && !document.hidden, view === 'map' ? 'kartta' : tauko ? 'kartta' : mood === 1 ? 'avaruus' : mood === 2 ? 'suuri' : WORK[S.site % WORK.length], calm ? .3 : .4 + layer * .05);
 }
 export const state = () => band && { ctx: c, band, out, song: band.id, en: band.en, v: band.v, bpm: band.id ? bpmAt(band.id, band.en) : 0, run: c.state };

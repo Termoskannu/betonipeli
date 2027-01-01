@@ -1852,7 +1852,7 @@ function pxRide(g,look,op,x,y,s,spin,shake){const mx=Math.round(x-42),my=Math.ro
   if(shake){if(fx.length<170&&Math.random()<.35){const e=Math.random()<.5?-1:1;fx.push({k:'blob',x:x+e*(30+Math.random()*10),y:y+4+Math.random()*4,h:2,vx:e*(18+Math.random()*22),vy:(Math.random()-.4)*16,vh:22+Math.random()*26,t:0,life:.4,r:1.5,c:'#8d9396'})}}
   /* kuljettaja nivelletyllä mallilla, juhliessa kädet ylhäällä */
   const cheer=!!op.pose,w=cheer?(pxT*8|0)%8:shake?(pxT*7|0)%8:0,rl=Object.assign({hvp:1},look,cheer?{joy:1,dry:1,eyes:'happy',mouth:'open'}:shake?{lookDir:[0,1,1,0,0,-1,-1,0][w]}:{dry:1},op.blink?{blink:1}:{},!shake&&op.lookDir?{lookDir:op.lookDir}:{}),dr=pxRigC('hie',rl,'f',w,-1),dx=mx+42-PXR.x,dy=my-34;
-  pxIm(g,pxRiderBack(1),mx,my);pxIm(g,dr,dx,dy);pxIm(g,pxRider(),mx,my);HD.cast(dr,x,y+4,dx,dy);HD.cast(pxRider(),x,y+4,mx,my);
+  g.drawImage(pxRiderBack(1),mx,my);g.drawImage(dr,dx,dy);g.drawImage(pxRider(),mx,my);HD.cast(dr,x,y+4,dx,dy);HD.cast(pxRider(),x,y+4,mx,my);
   for(const cx of[20,64])for(let a=0;a<4;a++){const an=spin*(cx<40?1:-1)+a*Math.PI/2,c=Math.cos(an),sn=Math.sin(an);if(sn<-0.2)continue;
     for(let r=4;r<15;r+=2){const bx=cx+c*r,by=41.4+sn*r*0.3;if(bx>23&&bx<61&&by<42.5)continue;pxR(g,mx+bx,my+by,2,1,r>12?'#e8ecef':'#b8c0c8')}}
   if(s)pxBubble(g,s,x,my-24)}
@@ -1896,7 +1896,7 @@ function pxRig(kind,dir,w,st,o){
     else if(tee)cap(hip,ct,bw+.2,bw+.3,BK,{a:bent&&dir==='b'?-9:-.1,b:bent&&dir==='b'?.02:.18,flat:true});
     else{cap(hip,ct,bw+.2,bw+.3,RF,{a:.1,b:.38,flat:true});cap(hip,ct,bw+.2,bw+.3,RF,{a:.86,b:1.14,flat:true})}
     if(lin&&!car&&dir==='b'){/* kumartunut: housujen takamus ja musta vyötärö näkyvät */const c=[hip[0]-1.5,hip[1],hipH-1.5];cap(c,[c[0],c[1],c[2]+1],7.4,7.2,TR);const[x,y]=P(c);L.rr(x-6.4,y-7.6,12.8,2.6,1,BK,{flat:true});L.line(x,y-3,x,y+5,1,L.warm(TR,-.22))}});
-  if(o.exo)add(dir==='f'?2:dir==='b'?2:.3,()=>pxExoRunko(L,P,hip,ct,dir,o.exo));
+  if(o.exo)add(dir==='f'?2:dir==='b'?2:.3,()=>pxExoRunko(L,P,hip,ct,dir));
   /* pää */
   const hd=bent?[chest[0]+(dir==='s'?8.5:4),chest[1]+saw*.3,chest[2]+(dir==='s'?6:dir==='b'?4:10.5)]:[chest[0]+1+Math.sin(lean*.5)*10,sway*.8,chest[2]+Math.cos(lean*.5)*10-(dir==='b'?3:0)+(dir==='f'?kn*3+Math.sin(lean)*2:0)];
   if(drink)hd[0]-=1;
@@ -1920,7 +1920,7 @@ function pxRig(kind,dir,w,st,o){
     if(suit)for(let a=0;a<72;a++)q(cx+Math.cos(a/72*tau)*12,cy+Math.sin(a/72*tau)*11.5,'#dfe8ee')});
   const arm=(sd,hand,z)=>{const sh=dn([chest[0],chest[1]+sd*(6.4+big),chest[2]],bent?(dir==='f'?5:3):5.2),el=mix(sh,hand,.5);const len=Math.hypot(...sh.map((v,i)=>v-hand[i])),b=Math.sqrt(Math.max(0,49-len*len/4))*.7;el[1]+=sd*b*.7;el[0]-=b*.5;el[2]-=b*.3;
     add(z,()=>{if(tee){cap(sh,el,2.7,2.3,SK[1]);cap(sh,el,3.6,3.3,HV,{a:-9,b:.62});cap(el,hand,2.3,2.1,SK[1])}else{cap(sh,el,3.5,3.1,HV);cap(el,hand,3.1,2.8,HV);if(!civ)cap(sh,el,3.6,3.3,RF,{a:.5,b:.85,flat:true})}
-      if(o.exo)pxExoRaaja(L,P,cap,[sh,el,hand],o.exo,sd,0);const[x,y]=P(hand);L.ell(x,y,2.8+(o.exo||0)*.3,2.6+(o.exo||0)*.3,o.exo>1?'#4a5462':GL);if(!civ)L.px(x+1,y+1,'#e8c83a')})};
+      if(o.exo)pxExoRaaja(L,P,cap,[sh,el,hand],o.exo,sd,0);const[x,y]=P(hand);L.ell(x,y,2.8,2.6,GL);if(!civ)L.px(x+1,y+1,'#e8c83a')})};
   /* muut teot: kävely ja lepo kädet vapaina, juhlinta, malja, vilkutus, kahvi, megafoni, kauko-ohjain. o.hold = mitä oikeassa kädessä on */
   if(act){const H=o.hold,zf=dir==='b'?-8:dir==='f'?11:3,zs=sd=>dir==='s'?(sd>0?3.4:-.6):.4,cz=chest[2],W=8.2+big,sg=sd=>{if(st<0)return 0;const p=(st/8+(sd>0?0:.5))%1;return(p<.5?-6+p*24:6-(p-.5)*24)*-.95},hang=sd=>arm(sd,[1+sg(sd),sway+sd*W,11.8+Math.abs(sg(sd))*.25+(st<0?Math.abs(sw)*.5:0)],zs(sd)),it=(h,z,f)=>add(z,()=>f(...P(h)));
     const can=(h,z)=>it([h[0]+1.5,h[1],h[2]+3],z,(x,y)=>{L.rr(x-2,y-3,4,6,.8,'#e8a317');L.rr(x-2,y-3.6,4,1.4,.4,'#d8dce0',{flat:true});L.rr(x-2,y-.6,4,1.4,0,'#fff6d8',{flat:true})});
@@ -1986,7 +1986,7 @@ function pxRig(kind,dir,w,st,o){
 function pxRigC(kind,look,fc,w,st){const dir=fc==='r'||fc==='l'?'s':fc,o=Object.assign({},look);delete o.tool;if(PI()===1||PI()===2)o.suit=1;
   const key='rig|'+kind+dir+(fc==='l'?1:0)+w+'|'+st+JSON.stringify(o);let c=PXC.get(key);if(!c){if(PXC.size>2200)PXC.clear();c=pxToCanvas(pxRig(kind,dir,w,st,o),fc==='l');PXC.set(key,c)}return c}
 function pxRigAt(g,kind,look,fc,w,st,x,y,s,bob){x=Math.round(x);y=Math.round(y);bob=bob||0;const dir=fc==='r'||fc==='l'?'s':fc,c=pxRigC(kind,look,fc,w,st);
-  const dx=x-(fc==='l'?PXR.w-1-PXR.x:PXR.x),dy=y-PXR.y+bob;pxShadowE(g,x+(fc==='r'?3:fc==='l'?-3:0),y,bob<-2?9:11,3);pxIm(g,c,dx,dy);HD.cast(c,x,y,dx,dy);if(job&&y>pad&&x>pad&&x<pad+N*cs&&ph[Math.min(N-1,(y-pad)/cs|0)*N+Math.min(N-1,(x-pad)/cs|0)]===1){/* saappaat uppoavat kuraan */const q=st>=0?st%4>1?1:-1:0;for(const a of[-1,1]){const X=x+a*(dir==='s'?4:5),Y=y+(a===q?0:1);pxR(g,X-4,Y,9,1,'#8b8e89');pxR(g,X-3,Y+1,7,1,'#b9bcb6')}}
+  const dx=x-(fc==='l'?PXR.w-1-PXR.x:PXR.x),dy=y-PXR.y+bob;pxShadowE(g,x+(fc==='r'?3:fc==='l'?-3:0),y,bob<-2?9:11,3);g.drawImage(c,dx,dy);HD.cast(c,x,y,dx,dy);if(job&&y>pad&&x>pad&&x<pad+N*cs&&ph[Math.min(N-1,(y-pad)/cs|0)*N+Math.min(N-1,(x-pad)/cs|0)]===1){/* saappaat uppoavat kuraan */const q=st>=0?st%4>1?1:-1:0;for(const a of[-1,1]){const X=x+a*(dir==='s'?4:5),Y=y+(a===q?0:1);pxR(g,X-4,Y,9,1,'#8b8e89');pxR(g,X-3,Y+1,7,1,'#b9bcb6')}}
   if(s)pxBubble(g,s,x,y-44+bob)}
 /* juhlat: jokaisella oma tapansa tuulettaa. malja: tölkki ylös ja hörppy. kävely: katse ja askel liikkeen suuntaan */
 function pxPartyAt(g,look,x,y,s,L0){const ph=pxT*8+s.seed*5,A=['cheer','pump','clap','cheer'][(s.seed*7.3+(pxT+s.seed)/2.4|0)%4];pxRigAt(g,'act',Object.assign({},look,{act:A,eyes:'happy',mouth:'open'},L0),'f',(ph|0)%8,-1,x,y,s,A==='clap'?0:-Math.round(Math.abs(Math.sin(ph*.3927*2))*(A==='pump'?3:5)))}
@@ -1999,7 +1999,7 @@ function pxFace(s,w){if(!s.fc){s.fc=w;s.ft=pxT;return w}if(w===s.fc||pxT-(s.ft||
 function pxBackFace(s,dx,dy){const n=Math.hypot(dx,dy);if(n>.05){const e=Math.min(1,n*.12);s.bx=(s.bx||0)*(1-e)-dx/n*e;s.by=(s.by||0)*(1-e)-dy/n*e}
   const ax=Math.abs(s.bx||0),ay=Math.abs(s.by||0),h=s.wf==='l'||s.wf==='r';if(Math.max(ax,ay)>.3){if(h?ay>ax*1.5:ay*1.5>ax)s.wf=s.by>0?'f':'b';else s.wf=s.bx>0?'r':'l'}return pxFace(s,s.wf||'f')}
 /* väistö: samalle kohdalle osuvat hahmot piirretään vierekkäin. Vain piirto, ei vaikuta peliin */
-function pxApart(){if(!job)return;const A=[];for(const h of helpers)if(!h.gone)A.push([h,(h.k||1)*(h.role===4?34:h.mach?26:13),h.mach||h.role===4||h.role===0]);if(kolaM&&kolaM.job===job)A.push([kolaM,13,0]);
+function pxApart(){if(!job)return;const A=[];for(const h of helpers)if(!h.gone)A.push([h,h.k>1?40*KM(h.k):h.role===4?34:h.mach?26:13,h.mach||h.role===4||h.role===0]);if(kolaM&&kolaM.job===job)A.push([kolaM,13,0]);
   const P=A.map(([h,r,fix])=>{const s=pxState(h);s.ox=s.ox||0;return{s,r,fix,x:hX(h),y:pad+h.y*cs,w:0}});
   if(!finishing&&!toast())for(let n=0;n<3;n++)for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if(a.fix&&b.fix)continue;const dy=Math.abs(a.y-b.y);const H=a.r>20||b.r>20?24:15;if(dy>H)continue;const dx=b.x+b.w-a.x-a.w,need=(a.r+b.r)*(dy>H-6?(H-dy)/6:1)-Math.abs(dx);if(need<=0)continue;
     const d=a.s.sd&&a.s.sd.get(b.s)||(dx>=0?1:-1);(a.s.sd=a.s.sd||new WeakMap()).set(b.s,d);const q=Math.min(need,20);if(a.fix)b.w+=d*q;else if(b.fix)a.w-=d*q;else{a.w-=d*q/2;b.w+=d*q/2}}
@@ -2027,6 +2027,7 @@ function pxHelper(g,h,i,list){
     if(working||(moving&&!lng&&rig!=='kor'&&rig!=='sir'))s.wt=pxT;const act=pxT-(s.wt==null?-9:s.wt)<.3&&!(moving&&lng);dry=act?0:1;if(s.dk!=null&&dry!==s.dk&&pxT-(s.dt||0)<.25)dry=s.dk;else if(dry!==s.dk){s.dk=dry;s.dt=pxT}if(!tgt&&!moving&&pxT-(s.wt||0)>1)pxFace(s,'f');else if(!moving&&s.wf)pxFace(s,s.wf);
     if(dry)s.lw=0;else if(working||rig!=='kor')s.lw=working&&role===3&&!hq?Math.min(7,(h.w||0)/2.5*8):((s.lw||0)+pxDt*(rig==='lin'?9:rig==='jal'?8:7))%8;
     rop={dry};if(op.blink)rop.blink=1;pxKatse(h,s,rop,op,x,dry&&!moving);if(rig==='lin')rop.len=pxLinLen();if(rig==='lev'&&pumping()){const T=pxBoomTarget();if(!T||T.h!==h)rop.free=1}}
+  if((h.k||1)>1){list.push({y,f:()=>pxKone(g,look,x,y,s,h.k,{h,r:[0,2,4,1,3][role],tyo:working,liike:moving,moi:h.hi>0,juhla:party,tauko:h.brk})});return}
   const urgent=working&&role===1&&h.t>=0&&ph[h.t]===1&&now-t0[h.t]>SET()*0.55;
   if(urgent){op=Object.assign({},op,{eyes:'wide',mouth:'grit'})}
   if(role===0&&!hq&&!moving&&!party&&behind()&&!s.emo&&Math.random()<pxDt*0.5)pxEmote(s,'!');
@@ -2058,6 +2059,7 @@ function pxMe(g,list){
   if(moved){if(tool<3||tool===6)pxBackFace(s,Math.cos(worker.a)*4,Math.sin(worker.a)*4);s.mv=1;s.walk+=2;s.sp=(s.sp||0)+pxDt*14;if(Math.abs(Math.cos(worker.a))>0.2)s.flip=Math.cos(worker.a)<0?1:0}else s.mv=Math.max(0,s.mv-pxDt*5);
   {const L0=list;list={push:o=>L0.push({y:o.y,f:()=>pxIso(g,meK,x,y,o.f)})}}
   const party=finishing>0,busy=down&&!finishing;
+  if(meK>1){list.push({y,f:()=>pxKone(g,PXME,x,y,s,meK,{r:{0:0,1:2,2:4,3:1,4:3}[tool]??9,tyo:busy,liike:s.mv>.3,juhla:party})});return}
   list.push({y,f:()=>{
     if(!party&&toast()){pxToastAt(g,PXME,x,y,s);return}
     if(tool===4&&!party){pxRide(g,PXME,busy?{eyes:'focus',mouth:'flat'}:{},x,y,s,busy?pxT*16:0,busy||s.mv>0.3);return}
@@ -2519,7 +2521,7 @@ function pxBoom(g){
   const s=pxTr;if(!job||!s||s.job!==job||s.gone){pxBoomE=null;pxPour=[];return}
   const[TX0,TY]=pxTruckXY(),TX=TX0+Math.round(s.px),B=[TX+PXTRK.tx,TY+PXTRK.ty],un=(s.a-.4)/.6,ready=un>=1;let tg=pumping()?pxBoomTarget():null;
   let E0=pxBoomE?pxBoomE.slice():[pad+N*cs*0.5,pad+cs*0.5-46];
-  if(tg)E0=tg.hose?[tg.x+(tg.flip?-13:13)*(tg.k||1),tg.y-45*(tg.k||1)-13]:[tg.x,tg.y-46];
+  if(tg)E0=tg.hose?[tg.x+mnOte(tg)[0],tg.y-mnOte(tg)[1]-14]:[tg.x,tg.y-46];
   if(!pxBoomE)pxBoomE=E0.slice();const a=Math.min(1,pxDt*7);pxBoomE[0]+=(E0[0]-pxBoomE[0])*a;pxBoomE[1]+=(E0[1]-pxBoomE[1])*a;
   /* jokainen pumpun isku nytkäyttää puomia hieman */
   const kick=s.on*Math.exp(-((s.st%1))*7)*2.2,W=pxBoomE,bow=(W[0]<B[0]-60?-1:1)*44*(1-Math.min(1,Math.abs(W[0]-B[0])/220)),
@@ -2529,7 +2531,7 @@ function pxBoom(g){
   /* varjo maassa */
   const sh=.35+.65*Math.max(0,Math.min(1,un));g.globalAlpha=0.18;g.fillStyle='#2a1a30';for(let i=0;i<4;i++){const p=P[i],q=P[i+1],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1]));for(let s=0;s<=n;s+=2)g.fillRect(Math.round(p[0]+(q[0]-p[0])*s/n+16*sh)-2,Math.round(p[1]+(q[1]-p[1])*s/n+22*sh)-2,5,4)}g.globalAlpha=1;
   /* irrallinen letku ja betonivirta, kun kärki ei ole levittäjän kädessä */
-  if(tg&&tg.hose){/* taipuisa pätkä puomin päästä levittäjän letkuun */const X=tg.x+(tg.flip?-13:13)*(tg.k||1),Y=tg.y-44*(tg.k||1),n=Math.max(4,Math.ceil(Math.hypot(X-E[0],Y-E[1])));for(let i=0;i<=n;i++){const t=i/n,x=Math.round(E[0]+(X-E[0])*t),y=Math.round(E[1]+(Y-E[1])*t+Math.sin(t*Math.PI)*Math.min(6,Math.abs(X-E[0])*.2));pxR(g,x-2,y,5,2,'#3a3e44');pxR(g,x-1,y,3,2,(i>>2)&1?'#5e646a':'#767d84')}}
+  if(tg&&tg.hose){/* taipuisa pätkä puomin päästä levittäjän letkuun */const X=tg.x+mnOte(tg)[0],Y=tg.y-mnOte(tg)[1],n=Math.max(4,Math.ceil(Math.hypot(X-E[0],Y-E[1])));for(let i=0;i<=n;i++){const t=i/n,x=Math.round(E[0]+(X-E[0])*t),y=Math.round(E[1]+(Y-E[1])*t+Math.sin(t*Math.PI)*Math.min(6,Math.abs(X-E[0])*.2));pxR(g,x-2,y,5,2,'#3a3e44');pxR(g,x-1,y,3,2,(i>>2)&1?'#5e646a':'#767d84')}}
   if(tg&&!tg.hose){const gx=Math.round(tg.x),gy=Math.round(tg.y),sw=Math.sin(pxT*2.5)*3;
     for(let y=Math.round(E[1]);y<gy-6;y++){const t=(y-E[1])/Math.max(1,gy-6-E[1]),x=Math.round(E[0]+(gx-E[0])*t+Math.sin(t*Math.PI)*sw);pxR(g,x-2,y,5,1,'#2b2f33');pxR(g,x-1,y,3,1,((y>>2)&1)?'#5e646a':'#767d84')}
     if(tg.on){pxPuddle(g,gx,gy,5+((pxT*3)%1)*2);for(let y=gy-6;y<gy;y++)pxR(g,gx-1,y,3,1,(y+(pxT*30|0))%3?'#9fa19b':'#c4c6c0');
@@ -2705,7 +2707,7 @@ const HD={on:true,ok:false,q:2,h:13,tod:null,tx:0,cam:{x:0,y:0,z:1,vx:0,vy:0,vz:
   use(p,U){const g=this.g;g.useProgram(p.p);for(const k in U){const l=p.u[k];if(l==null)continue;const v=U[k];if(typeof v==='number')g.uniform1f(l,v);else if(v.i!=null)g.uniform1i(l,v.i);else if(v.a)g['uniform'+v.n+'fv'](l,v.a);else g['uniform'+v.length+'fv'](l,v)}},
   draw(f){const g=this.g;g.bindFramebuffer(g.FRAMEBUFFER,f?f.f:null);g.viewport(0,0,f?f.w:this.c.width,f?f.h:this.c.height);g.drawArrays(g.TRIANGLE_STRIP,0,4)},
   /* ---- varjot ja heijastukset hahmoista ---- */
-  cast(img,x,y,dx,dy){if(!this.cap)return;const h=this.H,s=this.day;h.setTransform(ISOK,0,-s.sx*ISOK,-s.sy*ISOK,OX+x+s.sx*0,OY+y);h.drawImage(img,dx-x,dy-y);h.setTransform(1,0,0,1,0,0);
+  cast(img,x,y,dx,dy){if(!this.cap)return;const h=this.H,s=this.day;h.setTransform(1,0,-s.sx,-s.sy,OX+x+s.sx*0,OY+y);h.drawImage(img,dx-x,dy-y);h.setTransform(1,0,0,1,0,0);
     const r=this.Rf;r.setTransform(1,0,0,-1,OX,28-pad+2*y);r.drawImage(img,dx,dy);r.setTransform(1,0,0,1,0,0)},
   castFlat(img,dx,dy,k){if(!this.cap)return;const h=this.H,s=this.day;for(let q=2;q<=k;q+=3)h.drawImage(img,Math.round(OX+dx+s.sx*q),Math.round(OY+dy+Math.abs(s.sy)*q+q*.3))},
   /* ---- betonin aallot ---- */
@@ -2881,7 +2883,7 @@ export const PX = {
   dens(D) { dpr = D * this.z; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); ctx.imageSmoothingEnabled = false; },
   /* uusi työmaa */
   site(id, o = {}) { if (o.n) this.N = o.n;
-    const d = SITEDEF[id]; jobId = id; planet = id === 'kuu' ? 1 : id === 'mars' ? 2 : 0; N = this.N; job = { n: id, shape: d[0], size: N, g: d[1] || '#5d8a3a', reg: d[2] ?? -1, tr: 1, start: now, time: 1e9, wx: 'norm', snow: !!o.snow, h0: 7, h1: 9 }; pxLastJob = null; setArr(); THK = SHAPES[d[0]].th || d[0]; vd = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!SHAPES[d[0]].f(i, j, N)) vd[j * N + i] = 1;
+    const d = SITEDEF[id].slice(); if (o.osa != null && d[0].startsWith('m_')) d[0] += '_' + o.osa; jobId = id; planet = id === 'kuu' ? 1 : id === 'mars' ? 2 : 0; N = this.N; job = { n: id, shape: d[0], size: N, g: d[1] || '#5d8a3a', reg: d[2] ?? -1, tr: 1, start: now, time: 1e9, wx: 'norm', snow: !!o.snow, h0: 7, h1: 9 }; pxLastJob = null; setArr(); THK = SHAPES[d[0]].th || d[0]; vd = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!SHAPES[d[0]].f(i, j, N)) vd[j * N + i] = 1;
     finishing = 0; HD.tod = null; HD.lastSpan = null; marks = []; ring = null; winGloss = null; bigA = { job: null }; pxTr = null; HD.sweep = -9; HD.rain = 0; HD.gloom = 0; fx = []; confetti = []; return { n: N, void: vd }; },
   pour(k) { pxTr = null; job.h0 = 6.8 + k * 2.9; job.h1 = job.h0 + 2.7; marks = []; ring = null; if (HD.wh) { HD.wh.fill(0); HD.wv.fill(0); } },
   cells(v) { for (let k = 0; k < v.length; k++) if (!vd[k]) { const p = Math.min(4, Math.floor(v[k] + 1e-4)); ph[k] = p; prog[k] = p >= 4 ? 0 : Math.max(0, v[k] - p); } },
@@ -2892,14 +2894,14 @@ export const PX = {
   ring(p, r, prog, win) { ring = p ? { p, r, prog, win } : null; }, marks(m) { marks = m; }, gloss(x, z, r, a) { winGloss = a > .02 ? { x: X(x), y: Y(z), r: r / U * N * cs * 1.15, a: Math.min(1, a) } : null; },
   /* porukka ja oma ukko */
   helper, setCrew(L) { helpers = L; }, emote(h, e) { pxEmote(pxState(h), e); }, wet: () => !!WET[jobId],
-  /* mannervalun lepopaikat: laivan kansi ja avomeri */ deck: () => MANNER() ? (-4 - LAIVA.h + LAIVA.seis) / cs : null, meri: () => mnVesi().map(p => [(p[0] - pad) / cs, (p[1] - pad) / cs]),
+  /* mannervalun lepopaikat: laivan kansi ja avomeri */ deck: () => MANNER() ? (-4 - LAIVA.h + LAIVA.seis) / cs : null, osat: mnKartta, meri: () => mnPaikat().vapaa.map(p => [(p[0] - pad) / cs, (p[1] - pad) / cs]),
   me(x, y, on, phase, look, k = 1) { meK = k; const nx = pad + x * cs, ny = pad + y * cs, d = Math.hypot(nx - worker.x, ny - worker.y); if (d > .4) { worker.a = Math.atan2(ny - worker.y, nx - worker.x); worker.phs += d * .1; } worker.x = nx; worker.y = ny; down = on; tool = on ? TOOL[phase] : phase === 3 || phase < 0 ? 9 : TOOL[phase]; Object.keys(PXME).forEach(k => delete PXME[k]); Object.assign(PXME, look); },
   look(x) { sormi = x == null ? null : X(x); }, car(n) { myCar = n; }, pump(on) { if (job) job.pump = on; },
   boss(n) { if (bigA.job === job && bigA.here) { bigA.left = Math.max(bigA.left, n); bigA.ev = bigA.ev === 'tulee' ? 'tulee' : null; bigA.car = bigA.ev ? bigA.car : 0; bigA.wait = Math.min(bigA.wait, .3); return; } bigA = { job, here: false, at: 0, left: n, lamp: null, x: 0, tx: null, walk: 2, idle: 0, t: 9, wait: .5, chk: 0, mood: 0, txt: '', c: '', ev: null, evT: 0, car: 0 }; },
   bossGone() { bigA = { job: null }; }, bossMood(m) { BUS.mood = m === 'cheer' ? 'kehu' : 'muu'; }, bossHere: () => bigA.here && !bigACar(bigA.ev), bossAt: () => [pxBigS.px ?? 0, pxBigS.py ?? 0],
   /* ruutu ↔ laatta */
   scr(x, y) { const z = HD.act() ? HD.cz || 1 : 1; return [((x + OX - VW / 2 - (z === 1 ? 0 : HD.cx || 0)) * z + VW / 2) * this.z, ((y + OY - VH / 2 - (z === 1 ? 0 : HD.cy || 0)) * z + VH / 2) * this.z]; },
-  toScr(x, z) { return this.scr(X(x), Y(z)); }, cellScr(i, j, up = 0) { return this.scr(pad + i * cs, pad + j * cs - up); }, at(h) { const s = PXST.get(h); return s && s.px != null ? this.scr(s.px, s.py - (h.role === 4 ? 78 : 50) * (h.k || 1)) : this.cellScr(h.x, h.y, 50); },
+  toScr(x, z) { return this.scr(X(x), Y(z)); }, cellScr(i, j, up = 0) { return this.scr(pad + i * cs, pad + j * cs - up); }, at(h) { const s = PXST.get(h); return s && s.px != null ? this.scr(s.px, s.py - (h.k > 1 ? 112 * KM(h.k) : h.role === 4 ? 78 : 50)) : this.cellScr(h.x, h.y, 50); },
   hit(px, py) { const q = HD.inv(px / this.z - OX, py / this.z - OY); return [((q.x - pad) / (N * cs) - .5) * U, ((q.y - pad) / (N * cs) - .5) * U]; },
   /* tehosteet */
   splat(x, z) { const a = Math.random() * 7; if (fx.length < 160) fx.push({ k: 'blob', x: X(x), y: Y(z), h: 2, vx: Math.cos(a) * cs * 1.4, vy: Math.sin(a) * cs, vh: 60 + Math.random() * 90, t: 0, life: .6, r: cs * .11, c: '#8d9396' }); },
@@ -2947,25 +2949,54 @@ const MAA = {
   etelamanner: [[8, 92], [20, 84], [24, 68], [34, 76], [46, 86], [60, 92], [76, 86], [90, 72], [98, 54], [95, 36], [84, 20], [68, 8], [55, 9], [46, 24], [34, 28], [20, 30], [9, 44], [15, 58], [16, 70], [6, 82]]
 };
 const MERI = { etelamanner: ['#3c6f9a', '#4a82ac', '#5c97be', '#74aecf', '#d4ecf4'], 0: ['#1f5f96', '#2a72aa', '#3686bc', '#4a9ccc', '#9ad4ea'] };
-const MNALA = {}; // mantereen alareuna 0…1: tyhjä tila laatan alta käytetään laivalle
-/* rantaviiva ruudukkoon: venytys enintään 1,35-kertainen, yläreunaan kiinni, jotta alus pääsee viereen */
-for (const k in MAA) {
-  const P = MAA[k], X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), c = k === 'etelamanner' ? 1 : Math.cos((y0 + y1) / 2 * Math.PI / 180), w = (x1 - x0) * c, h = y1 - y0, s = .97 / Math.max(w, h), sx = s * Math.min(1.35, .97 / (w * s)), sy = s * Math.min(1.35, .97 / (h * s)), Q = P.map(([a, b]) => [.5 + (a - (x0 + x1) / 2) * c * sx, .015 + (y1 - b) * sy]), bb = Q.map((q, i) => [q, Q[(i + 1) % Q.length]]);
-  MNALA['m_' + k] = Math.max(...Q.map(q => q[1]));
-  const f = (u, v) => { const a = u + (pxVn(u * 400, v * 400, 17, 91) - .5) * .022 + (pxVn(u * 400, v * 400, 6, 92) - .5) * .01, b = v + (pxVn(u * 400, v * 400, 17, 93) - .5) * .022; let n = false; for (const [p, q] of bb) if ((p[1] > b) !== (q[1] > b) && a < (q[0] - p[0]) * (b - p[1]) / (q[1] - p[1]) + p[0]) n = !n; return n; };
-  thW['m_' + k] = f; SHAPES['m_' + k] = { n: k, f: thCell('m_' + k), th: 'm_' + k };
+const MNALA = {}; // valun alareuna 0…1: tyhjä tila laatan alta käytetään laivalle
+/* Manner valetaan viidessä osassa, jotka yhdessä täyttävät sen. Osuudet ovat data.js:n taulukossa OSUUS.
+   Manner lasketaan kerran MR × MR ruudukoksi: 0 on merta, 1–5 osan numero. */
+const MR = 512, MNR = {}, MNOSUUS = [.12, .16, .2, .24, .28];
+function mnRaster(k) {
+  if (MNR[k]) return MNR[k]; const P = MAA[k], X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), c = k === 'etelamanner' ? 1 : Math.cos((y0 + y1) / 2 * Math.PI / 180), w = (x1 - x0) * c, h = y1 - y0, s = .97 / Math.max(w, h), sx = s * Math.min(1.35, .97 / (w * s)), sy = s * Math.min(1.35, .97 / (h * s)), Q = P.map(([a, b]) => [.5 + (a - (x0 + x1) / 2) * c * sx, .015 + (y1 - b) * sy]), bb = Q.map((q, i) => [q, Q[(i + 1) % Q.length]]), m = new Uint8Array(MR * MR);
+  for (let j = 0; j < MR; j++) { const v = (j + .5) / MR, E = bb.filter(([p, q]) => (p[1] > v) !== (q[1] > v)).map(([p, q]) => (q[0] - p[0]) * (v - p[1]) / (q[1] - p[1]) + p[0]).sort((a, b) => a - b); for (let e = 0; e + 1 < E.length; e += 2) for (let i = Math.max(0, Math.round(E[e] * MR - .5)); i < Math.min(MR, E[e + 1] * MR - .5); i++) m[j * MR + i] = 1; }
+  // viisi yhtenäistä aluetta: siemenet kauas toisistaan, ja painoja säädetään, kunnes pinta-alat osuvat osuuksiin
+  const C = []; for (let j = 4; j < MR; j += 8) for (let i = 4; i < MR; i += 8) if (m[j * MR + i]) C.push([i / MR, j / MR]); let S = [C[0]]; while (S.length < 5) { let b = null, d = -1; for (const q of C) { const e = Math.min(...S.map(o => Math.hypot(o[0] - q[0], o[1] - q[1]))); if (e > d) { d = e; b = q; } } S.push(b); }
+  { const o = [S.slice().sort((a, b) => a[0] + a[1] - b[0] - b[1])[0]]; S = S.filter(q => q !== o[0]); while (S.length) { const l = o[o.length - 1]; S.sort((a, b) => Math.hypot(a[0] - l[0], a[1] - l[1]) - Math.hypot(b[0] - l[0], b[1] - l[1])); o.push(S.shift()); } S = o.map(q => q.slice()); }
+  const W = [0, 0, 0, 0, 0], of = (u, v) => { let b = 0, d = 9; for (let q = 0; q < 5; q++) { const e = (u - S[q][0]) ** 2 + (v - S[q][1]) ** 2 - W[q]; if (e < d) { d = e; b = q; } } return b; };
+  for (let t = 0; t < 120; t++) { const A = S.map(() => [0, 0, 0]); for (const q of C) { const a = A[of(q[0], q[1])]; a[0]++; a[1] += q[0]; a[2] += q[1]; } A.forEach((a, q) => { W[q] += (MNOSUUS[q] - a[0] / C.length) * .06; if (a[0] && t < 90 && t % 3 === 2) { S[q][0] += (a[1] / a[0] - S[q][0]) * .5; S[q][1] += (a[2] / a[0] - S[q][1]) * .5; } }); }
+  const B = S.map(() => [9, 9, -9, -9, 0]); let all = 0; for (let j = 0; j < MR; j++) for (let i = 0; i < MR; i++) if (m[j * MR + i]) { const u = (i + .5) / MR, v = (j + .5) / MR, q = of(u, v), o = B[q]; m[j * MR + i] = q + 1; if (u < o[0]) o[0] = u; if (v < o[1]) o[1] = v; if (u > o[2]) o[2] = u; if (v > o[3]) o[3] = v; o[4]++; all++; }
+  const win = B.map(([a, b, c, d]) => { const s = Math.max(c - a, d - b) * 1.05; return { x: (a + c - s) / 2, y: b - s * .025, s, ala: (d - b) / s + .03 }; }); return MNR[k] = { m, win, osuus: B.map(b => b[4] / all), ala: Math.max(...Q.map(q => q[1])) };
 }
-const MANNER = () => !!THK && THK.startsWith('m_');
-/* etäisyys rannasta pikseleinä, enintään 24 */
-function mnEtaisyys(SW, Q) { const W = SW + 2 * Q, m = thMask(), D = new Uint8Array(W * W).fill(24); for (let y = 0; y < SW; y++) for (let x = 0; x < SW; x++) if (m[y * SW + x]) D[(y + Q) * W + x + Q] = 0; for (let y = 1; y < W; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; D[i] = Math.min(D[i], D[i - 1] + 1, D[i - W] + 1, D[i - W + 1] + 1.4); } for (let y = W - 2; y >= 0; y--) for (let x = W - 2; x > 0; x--) { const i = y * W + x; D[i] = Math.min(D[i], D[i + 1] + 1, D[i + W] + 1, D[i + W - 1] + 1.4); } return D; }
+/* alue pisteessä u, v. Pieni kohina tekee rannasta ja saumoista elävän näköisiä */
+const mnAlue = (r, u, v) => { const i = Math.floor(u * MR), j = Math.floor(v * MR); return i < 0 || j < 0 || i >= MR || j >= MR ? 0 : r.m[j * MR + i]; };
+const mnIkk = (r, p) => p < 0 ? { x: 0, y: 0, s: 1 } : r.win[p];
+function mnPiste(r, q, a, b) { const n = (pxVn(a * 400 + 900, b * 400 + 900, 17, 91) - .5) * .02 + (pxVn(a * 400 + 900, b * 400 + 900, 6, 92) - .5) * .01, m = (pxVn(a * 400 + 900, b * 400 + 900, 17, 93) - .5) * .02; return mnAlue(r, q.x + (a + n) * q.s, q.y + (b + m) * q.s); }
+for (const k in MAA) for (let p = -1; p < 5; p++) { const id = 'm_' + k + (p < 0 ? '' : '_' + p); thW[id] = (a, b) => { const r = mnRaster(k), z = mnPiste(r, mnIkk(r, p), a, b); return p < 0 ? z > 0 : z === p + 1; }; Object.defineProperty(MNALA, id, { get: () => { const r = mnRaster(k); return p < 0 ? r.ala : r.win[p].ala; } }); SHAPES[id] = { n: k, f: thCell(id), th: id }; }
+const MANNER = () => !!THK && THK.startsWith('m_'), mnK = () => THK.split('_')[1], mnP = () => +(THK.split('_')[2] ?? -1);
+const MNLUONTO = { eurooppa: [['#3f7a3a', '#4f8f3e', '#62a447', '#78b84e'], ['puu', 'puu', 'kukat', 'pensas']], afrikka: [['#a88446', '#bc9650', '#cca85e', '#dabb72'], ['baobab', 'pensas', 'palmu', 'pensas']], aasia: [['#4a7a3a', '#5d9042', '#72a64e', '#8aba5e'], ['puu', 'kirsikka', 'pensas', 'riisi']], australia: [['#9a5230', '#b0623a', '#c47446', '#d48a58'], ['eukalyptus', 'pensas', 'eukalyptus', 'kivi']], etelaamerikka: [['#2f6e38', '#3d8440', '#4e9a4a', '#66ae56'], ['palmu', 'puu', 'pensas', 'palmu']], pohjoisamerikka: [['#5f7a38', '#758f42', '#8aa44e', '#a2b860'], ['puu', 'kaktus', 'puu', 'pensas']], etelamanner: [['#c4d8e4', '#d6e6ef', '#e6f1f7', '#f4f9fc'], ['jaalohkare', 'jaalohkare', 'kivi', 'jaalohkare']] };
+/* etäisyyskenttä puolella tarkkuudella: z(i) kertoo, mitkä ruudut ovat lähtökohtia. Arvot ovat pikseleitä */
+function mnEtaisyys(W, H, z) { const D = new Float32Array(W * H).fill(99); for (let i = 0; i < D.length; i++) if (z(i)) D[i] = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; let d = D[i]; if (x) d = Math.min(d, D[i - 1] + 2); if (y) { d = Math.min(d, D[i - W] + 2); if (x) d = Math.min(d, D[i - W - 1] + 2.8); if (x < W - 1) d = Math.min(d, D[i - W + 1] + 2.8); } D[i] = d; } for (let y = H - 1; y >= 0; y--) for (let x = W - 1; x >= 0; x--) { const i = y * W + x; let d = D[i]; if (x < W - 1) d = Math.min(d, D[i + 1] + 2); if (y < H - 1) { d = Math.min(d, D[i + W] + 2); if (x) d = Math.min(d, D[i + W - 1] + 2.8); if (x < W - 1) d = Math.min(d, D[i + W + 1] + 2.8); } D[i] = d; } return D; }
+/* ympäristö: 0 merta, 1–5 mantereen osa, 9 tämä valu. Laatan yläpuolella on aina laivaväylä */
+let mnY = null;
+function mnYmp() {
+  const key = [THK, N, cs, VW, VH, OX, OY].join(); if (mnY && mnY.key === key) return mnY; const W = Math.ceil(VW / 2) + 1, H = Math.ceil(VH / 2) + 1, Z = new Uint8Array(W * H), SW = N * cs, m = thMask(), r = mnRaster(mnK()), p = mnP(), q = mnIkk(r, p), sx0 = OX + pad, sy0 = OY + pad;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = i * 2 - sx0, y = j * 2 - sy0; if (x >= 0 && y >= 0 && x < SW && y < SW && m[y * SW + x]) { Z[j * W + i] = 9; continue; } if (p < 0 || y < 2 + (pxVn(x + 500, 1, 15, 95) - .5) * 14) continue; const z = mnPiste(r, q, x / SW, y / SW); Z[j * W + i] = z === p + 1 ? 9 : z; }
+  return mnY = { key, W, H, Z, D: mnEtaisyys(W, H, i => Z[i] > 0), S: mnEtaisyys(W, H, i => Z[i] === 9), p };
+}
+const mnAt = (F, x, y) => { const Y = mnYmp(), i = Math.round((x + OX) / 2), j = Math.round((y + OY) / 2); return i < 0 || j < 0 || i >= Y.W || j >= Y.H ? 0 : Y[F][j * Y.W + i]; };
 function pxMeri(key) {
-  const w = Math.max(1, Math.ceil(VW)), h = Math.max(1, Math.ceil(VH)), P = pxBuf(w, h), SW = N * cs, sx0 = OX + pad, sy0 = OY + pad, Q = 24, W = SW + 2 * Q, D = mnEtaisyys(SW, Q), ice = THK === 'm_etelamanner', C = (MERI[ice ? 'etelamanner' : 0]).map(pxH), R = [ice ? '#f4fafc' : '#f0e2b4', ice ? '#dcebf2' : '#dcc88e', '#e8f6f8', '#7cc8dc', '#58b0d0'].map(pxH); pxNoise(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { // aallot ovat vaakasuuntaisia juovia, rannassa hiekka, vaahto ja matalikko
-    const a = x - sx0 + Q, b = y - sy0 + Q, d = a >= 0 && b >= 0 && a < W && b < W ? D[b * W + a] : 24, e = d + (pxNz(1, x, y) - .5) * 7; if (d < 24 && e < 9) P.px(x, y, e < 7 ? R[0] : R[1]); else if (d < 24 && e < 11) P.px(x, y, R[2]); else if (d < 24 && e < 15) P.px(x, y, R[3]); else if (d < 24 && e < 20) P.px(x, y, R[4]);
+  const w = Math.max(1, Math.ceil(VW)), h = Math.max(1, Math.ceil(VH)), P = pxBuf(w, h), SW = N * cs, sx0 = OX + pad, sy0 = OY + pad, E = mnYmp(), k = mnK(), ice = k === 'etelamanner', C = (MERI[ice ? 'etelamanner' : 0]).map(pxH), R = [ice ? '#f4fafc' : '#f0e2b4', ice ? '#dcebf2' : '#dcc88e', '#e8f6f8', '#7cc8dc', '#58b0d0'].map(pxH), [G, KAS] = MNLUONTO[k], GC = G.map(pxH), B = ['#9fa29d', '#acaea8', '#b6b8b1', '#c2c3bc'].map(pxH), sauma = pxH('#8a5a30'); pxNoise(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { // meren aallot ovat vaakasuuntaisia juovia, rannassa hiekka, vaahto ja matalikko
+    const i = (y >> 1) * E.W + (x >> 1), z = E.Z[i], d = E.D[i], n1 = pxNz(1, x, y), e = d + (n1 - .5) * 7;
+    if (z) { if (z !== 9 && (E.Z[i + 1] || z) !== z && E.Z[i + 1] !== 9 || z !== 9 && E.Z[i + E.W] && E.Z[i + E.W] !== 9 && E.Z[i + E.W] !== z) { P.px(x, y, sauma); continue; } const n = pxNz(0, x, y); if (z !== 9 && z <= E.p) { const a = B[Math.max(0, Math.min(3, n1 * 2 + n * 2.4 - .3 | 0))]; P.px(x, y, (x - sx0 + 9000) % 46 < 1 || (y - sy0 + 9000) % 46 < 1 ? B[0] : a); } else P.px(x, y, GC[Math.max(0, Math.min(3, n1 * 4.6 - .4 | 0))]); continue; }
+    if (e < 9) P.px(x, y, e < 7 ? R[0] : R[1]); else if (e < 11) P.px(x, y, R[2]); else if (e < 15) P.px(x, y, R[3]); else if (e < 20) P.px(x, y, R[4]);
     else { const q = pxNz(0, x >> 1, y * 2 % NR) * .5 + pxNz(1, x >> 2, y) * .5, r = (y + (pxNz(2, x, y) * 9 | 0)) % 13; P.px(x, y, C[r === 0 && q > .58 ? 4 : q > .62 ? 3 : q > .47 ? 2 : q > .33 ? 1 : 0]); } }
-  if (ice) for (let i = 0; i < 26; i++) { const x = pxHs(i, 1, 81) * w | 0, y = sy0 + pxHs(i, 2, 81) * (h - sy0) | 0, r = 5 + pxHs(i, 3, 81) * 11, a = x - sx0 + Q, b = y - sy0 + Q; if (a >= 0 && b >= 0 && a < W && b < W && D[b * W + a] < 23) continue; P.ell(x + 1, y + 3, r, r * .5 | 0, pxH('#5f9cc0')); P.ell(x, y, r, r * .5 | 0, pxH('#f2f8fb')); P.ell(x - 1, y + 1, r * .6 | 0, r * .25 | 0, pxH('#dceaf2')); }
-  thBoards(P, sx0, sy0, false); pxBG = { key, cv: P.flush(), door: null, life: null }; return pxBG.cv;
+  if (ice) for (let i = 0; i < 26; i++) { const x = pxHs(i, 1, 81) * w | 0, y = sy0 + pxHs(i, 2, 81) * (h - sy0) | 0, r = 5 + pxHs(i, 3, 81) * 11; if (mnAt('D', x - OX, y - OY) < 24) continue; P.ell(x + 1, y + 3, r, r * .5 | 0, pxH('#5f9cc0')); P.ell(x, y, r, r * .5 | 0, pxH('#f2f8fb')); P.ell(x - 1, y + 1, r * .6 | 0, r * .25 | 0, pxH('#dceaf2')); }
+  thBoards(P, sx0, sy0, false); const c = P.flush(), g = c.getContext('2d'); g.save(); g.translate(OX, OY);
+  // valmiilla osilla on jo kaupunkeja, valamattomilla luontoa
+  if (E.p >= 0) for (let j = 0, y = pad + 26; y < VH - OY; y += 30, j++) for (let i = 0; i * 34 < VW; i++) { const x = -OX + i * 34 + pxHs(i, j, 82) * 22 + (j % 2) * 15, Y = y + pxHs(i, j, 83) * 16, z = mnAt('Z', x, Y); if (!z || z === 9 || mnAt('S', x, Y) < 20 || mnAt('D', x, Y + 4) > 0) continue; const r = pxHs(i, j, 84); if (z <= E.p) { if (r < .34) for (const [a, b, q] of [[-17, 42, '#d9cbb0'], [15, 36, '#c8785a'], [0, 58, '#9ab4c8']]) mnProp(g, `kerros|22|${b + r * 40 | 0}|${q}`, x + a, Y); } else if (r < .8) { const q = KAS[r * 5 | 0]; mnProp(g, q === 'puu' ? 'puu|26|0|EU' : 'mini|.75|' + q, x, Y); } }
+  g.restore(); pxBG = { key, cv: c, door: null, life: null }; return c;
 }
+const mnProp = (g, q, x, y) => { let c; try { c = prop(q); } catch (e) { return; } g.drawImage(c, Math.round(x - c.ax), Math.round(y - c.ay)); };
+/* kartta siitä, mitkä mantereen osat on valettu ja mikä on vuorossa */
+function mnKartta(k, p, Z) { const r = mnRaster(k), c = pxCanvas(Z, Z), g = c.getContext('2d'), im = g.createImageData(Z, Z), d = im.data, at = (i, j) => mnAlue(r, (i + .5) / Z, (j + .5) / Z); for (let j = 0; j < Z; j++) for (let i = 0; i < Z; i++) { const z = at(i, j); if (!z) continue; const e = at(i + 1, j) !== z || at(i, j + 1) !== z || !at(i - 1, j) || !at(i, j - 1), q = pxH(e ? '#33261c' : z <= p ? '#c9cbc4' : z === p + 1 ? '#ffc21a' : '#6fa858'); d.set([q[0], q[1], q[2], 255], (j * Z + i) * 4); } g.putImageData(im, 0, 0); return c; }
 /* ---- valtamerialus: lastiruuma täynnä betonia, rummut kannella ja pumppupuomi keskellä ---- */
 const LAIVA = { w: 560, h: 172, seis: 112 }, laivaXY = () => [Math.round(pad + N * cs / 2 - LAIVA.w / 2), Math.round(pad - 4 - LAIVA.h)];
 const pxLaivaIm = () => pxShape('valtamerialus', () => {
@@ -2998,38 +3029,72 @@ function pxLaiva(g, list) {
   } });
 }
 /* ---- meren elämä: purjeveneet, valas, delfiinit ja lokit ---- */
-function mnVesi() { const k = [THK, N, VW, VH, OX, OY].join(); if (mnVesi.k === k) return mnVesi.L; const SW = N * cs, Q = 24, D = mnEtaisyys(SW, Q), W = SW + 2 * Q, L = []; for (let y = 40; y < VH - OY - pad - 20; y += 12) for (let x = -pad - OX + 26; x < VW - OX - pad - 20; x += 12) { const a = Math.round(x + Q), b = Math.round(y + Q), d = a >= 0 && b >= 0 && a < W && b < W ? D[b * W + a] : 24; if (d >= 23) L.push([pad + x, pad + y]); } mnVesi.k = k; return mnVesi.L = L; }
+function mnPaikat() { // avomeri veneille ja laatan ulkopuoliset paikat lepääville koneille
+  const E = mnYmp(); if (E.vesi) return E; E.vesi = []; E.vapaa = []; for (let y = pad + 30; y < VH - OY - 22; y += 12) for (let x = -OX + 26; x < VW - OX - 24; x += 12) { if (mnAt('D', x, y) >= 23) E.vesi.push([x, y]); if (mnAt('S', x, y) >= 20 && x > 54 - OX && x < VW - OX - 54) E.vapaa.push([x, y]); } return E;
+}
 function pxMeriElo(g, list) {
-  const L = mnVesi(); if (!L.length) return; const at = (i, k) => L[Math.floor(pxHs(i, k, 71) * L.length)], ice = THK === 'm_etelamanner';
+  const L = mnPaikat().vesi, ice = mnK() === 'etelamanner', at = (i, k) => L[Math.floor(pxHs(i, k, 71) * L.length)]; if (L.length > 8) {
   for (let i = 0; i < 4; i++) { const q = at(i, 1), c = prop(ice ? ['jaalohkare', 'hylje', 'jaalohkare', 'pingviini'][i] : ['mini|.7|purje', 'mini|.7|purje|#ffd65a', 'ankka', 'mini|.7|purje|#ff8a6a'][i]), x = q[0] + Math.sin(pxT * .13 + i * 2) * 9, y = q[1] + Math.sin(pxT * 1.4 + i) * 1.2; list.push({ y, f: () => { pxR(g, x - 9, y - 2, 18, 2, 'rgba(232,246,248,.55)'); g.drawImage(c, Math.round(x - c.ax), Math.round(y - c.ay)); } }); }
   { const T = 13, n = Math.floor(pxT / T), t = pxT - n * T, [x, y] = at(n % 40, 2); if (t < 5) { const up = Math.sin(Math.min(1, t / 5) * Math.PI), d = n % 2 ? 1 : -1; list.push({ y, f: () => { g.save(); g.beginPath(); g.rect(x - 60, y - 70, 120, 70); g.clip(); const Y = y + 15 - up * 17; if (n % 3) { for (let q = -22; q <= 22; q++) { const h = Math.sqrt(1 - (q / 23) ** 2) * 11; pxR(g, x + q, Y - h, 1, h + 12, '#35506e'); pxR(g, x + q, Y - h, 1, 2, '#5c7c9c'); } for (let q = 0; q < 7; q++) { pxR(g, x - d * (27 + q), Y - 4 - q, 2, 4, '#35506e'); } if (t > 1.2 && t < 3) for (let q = 0; q < 14; q++) { const a = (t * 1.6 + q * .13) % 1; pxR(g, x + d * 10 + (q % 5 - 2) * a * 6, Y - 12 - Math.sin(a * 3) * 20, 2, 2, '#e8f6f8'); } pxR(g, x + d * 15, Y - 3, 2, 2, '#f4f8fa'); } else for (const o of [-16, 14]) { const a = Math.sin(t * 2.4 + o); if (a > 0) for (let q = 0; q < 16; q++) pxR(g, x + o + d * (q - 8), y - a * 15 - Math.sin(q / 15 * 3.1) * 6, 2, q > 2 && q < 13 ? 5 : 2, '#6a8cac'); } g.restore(); pxR(g, x - 20, y - 1, 40, 2, '#e8f6f8'); } }); } }
+  }
   if (!HDCALM) for (let i = 0; i < 3; i++) { const x = ((pxT * (16 + i * 5) + i * 230) % (VW + 80)) - OX - 40, y = pad - 40 + i * 120 + Math.sin(pxT * .7 + i) * 14, f = Math.sin(pxT * 7 + i) * 3; list.push({ y: 1e5, f: () => { pxR(g, x - 1, y, 4, 2, '#ffffff'); for (let q = 1; q < 6; q++) { pxR(g, x - 1 - q, y - Math.round(f * q / 5), 1, 1, '#ffffff'); pxR(g, x + 2 + q, y - Math.round(f * q / 5), 1, 1, '#ffffff'); } } }); }
 }
 /* valmis manner: kaupungit, tiet ja maanosan omat nähtävyydet betonin päällä */
 const MNVALMIS = { australia: ['ooppera', 'kenguru', 'koala', 'eukalyptus'], eurooppa: ['kello', 'tuulimylly', 'kirkko', 'kanaalitalo'], etelamanner: ['pingviini', 'hylje', 'asema', 'kupu'], etelaamerikka: ['kirkko', 'laama', 'palmu', 'tukaani'], pohjoisamerikka: ['pilvi', 'tuulipumppu', 'puhveli', 'kaktus'], afrikka: ['norsu', 'kirahvi', 'baobab', 'savitalo'], aasia: ['pagodi', 'torii', 'fuji', 'panda'] };
 function pxMannerValmis(g, list) {
-  const k = THK.slice(2), P = [], C = []; for (let q = 0; q < N * N; q++) if (!vd[q]) C.push(q); let b = C[C.length * .4 | 0]; const xy = q => [pad + (q % N + .5) * cs, pad + ((q / N | 0) + .8) * cs]; while (P.length < 13) { P.push(b); let m = -1; for (const q of C) { const a = xy(q), e = Math.min(...P.map(o => { const c = xy(o); return Math.hypot(a[0] - c[0], a[1] - c[1]); })); if (e > m) { m = e; b = q; } } }
+  const k = mnK(), P = [], C = []; for (let q = 0; q < N * N; q++) if (!vd[q]) C.push(q); let b = C[C.length * .4 | 0]; const xy = q => [pad + (q % N + .5) * cs, pad + ((q / N | 0) + .8) * cs]; while (P.length < 13) { P.push(b); let m = -1; for (const q of C) { const a = xy(q), e = Math.min(...P.map(o => { const c = xy(o); return Math.hypot(a[0] - c[0], a[1] - c[1]); })); if (e > m) { m = e; b = q; } } }
   list.push({ y: -9000, f: () => { for (let i = 1; i < P.length; i++) { const a = xy(P[i]); let m = 1e9, t = null; for (let j = 0; j < i; j++) { const c = xy(P[j]), d = Math.hypot(a[0] - c[0], a[1] - c[1]); if (d < m) { m = d; t = c; } } pxSeg(g, a, t, [[3, '#5a5e66'], [2, '#74787f']]); for (let q = 0; q < m; q += 9) pxR(g, a[0] + (t[0] - a[0]) * q / m, a[1] + (t[1] - a[1]) * q / m, 2, 1, '#ffe08a'); } } });
   const S = (q, x, y) => { let c; try { c = prop(q); } catch (e) { return; } list.push({ y, f: () => { g.drawImage(c, Math.round(x - c.ax), Math.round(y - c.ay)); } }); };
   P.forEach((q, i) => { const [x, y] = xy(q), M = MNVALMIS[k]; if (i % 3 === 1) S('mini|' + ({ pilvi: .13, fuji: .3, tuulimylly: .4, pagodi: .5, torii: .5, baobab: .5, kirkko: .55, ooppera: .4, asema: .45 }[M[(i / 3 | 0) % 4]] || .7) + '|' + M[(i / 3 | 0) % 4], x, y); else for (const [a, h, c, o] of [[-12, 34, '#d9cbb0', 0], [0, 54, '#9ab4c8', -4], [13, 26, '#c8785a', 3]]) S(`kerros|16|${h + (i * 7) % 15}|${c}`, x + a, y + o); });
 }
-/* ===== Ulkoiset tukirangat ja jättiläiset =====
-   Hahmo piirretään samalla mallilla ja suurennetaan pikselit siloittaen (Scale2x / Scale3x). */
-let ISOK = 1; const ISOC = new Map();
-function isoKuva(c, K) {
-  let o = ISOC.get(c); if (o && o.K === K) return o; const w = c.width, h = c.height, s = new Uint32Array(c.getContext('2d').getImageData(0, 0, w, h).data.buffer); let x0 = w, y0 = h, x1 = -1, y1 = -1; for (let i = 0; i < s.length; i++) if (s[i] >>> 24) { const x = i % w, y = i / w | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } if (x1 < 0) return null;
-  const W = x1 - x0 + 1, H = y1 - y0 + 1, d = pxCanvas(W * K, H * K), g = d.getContext('2d'), im = g.createImageData(W * K, H * K), t = new Uint32Array(im.data.buffer), at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : s[y * w + x];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X = x + x0, Y = y + y0, A = at(X - 1, Y - 1), B = at(X, Y - 1), C = at(X + 1, Y - 1), D = at(X - 1, Y), E = at(X, Y), F = at(X + 1, Y), G = at(X - 1, Y + 1), I = at(X, Y + 1), J = at(X + 1, Y + 1), q = B !== I && D !== F, put = (i, j, v) => { t[(y * K + j) * W * K + x * K + i] = v; };
-    if (K === 2) { put(0, 0, q && D === B ? D : E); put(1, 0, q && B === F ? F : E); put(0, 1, q && D === I ? D : E); put(1, 1, q && I === F ? F : E); } else { put(0, 0, q && D === B ? D : E); put(1, 0, q && (D === B && E !== C || B === F && E !== A) ? B : E); put(2, 0, q && B === F ? F : E); put(0, 1, q && (D === B && E !== G || D === I && E !== A) ? D : E); put(1, 1, E); put(2, 1, q && (B === F && E !== J || I === F && E !== C) ? F : E); put(0, 2, q && D === I ? D : E); put(1, 2, q && (D === I && E !== J || I === F && E !== G) ? I : E); put(2, 2, q && I === F ? F : E); } }
-  g.putImageData(im, 0, 0); if (ISOC.size > 170) ISOC.delete(ISOC.keys().next().value); o = { K, c: d, x: x0, y: y0, w: W, h: H }; ISOC.set(c, o); return o;
-}
-function pxIm(g, c, x, y) { const o = ISOK > 1 && isoKuva(c, ISOK); if (o) g.drawImage(o.c, x + o.x, y + o.y, o.w, o.h); else g.drawImage(c, x, y); }
-/* jaloissa vettä, jos hahmo kahlaa meressä */
-const mnMeressa = (x, y) => { if (!MANNER() || y < pad - 6) return false; const SW = N * cs, X = Math.round(x - pad), Y = Math.round(y - pad); return X < 0 || Y < 0 || X >= SW || Y >= SW || !thMask()[Y * SW + X]; };
+/* ===== Ulkoiset tukirangat ja jättiläiskoneet =====
+   Tasolla 50 tekijällä on päällään kevyt tukiranka. Sen jälkeen hän ohjaa isoa hydraulista runkoa: itse hän pysyy tavallisen kokoisena ohjaamossa. */
+const mnMeressa = (x, y) => MANNER() && y > pad - 8 && mnAt('Z', x, y) === 0 && mnAt('D', x, y) > 4, KM = k => k > 2 ? 1.36 : 1; // rungon mittakaava
 function pxIso(g, k, x, y, f) {
-  x = Math.round(x); y = Math.round(y); const K = k || 1, wet = mnMeressa(x, y); if (K === 1 && !wet) return f(); g.save(); if (K > 1) { ISOK = K; g.translate(x, y); g.scale(K, K); g.translate(-x, -y); g.imageSmoothingEnabled = false; } if (wet) { g.beginPath(); g.rect(x - 200, y - 200, 400, 192); g.clip(); }
-  try { f(); } finally { ISOK = 1; g.restore(); } if (wet) { const r = 13 * K, Y = y - 8 * K; for (let q = 0; q < 2; q++) { const a = (pxT * .7 + q / 2) % 1; g.globalAlpha = 1 - a; pxRing(g, x, Y, r * (1 + a * .5), r * (.3 + a * .15), '#e8f6f8'); } g.globalAlpha = 1; for (let i = 0; i < 7; i++) pxR(g, x - r + i * r / 3.4 + Math.sin(pxT * 3 + i) * 2, Y - 1 + i % 2, 4 * K, K, '#e8f6f8'); }
+  x = Math.round(x); y = Math.round(y); if (!mnMeressa(x, y)) return f(); g.save(); g.beginPath(); g.rect(x - 260, y - 300, 520, 293); g.clip(); try { f(); } finally { g.restore(); } const r = k > 1 ? 34 * KM(k) : 13, Y = y - 8; // jaloissa vettä
+  for (let q = 0; q < 2; q++) { const a = (pxT * .7 + q / 2) % 1; g.globalAlpha = 1 - a; pxRing(g, x, Y, r * (1 + a * .5), r * (.26 + a * .12), '#e8f6f8'); } g.globalAlpha = 1; for (let i = 0; i < 9; i++) pxR(g, x - r + i * r / 4.2 + Math.sin(pxT * 3 + i) * 2, Y - 1 + i % 2, k > 1 ? 7 : 4, 2, '#e8f6f8');
 }
-/* tukirangan osat: tanko raajan ulkosivulla, nivelet ja runko */
-function pxExoRaaja(L, P, cap, J, t, sd, jalka) { const o = J.map(p => [p[0] - .6, p[1] + sd * (jalka ? 2.6 : 2.2), p[2]]), c = t > 2 ? '#e0382c' : t > 1 ? '#ffb01a' : '#8d98a4', w = jalka ? 1.5 + t * .35 : 1.3 + t * .35; for (let i = 1; i < o.length; i++) cap(o[i - 1], o[i], w, w, c, { a: .06, b: .94 }); o.forEach((p, i) => { const [x, y] = P(p); L.ell(x, y, w + .9, w + .9, i === 1 ? '#4a5462' : '#5d6876'); L.px(x, y, t > 1 ? '#7df0ff' : '#dfe6ea'); }); }
-function pxExoRunko(L, P, hip, ct, dir, t) { const c = t > 2 ? '#e0382c' : t > 1 ? '#ffb01a' : '#8d98a4', [a, b] = P(ct), [u, v] = P(hip), w = (dir === 's' ? 5 : 8.4) + t * .5; for (const s of dir === 's' ? [0] : [-1, 1]) { L.line(a + s * w * .72, b - 2, u + s * w * .62, v, 1.8, c); L.ell(a + s * w, b - 2.4, 2.6 + t * .6, 2.3 + t * .5, c); } L.rr(u - w * .8, v - 1, w * 1.6, 3, 1, '#4a5462'); if (dir === 'b') { L.rr(a - 5, b - 2, 10, 11, 1.6, '#4a5462'); for (const s of [-1, 1]) { L.rr(a + s * 2.6 - 1.2, b, 2.4, 7, 1, c); } } else { L.ell((a + u) / 2, b + 4.4, 2.6, 2.6, '#33404e'); L.ell((a + u) / 2, b + 4.4, 1.6, 1.6, t > 1 ? '#7df0ff' : '#ffd65a', { flat: true }); } }
+function pxExoRaaja(L, P, cap, J, t, sd, jalka) { const o = J.map(p => [p[0] - .6, p[1] + sd * (jalka ? 2.6 : 2.2), p[2]]), w = jalka ? 1.7 : 1.5; for (let i = 1; i < o.length; i++) cap(o[i - 1], o[i], w, w, '#ffb01a', { a: .06, b: .94 }); o.forEach((p, i) => { const [x, y] = P(p); L.ell(x, y, w + .9, w + .9, '#4a5462'); if (i === 1) L.px(x, y, '#dfe6ea'); }); }
+function pxExoRunko(L, P, hip, ct, dir) { const [a, b] = P(ct), [u, v] = P(hip), w = dir === 's' ? 4.6 : 7.6; for (const s of dir === 's' ? [0] : [-1, 1]) L.line(a + s * w * .7, b - 2, u + s * w * .8, v, 1.8, '#ffb01a'); L.rr(u - w * .9, v - 1, w * 1.8, 3, 1, '#4a5462'); if (dir === 'b') L.rr(a - 5, b - 2, 10, 12, 1.6, '#4a5462'); }
+/* koneen kuva kahdessa kerroksessa: 0 ohjaajan takana (jalat, selkälevy ja turvakaari), 1 hänen edessään (käsivarret ja väline) */
+const KW = 220, KH = 236, KX = 110, KY = 212;
+function pxKoneIm(l, r, act, w, k, hel) {
+  return pxShape(['kone', l, r, act, w, k, hel].join('|'), () => {
+    const m = KM(k), L = pxLib(1, KW, KH), F = { flat: true }, Y = '#ffc21a', D = '#3a4450', S = '#8d98a4', C = '#e4eaee', X = v => KX + v * m, V = v => KY + v * m, u = w / 8, tau = Math.PI * 2, sw = act === 'tyo' ? Math.sin(u * tau) : 0, li = (a, b, q, c, o) => L.line(X(a[0]), V(a[1]), X(b[0]), V(b[1]), q * m, c, o), el = (a, q, c, o) => L.ell(X(a[0]), V(a[1]), q * m, q * m, c, o), rr = (x, y, a, b, q, c, o) => L.rr(X(x), V(y), a * m, b * m, q * m, c, o), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], bob = act === 'tyo' ? Math.abs(sw) * 1.4 : act === 'askel' ? Math.abs(Math.sin(u * tau)) * 2 : 0;
+    const raita = (x, y, a, b) => { rr(x, y, a, b, .6, Y, F); for (let q = x + 1; q < x + a - 3; q += 8) L.poly([[X(q), V(y + b)], [X(q + 3), V(y)], [X(q + 6), V(y)], [X(q + 3), V(y + b)]], '#2b2f36', F); };
+    /* mäntä ja varsi: tumma palkki, keltainen kuori ja kiiltävä hydrauliikka */
+    const varsi = (a, b, q, sd) => { li(a, b, q, D); li(mix(a, b, .16), mix(a, b, .84), q * .74, Y); const o = sd * (q * .62 + 1.6), c = [a[0] + o, a[1] + 2], d = [b[0] + o, b[1] - 2]; li(c, mix(c, d, .55), 3.6, '#5d6876'); li(mix(c, d, .45), d, 1.9, C); };
+    if (!l) {
+      for (const s of [-1, 1]) { rr(s * 25 - 3, -124, 6, 34, 1.6, '#5d6876'); rr(s * 25 - 4, -126, 8, 4, 1, '#2b2f36'); }
+      if (r === 4) for (const s of [-1, 1]) { rr(s * 31 - 7, -104, 14, 38, 6, '#f07a22'); rr(s * 31 - 7, -92, 14, 5, 0, '#f6f1e2', F); }
+      rr(-23, -112 - bob, 46, 64, 6, '#28303a'); rr(-17, -104 - bob, 34, 50, 4, '#46525f'); for (let y = -98; y < -58; y += 8) rr(-14, y - bob, 28, 1.2, 0, '#37424e', F);
+      for (const s of [-1, 1]) { li([s * 22, -50], [s * 22, -112 - bob], 5, Y); } li([-22, -113 - bob], [22, -113 - bob], 6, Y); for (const s of [-1, 1]) { rr(s * 13 - 7, -124 - bob, 14, 9, 2, '#2b2f36'); rr(s * 13 - 5, -122.4 - bob, 10, 5.6, 1, '#fff6d0', F); } rr(-3, -121 - bob, 6, 6, 2, hel);
+      for (const s of [-1, 1]) { // jalat: lonkka, polvi ja leveä jalkaterä tai hiertolautanen
+        const p = (u + (s > 0 ? 0 : .5)) % 1, nos = act === 'askel' && p > .5 ? Math.sin((p - .5) * tau) * 10 : 0, h = [s * 14, -48], f = [s * (r === 3 ? 27 : 21), -7 - nos], kn = [s * (r === 3 ? 27 : 25), -28 - nos * .7]; el(h, 7.4, S); varsi(h, kn, 11, s); varsi(kn, f, 12, s); el(kn, 6.6, S); el(kn, 3, D); el(h, 3.2, D);
+        if (r === 3) { L.ell(X(f[0]), V(-3), 25 * m, 8.6 * m, '#2b2f36'); L.ell(X(f[0]), V(-4.4), 24 * m, 7.6 * m, Y); L.ell(X(f[0]), V(-4.2), 20 * m, 5.8 * m, '#37424e'); for (let q = 0; q < 4; q++) { const a = u * tau / 4 * s + q * Math.PI / 2; L.line(X(f[0]), V(-4.4), X(f[0]) + Math.cos(a) * 19 * m, V(-4.4) + Math.sin(a) * 5 * m, 3.4 * m, '#dfe6ea'); } L.ell(X(f[0]), V(-7), 6 * m, 4 * m, S); } else { rr(f[0] - 14, f[1] - 3, 28, 10, 3, D); raita(f[0] - 12, f[1] + 1, 24, 4); rr(f[0] - 6, f[1] - 6, 12, 5, 2, S); } }
+      rr(-24, -56, 48, 13, 3, D); raita(-20, -52, 40, 5); return L.finish();
+    }
+    // ohjaajan turvakaari ja käsivarret
+    li([-22, -69 - bob], [22, -69 - bob], 4, Y); rr(-5, -72 - bob, 10, 6, 1.4, D); rr(-2.6, -70.4 - bob, 2, 2, 0, '#7df0ff', F); rr(.8, -70.4 - bob, 2, 2, 0, '#ff6a4a', F);
+    const ju = act === 'juhla', H = { 0: [[-31, -48], [35 + sw * 5, -50]], 1: [[-36, -44], [35, -50 + sw * 3]], 2: [[-32 + sw * 6, -34], [32 + sw * 6, -34]], 3: [[-40, -52 + sw * 4], [40, -52 - sw * 4]], 4: [[-37, -46], [35 + sw * 9, -52]], 9: [[-38, -44], [38, -44]] }[r].map(q => q.slice()); if (act === 'vilkutus' || ju) H[1] = [47 + Math.sin(u * tau) * 7, -128]; if (ju) H[0] = [-47 + Math.sin(u * tau) * 7, -128]; const ylos = act === 'vilkutus' || ju;
+    const T = (a, b, c) => L.line(X(a[0]), V(a[1]), X(b[0]), V(b[1]), c[0] * m, c[1], c[2]);
+    if (r === 2 && !ju) { const y = ylos ? -40 : act === 'tyo' ? -13 : -30, o = sw * 7; for (const s of [-1, 1]) T([s * 32 + o * .8, ylos ? -42 : -34], [s * 30 + o, y], [4, S]); T([-72 + o, y + 3], [72 + o, y + 3], [7, '#8f9189']); T([-72 + o, y], [72 + o, y], [6, '#e2e2d8']); }
+    if (r === 1 && !ylos) { const d = act === 'tyo' ? sw * 4 : 0, pp = L.shape(0, 0, 0, 0, () => false, Y); for (let q = 0; q < 11; q++) L.line(X(38), V(-102 + q * 9.4 + d), X(38), V(-102 + q * 9.4 + 7.6 + d), 5 * m, q % 2 ? '#f6f4ee' : '#e0382c', { part: pp }); }
+    if (r === 0 && !ylos) { const h = H[1], e = [h[0] + sw * 5, -18], pp = L.shape(0, 0, 0, 0, () => false, Y); let p = [41, -108]; for (let q = 1; q <= 12; q++) { const t = q / 12, a = [(1 - t) * (1 - t) * 41 + 2 * t * (1 - t) * 54 + t * t * h[0], (1 - t) * (1 - t) * -108 + 2 * t * (1 - t) * -84 + t * t * h[1]]; L.line(X(p[0]), V(p[1]), X(a[0]), V(a[1]), 7 * m, q % 2 ? '#5e646a' : '#727980', { part: pp }); p = a; } T(h, e, [8.5, '#3a3e44']); if (act === 'tyo') { const q = L.shape(0, 0, 0, 0, () => false, Y), o = { part: q, flat: true }; L.ell(X(e[0] + sw * 3), V(4), (15 + w % 4) * m, 6 * m, '#969a93', o); L.ell(X(e[0] + sw * 3), V(2.6), (12 + w % 4) * m, 4.6 * m, '#b9bcb5', o); for (let i = 0; i < 9; i++) L.ell(X(e[0] + sw * 3 * i / 8), V(-16 + i * 2.2), (3.4 + i * .3) * m, 3 * m, (i + w) % 3 ? '#b9bcb5' : '#dadcd6', o); } }
+    if (r === 4 && !ylos) { const h = H[1], e = [h[0] + 10 + sw * 12, -24]; T(h, e, [3.6, '#2f3238']); L.ell(X(e[0]), V(e[1]), 4 * m, 3.4 * m, '#f07a22'); if (act === 'tyo') for (let i = 0; i < 46; i++) { const t = ((i * 7 + w * 5) % 23) / 23; L.px(X(e[0] + ((i * 11) % 17 - 8) * (.3 + t * 1.5)), V(e[1] + 3 + t * 25), i % 3 ? '#d8efff' : '#8cc8f0', 900); } }
+    for (const s of [-1, 1]) { const h = H[s > 0 ? 1 : 0], a = [s * 29, -92 - bob], up = h[1] < -100, e = up ? [s * 46, -100] : [s * 44, -72 - bob]; varsi(a, e, 9, s); varsi(e, h, 10.5, s); el(e, 6, S); el(e, 2.8, D); rr(s * 29 - 9, -102 - bob, 18, 17, 4, Y); rr(s * 29 - 9, -89 - bob, 18, 4, 1, hel); el([s * 29, -95 - bob], 4, D);
+      const g = up ? -1 : 1; el(h, 6, D); for (const q of [-1, 1]) { T(h, [h[0] + q * 6.5, h[1] + g * 5], [4.4, S]); T([h[0] + q * 6.5, h[1] + g * 5], [h[0] + q * 3.4, h[1] + g * 11], [3.8, S]); } }
+    return L.finish();
+  });
+}
+/* o: r = työ 0–4 (9 = ei välinettä), tyo, liike, moi, juhla, tauko */
+function pxKone(g, look, x, y, s, k, o) {
+  x = Math.round(x); y = Math.round(y); const m = KM(k), act = o.juhla ? 'juhla' : o.moi ? 'vilkutus' : o.tyo ? 'tyo' : o.liike ? 'askel' : 'lepo', w = act === 'lepo' ? 0 : act === 'askel' ? pxStep(s) : (pxT * (o.r === 3 ? 14 : o.r === 2 ? 7 : 8) + s.seed * 3 | 0) % 8, hel = look.hel || '#f2b41c', dx = x - KX, dy = y - KY, A = pxKoneIm(0, o.r, act, w, k, hel), B = pxKoneIm(1, o.r, act, w, k, hel);
+  pxShadowE(g, x, y, 40 * m, 8 * m); const bob = act === 'tyo' ? Math.abs(Math.sin(w / 8 * 6.283)) * 1.4 : act === 'askel' ? Math.abs(Math.sin(w / 8 * 6.283)) * 2 : 0, ry = Math.round(y - (52 + bob) * m - (m - 1) * 26);
+  for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const a = (pxT * (o.tyo || o.liike ? 1.5 : .6) + i / 3 + q * .2) % 1; g.globalAlpha = .45 * (1 - a); pxDisc(g, x + q * 25 * m + a * 5, y - 128 * m - a * 20, 2 + a * 5, '#9aa0a4'); } g.globalAlpha = 1;
+  g.drawImage(A, dx, dy); const L = Object.assign({}, look); delete L.exo; const [op] = pxIdle(s, false), t = (pxT + s.seed * 5) % 9; Object.assign(L, act === 'juhla' ? { act: 'cheer', eyes: 'happy', mouth: 'open' } : act === 'vilkutus' ? { act: 'wave', eyes: 'happy', mouth: (pxT * 6 | 0) % 3 ? 'open' : 'smile' } : o.tauko ? { act: t < 5 ? 'cup' : 'hips' } : { act: 'rc', on: o.tyo || o.liike ? 1 : 0 }, op.blink ? { blink: 1 } : {}); if (o.h) pxKatse(o.h, s, L, op, x, act === 'lepo'); else if (op.lookDir) L.lookDir = op.lookDir;
+  const c = pxRigC('act', L, 'f', act === 'lepo' && !o.tauko ? 0 : (pxT * (o.tauko ? 2.4 : 7) + s.seed | 0) % 8, -1); g.drawImage(c, x - PXR.x, ry - PXR.y); g.drawImage(B, dx, dy); HD.cast(A, x, y, dx, dy); HD.cast(B, x, y, dx, dy);
+  if (o.r === 3 && o.tyo && fx.length < 170 && Math.random() < .4) { const e = Math.random() < .5 ? -1 : 1; fx.push({ k: 'blob', x: x + e * (44 + Math.random() * 12) * m, y: y + 2, h: 2, vx: e * 30, vy: 0, vh: 30 + Math.random() * 30, t: 0, life: .4, r: 2, c: '#8d9396' }); } if (s) pxBubble(g, s, x, y - 126 * m);
+}
+/* mihin letku kiinnittyy: [sivulle, ylös] */
+const mnOte = t => (t.k || 1) > 1 ? [41 * KM(t.k), 106 * KM(t.k)] : [t.flip ? -13 : 13, 44];

@@ -14,7 +14,7 @@ import * as A from './audio.js';
 E.load(); E.newDay(); PX.init();
 const cv = $('#cv'), ctx = cv.getContext('2d'), real = devicePixelRatio || 1;
 let view = 'yard', mini = null, map = null, t = 0, dpr = Math.min(2, real), W = 1, H = 1, paused = 0, box = [1, 1, 0, 0];
-const yard = new Yard(), h = { layout, look: () => yard.look(), game: () => game, map: openMap, pause: n => { paused = n; game.pause = n; }, thumb, thumbClear: k => { delete TH[k]; delete TH.cme; }, project: (x, z) => PX.toScr(x, z), projObj: o => o.scr, view: () => view, putki, practice, restart, double }, ui = new UI(h);
+const yard = new Yard(), h = { layout, look: () => yard.look(), game: () => game, map: openMap, pause: n => { paused = n; game.pause = n; }, osat: (k, p, z) => PX.osat(k, p, z), thumb, thumbClear: k => { delete TH[k]; delete TH.cme; }, project: (x, z) => PX.toScr(x, z), projObj: o => o.scr, view: () => view, putki, practice, restart, double }, ui = new UI(h);
 const game = new Game(yard, ui, { shake: v => PX.shake(v * 2), swap, rocket: rocketTrip, mini: (id, god, cb) => runMini(id, { god }, cb) });
 yard.say = (k, m) => { A.sfx.boss(); ui.bossSay(m); }; PX.onThunder(() => A.sfx.thunder?.());
 

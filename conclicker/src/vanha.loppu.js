@@ -53,7 +53,7 @@ export const PX = {
   dens(D) { dpr = D * this.z; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); ctx.imageSmoothingEnabled = false; },
   /* uusi työmaa */
   site(id, o = {}) { if (o.n) this.N = o.n;
-    const d = SITEDEF[id]; jobId = id; planet = id === 'kuu' ? 1 : id === 'mars' ? 2 : 0; N = this.N; job = { n: id, shape: d[0], size: N, g: d[1] || '#5d8a3a', reg: d[2] ?? -1, tr: 1, start: now, time: 1e9, wx: 'norm', snow: !!o.snow, h0: 7, h1: 9 }; pxLastJob = null; setArr(); THK = SHAPES[d[0]].th || d[0]; vd = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!SHAPES[d[0]].f(i, j, N)) vd[j * N + i] = 1;
+    const d = SITEDEF[id].slice(); if (o.osa != null && d[0].startsWith('m_')) d[0] += '_' + o.osa; jobId = id; planet = id === 'kuu' ? 1 : id === 'mars' ? 2 : 0; N = this.N; job = { n: id, shape: d[0], size: N, g: d[1] || '#5d8a3a', reg: d[2] ?? -1, tr: 1, start: now, time: 1e9, wx: 'norm', snow: !!o.snow, h0: 7, h1: 9 }; pxLastJob = null; setArr(); THK = SHAPES[d[0]].th || d[0]; vd = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!SHAPES[d[0]].f(i, j, N)) vd[j * N + i] = 1;
     finishing = 0; HD.tod = null; HD.lastSpan = null; marks = []; ring = null; winGloss = null; bigA = { job: null }; pxTr = null; HD.sweep = -9; HD.rain = 0; HD.gloom = 0; fx = []; confetti = []; return { n: N, void: vd }; },
   pour(k) { pxTr = null; job.h0 = 6.8 + k * 2.9; job.h1 = job.h0 + 2.7; marks = []; ring = null; if (HD.wh) { HD.wh.fill(0); HD.wv.fill(0); } },
   cells(v) { for (let k = 0; k < v.length; k++) if (!vd[k]) { const p = Math.min(4, Math.floor(v[k] + 1e-4)); ph[k] = p; prog[k] = p >= 4 ? 0 : Math.max(0, v[k] - p); } },
@@ -64,14 +64,14 @@ export const PX = {
   ring(p, r, prog, win) { ring = p ? { p, r, prog, win } : null; }, marks(m) { marks = m; }, gloss(x, z, r, a) { winGloss = a > .02 ? { x: X(x), y: Y(z), r: r / U * N * cs * 1.15, a: Math.min(1, a) } : null; },
   /* porukka ja oma ukko */
   helper, setCrew(L) { helpers = L; }, emote(h, e) { pxEmote(pxState(h), e); }, wet: () => !!WET[jobId],
-  /* mannervalun lepopaikat: laivan kansi ja avomeri */ deck: () => MANNER() ? (-4 - LAIVA.h + LAIVA.seis) / cs : null, meri: () => mnVesi().map(p => [(p[0] - pad) / cs, (p[1] - pad) / cs]),
+  /* mannervalun lepopaikat: laivan kansi ja avomeri */ deck: () => MANNER() ? (-4 - LAIVA.h + LAIVA.seis) / cs : null, osat: mnKartta, meri: () => mnPaikat().vapaa.map(p => [(p[0] - pad) / cs, (p[1] - pad) / cs]),
   me(x, y, on, phase, look, k = 1) { meK = k; const nx = pad + x * cs, ny = pad + y * cs, d = Math.hypot(nx - worker.x, ny - worker.y); if (d > .4) { worker.a = Math.atan2(ny - worker.y, nx - worker.x); worker.phs += d * .1; } worker.x = nx; worker.y = ny; down = on; tool = on ? TOOL[phase] : phase === 3 || phase < 0 ? 9 : TOOL[phase]; Object.keys(PXME).forEach(k => delete PXME[k]); Object.assign(PXME, look); },
   look(x) { sormi = x == null ? null : X(x); }, car(n) { myCar = n; }, pump(on) { if (job) job.pump = on; },
   boss(n) { if (bigA.job === job && bigA.here) { bigA.left = Math.max(bigA.left, n); bigA.ev = bigA.ev === 'tulee' ? 'tulee' : null; bigA.car = bigA.ev ? bigA.car : 0; bigA.wait = Math.min(bigA.wait, .3); return; } bigA = { job, here: false, at: 0, left: n, lamp: null, x: 0, tx: null, walk: 2, idle: 0, t: 9, wait: .5, chk: 0, mood: 0, txt: '', c: '', ev: null, evT: 0, car: 0 }; },
   bossGone() { bigA = { job: null }; }, bossMood(m) { BUS.mood = m === 'cheer' ? 'kehu' : 'muu'; }, bossHere: () => bigA.here && !bigACar(bigA.ev), bossAt: () => [pxBigS.px ?? 0, pxBigS.py ?? 0],
   /* ruutu ↔ laatta */
   scr(x, y) { const z = HD.act() ? HD.cz || 1 : 1; return [((x + OX - VW / 2 - (z === 1 ? 0 : HD.cx || 0)) * z + VW / 2) * this.z, ((y + OY - VH / 2 - (z === 1 ? 0 : HD.cy || 0)) * z + VH / 2) * this.z]; },
-  toScr(x, z) { return this.scr(X(x), Y(z)); }, cellScr(i, j, up = 0) { return this.scr(pad + i * cs, pad + j * cs - up); }, at(h) { const s = PXST.get(h); return s && s.px != null ? this.scr(s.px, s.py - (h.role === 4 ? 78 : 50) * (h.k || 1)) : this.cellScr(h.x, h.y, 50); },
+  toScr(x, z) { return this.scr(X(x), Y(z)); }, cellScr(i, j, up = 0) { return this.scr(pad + i * cs, pad + j * cs - up); }, at(h) { const s = PXST.get(h); return s && s.px != null ? this.scr(s.px, s.py - (h.k > 1 ? 112 * KM(h.k) : h.role === 4 ? 78 : 50)) : this.cellScr(h.x, h.y, 50); },
   hit(px, py) { const q = HD.inv(px / this.z - OX, py / this.z - OY); return [((q.x - pad) / (N * cs) - .5) * U, ((q.y - pad) / (N * cs) - .5) * U]; },
   /* tehosteet */
   splat(x, z) { const a = Math.random() * 7; if (fx.length < 160) fx.push({ k: 'blob', x: X(x), y: Y(z), h: 2, vx: Math.cos(a) * cs * 1.4, vy: Math.sin(a) * cs, vh: 60 + Math.random() * 90, t: 0, life: .6, r: cs * .11, c: '#8d9396' }); },
