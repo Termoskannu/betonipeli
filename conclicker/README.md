@@ -25,13 +25,11 @@ npm run build
 | `src/data.js` | Kohteet, porukka, koneet, taidot, laatikot, laskut ja tekstit |
 | `src/econ.js` | Raha, tasot, hinnat, uusi firma, poissaolo ja tallennus |
 | `src/game.js` | Valun vaiheet, korot, Bossman ja yllätykset |
-| `src/audio.js`, `src/musiikki.js` | Äänet ja musiikki, jonka tahti seuraa pyyhkäisyä |
 | `src/mini.js` | Viisi pikahommaa |
 | `src/goals.js` | Ohjatut tavoitteet (näkyvät Tehtävät-valikossa) |
 | `src/site.js`, `src/slab.js` | Työmaa, porukan paikat ja betonin tila |
 | `src/vanha.js` | Vanhan pelin pikselipiirrin. Syntyy komennolla `npm run poimi`, älä muuta käsin |
 | `src/vanha.alku.js`, `src/vanha.loppu.js` | Piirtimen liitos uuteen peliin |
-| `src/vanha.manner.js` | Mannervalut viidessä osassa (`OSUUS`), osakartta, valtamerialus, tukirangat ja ohjattavat jättiläiskoneet (`EXO` tiedostossa `data.js`) |
 | `src/kuvat.gen.js` | Valmiiden kohteiden kuvat. Syntyy komennolla `npm run kuvat` (vaatii Playwrightin) |
 | `src/map.js` | Kartta |
 | `src/kuvakkeet.js` | Värikuvakkeet |

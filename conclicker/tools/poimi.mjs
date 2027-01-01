@@ -42,21 +42,6 @@ sub('    if(role===4&&kj){/* kuski nousee', '    if(h.brk&&!party){pxTauko(g,h,l
 /* katsekontakti: porukka katsoo pelaajaa ja sormea, puhuu suu auki ja vilkuttaa. Oma ukko ei käännä selkäänsä */
 sub('if(dry&&op.lookDir&&!moving)rop.lookDir=op.lookDir;', 'pxKatse(h,s,rop,op,x,dry&&!moving);'); sub('    if(h.brk&&!party){', '    if(h.hi>0&&!working&&!moving&&!party&&role!==4){pxMoi(g,h,look,x,y,s);return}\n    if(h.brk&&!party){'); sub("pxRide(g,look,party?{pose:'cheer'", "pxRide(g,look,party||h.hi>0&&!working?{pose:'cheer'");
 sub("pxRigAt(g,'lev',PXME,s.fc||'f'", "pxRigAt(g,'lev',PXME,pxEteen(s)"); sub("pxRigAt(g,'lin',Object.assign({len:pxLinLen()},PXME),s.fc||'f'", "pxRigAt(g,'lin',Object.assign({len:pxLinLen()},PXME),pxEteen(s)"); sub("pxRigAt(g,tool===2?'jal':'sir',PXME,s.fc||'f'", "pxRigAt(g,tool===2?'jal':'sir',PXME,pxEteen(s)");
-/* mannervalut: meri, valtamerialus ja merenelävät työmaan tilalla (src/vanha.manner.js) */
-sub('function pxBackground(){const key=pxBgKey();if(pxBG&&pxBG.key===key)return pxBG.cv;', 'function pxBackground(){const key=pxBgKey();if(pxBG&&pxBG.key===key)return pxBG.cv;if(MANNER())return pxMeri(key);');
-sub('const pxTruckXY=()=>[', 'const pxTruckXY=()=>MANNER()?[Math.round(pad+N*cs/2-108),Math.round(pad-4-LAIVA.h+68-32)]:['); sub('function pxTrucks(g,list){', 'function pxTrucks(g,list){if(MANNER())return pxLaiva(g,list);');
-for (const q of ['g', 's']) sub(`pxPasser(${q},list);pxBoss(${q},list);pxBigA(${q},list);pxLocal(${q},list);pxLife(list,${q});`, `if(MANNER()){pxBigA(${q},list);pxMeriElo(${q},list)}else{pxPasser(${q},list);pxBoss(${q},list);pxBigA(${q},list);pxLocal(${q},list);pxLife(list,${q})}`);
-sub('try{this.masts(list,s);', 'try{if(!MANNER())this.masts(list,s);'); sub('function thList(list,g){if(!THK)return;', 'function thList(list,g){if(!THK)return;if(MANNER()){if(thDone())pxMannerValmis(g,list);return}');
-sub('const w=i<2?3:2,c=i%2', 'const w=(i<2?3:2)+(MANNER()?2:0),c=i%2');
-sub('pad+N*cs*0.72:pad-4),moving', 'pad+N*cs*0.72:MANNER()?pad-60:pad-4),moving'); sub('pq=THK&&party?thPartyXY(i+1)', 'pq=THK&&party&&!(MANNER()&&h.k>1)?thPartyXY(i+1)'); sub('pq=THK&&finishing>0?thPartyXY(0)', 'pq=THK&&finishing>0&&!(MANNER()&&meK>1)?thPartyXY(0)'); sub('(N*cs-2*cs)/6),pad-10-(i/7|0)*16]', '(N*cs-2*cs)/6),pad-(MANNER()?62:10)-(i/7|0)*16]');
-sub('const pxRoverXY=()=>', 'const pxRoverXY=()=>MANNER()?[Math.round(pad+N*cs*.66),pad-66]:');
-/* tukirangat ja jättiläiset: koko (h.k) ja rangan taso (h.exo) tulevat uudesta pelistä */
-sub("const toe=[ft[0]+3,ft[1],ft[2]-.4];", "if(o.exo)pxExoRaaja(L,P,cap,[h0,kn,ft],o.exo,sd,1);const toe=[ft[0]+3,ft[1],ft[2]-.4];"); sub("      const[x,y]=P(hand);L.ell(x,y,2.8,2.6,GL)", "      if(o.exo)pxExoRaaja(L,P,cap,[sh,el,hand],o.exo,sd,0);const[x,y]=P(hand);L.ell(x,y,2.8,2.6,GL)");
-sub("  /* pää */\n  const hd=bent", "  if(o.exo)add(dir==='f'?2:dir==='b'?2:.3,()=>pxExoRunko(L,P,hip,ct,dir));\n  /* pää */\n  const hd=bent");
-sub("const urgent=working&&role===1", "if((h.k||1)>1){list.push({y,f:()=>pxKone(g,look,x,y,s,h.k,{h,r:[0,2,4,1,3][role],tyo:working,liike:moving,moi:h.hi>0,juhla:party,tauko:h.brk})});return}\n  const urgent=working&&role===1");
-sub("  if(h.mach){list.push({y,f:()=>pxMachine", "  {const L0=list;list={push:o=>L0.push({y:o.y,f:()=>pxIso(g,h.k,o.ax??x,o.ay??y,o.f)})}}\n  if(h.mach){list.push({y,f:()=>pxMachine"); sub("list.push({y:my+44,f:()=>{pxShadowE(g,mx+42", "list.push({y:my+44,ax:mx+42,ay:my+44,f:()=>{pxShadowE(g,mx+42");
-sub("o.role===role&&!o.mach).length);", "o.role===role&&!o.mach).length);if(h.exo)look.exo=h.exo;"); sub("s.mv=Math.max(0,s.mv-pxDt*5);\n  const party=finishing>0,busy", "s.mv=Math.max(0,s.mv-pxDt*5);\n  {const L0=list;list={push:o=>L0.push({y:o.y,f:()=>pxIso(g,meK,x,y,o.f)})}}\n  const party=finishing>0,busy"); sub("busy=down&&!finishing;\n  list.push({y,f:()=>{", "busy=down&&!finishing;\n  if(meK>1){list.push({y,f:()=>pxKone(g,PXME,x,y,s,meK,{r:{0:0,1:2,2:4,3:1,4:3}[tool]??9,tyo:busy,liike:s.mv>.3,juhla:party})});return}\n  list.push({y,f:()=>{");
-sub("hose:1,flip:pxMeS.fc==='l',on:down}", "hose:1,k:meK,flip:pxMeS.fc==='l',on:down}"); sub("tg={h,x,y,hose:!h.mach", "tg={h,x,y,k:h.k,hose:!h.mach"); sub("E0=tg.hose?[tg.x+(tg.flip?-13:13),tg.y-58]", "E0=tg.hose?[tg.x+mnOte(tg)[0],tg.y-mnOte(tg)[1]-14]"); sub("const X=tg.x+(tg.flip?-13:13),Y=tg.y-44,", "const X=tg.x+mnOte(tg)[0],Y=tg.y-mnOte(tg)[1],"); sub("A.push([h,h.role===4?34:h.mach?26:13", "A.push([h,h.k>1?40*KM(h.k):h.role===4?34:h.mach?26:13");
 /* työvaiheiden pinnat erottuvat selvemmin toisistaan */
 sub('pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);\n  const amp', 'pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);pxTone(S);\n  const amp');
 s = s.replace(/900 (\$?\{?[^ ]*?px) Archivo/g, '400 $1 Lilita');
@@ -64,6 +49,6 @@ s = s.replace(/900 (\$?\{?[^ ]*?px) Archivo/g, '400 $1 Lilita');
 sub("HV=civ?civ.coat:suit?'#eef1f4':", "HV=civ?civ.coat:suit?'#eef1f4':o.vest?o.vest:"); sub("TR=civ?civ.pants:suit?'#e4e8ec':", "TR=civ?civ.pants:suit?'#e4e8ec':o.leg?o.leg:");
 /* kamera: laatta pysyy kuvassa myös lopussa */
 sub('tz=1.2;ty=m*.7;tx=0', 'tz=1.05;ty=0;tx=0'); sub("this.c.style.display='';if(this.c.nextSibling!==cv)cv.before(this.c);", "this.c.style.display='';");
-const head = fs.readFileSync('src/vanha.alku.js', 'utf8'), tail = fs.readFileSync('src/vanha.loppu.js', 'utf8') + '\n' + fs.readFileSync('src/vanha.manner.js', 'utf8');
+const head = fs.readFileSync('src/vanha.alku.js', 'utf8'), tail = fs.readFileSync('src/vanha.loppu.js', 'utf8');
 fs.writeFileSync('src/vanha.js', '// Luotu automaattisesti (tools/poimi.mjs). Älä muokkaa käsin.\n' + head + s + '\n' + tail);
 console.log('src/vanha.js', (s.length / 1024).toFixed(0) + ' kt vanhasta pelistä');

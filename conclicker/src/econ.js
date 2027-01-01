@@ -8,9 +8,7 @@ export const T = {           // tahtiin vaikuttavat luvut yhdessä paikassa
   crewG: 1.09, crewDps: 1.3,
   handG: 1.11, hand0: 1.4,
   stG: 1.13, bossWork: 1.9, bossPay: 3, bossTime: 45,
-  offline: 4,
-  // vauhdin tasoitus: porukan vaiheaika T (s) muuttuu muotoon t0·(T/t0)^e, joten hitaat hetket nopeutuvat ja hurjat rauhoittuvat
-  t0: 8, e: .32, h0: 9, hits: 7
+  offline: 4
 };
 export const KEY = 'betoni2';
 const RUN = () => ({ m: 0, site: 0, pour: 0, crew: [0, 0, 0, 0, 0], hand: 1, st: 0, gear: {}, fails: 0 });
@@ -49,16 +47,12 @@ export function bonus() {
 }
 export const boosted = id => (S.boost[id] || 0) > Date.now();
 export const OWN = .5; // oman työn osuus palkkiosta: kaikki itse = +50 %
-export const crewDps = r => { const b = bonus(), L = S.crew[r]; return L * T.crewDps * mileMul(L) * b.role[r] * b.crew; };
-const even = (t, t0) => t0 * (t / t0) ** T.e;
-// osuus vaiheesta: porukka sekunnissa ja käsi yhdellä vedolla. Tehosteet kertovat vauhdin tasoituksen päälle täysimääräisesti
-export const crewRate = (p, w) => { const d = crewDps(p); return d ? (boosted('kahvi') ? 3 : 1) * (boosted('virta') ? 2 : 1) / even(w / d, T.t0) : 0; };
-export const handRate = (p, w) => (boosted('virta') ? 2 : 1) / (T.hits * even(w / (T.hits * handPow(p)), T.h0));
-export const handPow = r => { const b = bonus(); return (S.hand * T.hand0 * mileMul(S.hand) * b.role[5] + .16 * crewDps(r)) * b.hand; };
+export const crewDps = r => { const b = bonus(), L = S.crew[r]; return L * T.crewDps * mileMul(L) * b.role[r] * b.crew * (boosted('kahvi') ? 3 : 1) * (boosted('virta') ? 2 : 1); };
+export const handPow = r => { const b = bonus(); return (S.hand * T.hand0 * mileMul(S.hand) * b.role[5] + .16 * crewDps(r)) * b.hand * (boosted('virta') ? 2 : 1); };
 export const payout = (q = 0, i = S.site, j = S.pour, cond) => basePay(i) * (1 + .28 * Math.min(j, 3)) * (j >= 4 ? T.bossPay : 1) * (1 + .5 * q) * bonus().pay * (cond ? CONDS[cond].pay : 1) * (boosted('urakka') ? 3 : 1);
 export const phaseWork = (p, i, j) => work(i, j) * T.phase[p];
 // Porukan oma tahti: kuinka kauan valu kestää ilman pelaajaa
-export function autoTime() { let t = 1.5; for (let p = 0; p < 5; p++) { const d = crewRate(p, phaseWork(p, S.site, Math.min(S.pour, 3))); if (!d) return Infinity; t += 1 / d; } return t; }
+export function autoTime() { let t = 1.5; for (let p = 0; p < 5; p++) { const d = crewDps(p); if (!d) return Infinity; t += phaseWork(p, S.site, Math.min(S.pour, 3)) / d; } return t; }
 export const rentMul = () => S.st ? (1 + .12 * S.st) * mileMul(S.st) : 0;
 export const rent = () => { let r = 0; for (let i = 0; i < S.site; i++) r += basePay(i) * .006; return r * rentMul() * bonus().pay; };
 export const income = () => rent() + payout(0, S.site, Math.min(S.pour, 3)) / autoTime();
