@@ -10,31 +10,36 @@ export const CHAPTERS = [
   { n: 'Avaruus', lvl: 45, sky: ['#0d1230', '#3a2f63'], sea: '#1a1f45', ground: '#a9abb3', space: 1 }
 ];
 
-// id = pienoismallin nimi tiedostossa models.js, m2 = laatan nimellinen koko
+// id = pienoismallin nimi tiedostossa models.js, m2 = viidennen valun koko. Koko kasvaa joka kohteessa ja joka valussa.
+export const PART = [.2, .35, .55, .8, 1];
+export const area = (i, j) => SITES[Math.min(i, SITES.length - 1)].m2 * PART[Math.min(j, 4)] * 2 ** Math.max(0, i - SITES.length + 1);
+// laatan ruudut sivulla: mitä isompi valu, sitä pienemmiltä porukka ja autot näyttävät sen rinnalla
+export const grid = (i, j) => Math.round(Math.min(31, 9 + 20 * (1 - Math.exp(-i / 5)) + .9 * Math.min(j, 4)));
+
 export const SITES = [
   { id: 'piha', n: 'Naapurin pihalaatta', c: 0, m2: 24 },
-  { id: 'talli', n: 'Autotalli', c: 0, m2: 48 },
-  { id: 'grilli', n: 'Grillikatos', c: 0, m2: 60 },
-  { id: 'talo', n: 'Omakotitalo', c: 0, m2: 140 },
-  { id: 'sauna', n: 'Rantasauna', c: 1, m2: 90 },
-  { id: 'kioski', n: 'Torikioski', c: 1, m2: 260 },
-  { id: 'koulu', n: 'Kyläkoulu', c: 1, m2: 900 },
-  { id: 'kerrostalo', n: 'Kerrostalo', c: 1, m2: 1400 },
-  { id: 'halli', n: 'Tehdashalli', c: 2, m2: 6000 },
-  { id: 'silta', n: 'Jokisilta', c: 2, m2: 4200 },
-  { id: 'stadion', n: 'Stadion', c: 2, m2: 18000 },
-  { id: 'torni', n: 'Pilvenpiirtäjä', c: 2, m2: 32000 },
-  { id: 'satama', n: 'Satama', c: 3, m2: 90000 },
-  { id: 'voimala', n: 'Tuulimylly', c: 3, m2: 140000 },
-  { id: 'kentta', n: 'Lentokenttä', c: 3, m2: 600000 },
-  { id: 'eurooppa', n: 'Eurooppa', c: 4, m2: 1.0e13 },
-  { id: 'afrikka', n: 'Afrikka', c: 4, m2: 3.0e13 },
-  { id: 'aasia', n: 'Aasia', c: 4, m2: 4.4e13 },
+  { id: 'talli', n: 'Autotalli', c: 0, m2: 60 },
+  { id: 'grilli', n: 'Grillikatos', c: 0, m2: 120 },
+  { id: 'talo', n: 'Omakotitalo', c: 0, m2: 240 },
+  { id: 'sauna', n: 'Rantasauna', c: 1, m2: 450 },
+  { id: 'kioski', n: 'Torikioski', c: 1, m2: 1200 },
+  { id: 'koulu', n: 'Kyläkoulu', c: 1, m2: 3200 },
+  { id: 'kerrostalo', n: 'Kerrostalo', c: 1, m2: 7500 },
+  { id: 'halli', n: 'Tehdashalli', c: 2, m2: 18000 },
+  { id: 'silta', n: 'Jokisilta', c: 2, m2: 40000 },
+  { id: 'stadion', n: 'Stadion', c: 2, m2: 90000 },
+  { id: 'torni', n: 'Pilvenpiirtäjä', c: 2, m2: 220000 },
+  { id: 'satama', n: 'Satama', c: 3, m2: 900000 },
+  { id: 'voimala', n: 'Tuulimylly', c: 3, m2: 3000000 },
+  { id: 'kentta', n: 'Lentokenttä', c: 3, m2: 15000000 },
   { id: 'australia', n: 'Australia', c: 4, m2: 7.7e12 },
+  { id: 'eurooppa', n: 'Eurooppa', c: 4, m2: 1.0e13 },
+  { id: 'etelamanner', n: 'Etelämanner', c: 4, m2: 1.4e13, snow: 1 },
   { id: 'etelaamerikka', n: 'Etelä-Amerikka', c: 4, m2: 1.8e13 },
   { id: 'pohjoisamerikka', n: 'Pohjois-Amerikka', c: 4, m2: 2.4e13 },
-  { id: 'etelamanner', n: 'Etelämanner', c: 4, m2: 1.4e13, snow: 1 },
-  { id: 'kuu', n: 'Kuu', c: 5, m2: 3.8e13, moon: 1 },
+  { id: 'afrikka', n: 'Afrikka', c: 4, m2: 3.0e13 },
+  { id: 'aasia', n: 'Aasia', c: 4, m2: 4.4e13 },
+  { id: 'kuu', n: 'Kuu', c: 5, m2: 6.0e13, moon: 1 },
   { id: 'mars', n: 'Mars', c: 5, m2: 1.4e14, mars: 1 }
 ];
 
@@ -56,19 +61,20 @@ export const CREW = [
 ];
 
 // Koneet: rooli 0–4 = porukan rooli, 5 = oma käsi. Jokainen kaksinkertaistaa roolin tehon.
+// Hinnat ovat oikeita: nimen pitää maksaa suunnilleen sen, mitä se maksaisi, ja hinnan olla noin 2–17 valun palkkio.
 const G = [
-  ['Leveä lapio', 'Isompi suppilo', 'Puomipumppu 36 m', 'Levityskone', 'Puomipumppu 52 m', 'Kaksoispumppu', 'Robottipuomi', 'Betonitykki'],
-  ['Uusi vatupassi', 'Linjalaser', 'Tasolaser', 'Takymetri', 'Kelluva anturi', 'Drooni­mittaus', 'Satelliittikorko', 'Tähtikorko'],
-  ['Suora lauta', 'Alumiinilinjaari', 'Tärypalkki', 'Kolamies avuksi', 'Laserliippakone', 'Leveä laserliippa', 'Liipparobotti', 'Mannerlinjaari'],
-  ['Teräslasta', 'Hiertokone', 'Uudet siivet', 'Ajettava hierrin', 'Tuplahierrin', 'Timanttilaikat', 'Robottihierrin', 'Peililaikat'],
-  ['Kastelukannu', 'Reppuruisku', 'Suojakalvot', 'Leveä suutin', 'Ruiskuvaunu', 'Sumutustykki', 'Ruiskudrooni', 'Sadepilvikone'],
-  ['Nahkarukkaset', 'Polvisuojat', 'Terässaappaat', 'Tärysauva', 'Voimaliivi', 'Kaksi kättä', 'Tukiranka', 'Betoninyrkki']
+  [['Leveä lapio', 45], ['Isompi letkukalusto', 11500], ['Puomipumppu 36 m', 690e3], ['Pumppuautoja 80 kpl', 52e6], ['Sementtitehtaita 10 kpl', 3.2e9], ['Betoniputki joka maahan', 220e9], ['Robottipuomien armeija', 14e12], ['Betonitykki kiertoradalle', 950e12]],
+  [['Pyörivä tasolaser', 890], ['Lattiaskanneri', 68e3], ['Mittauslentokone', 4.6e6], ['Mittaussatelliitti', 320e6], ['Satelliittiparvi', 21e9], ['Kuun korkoasema', 1.4e12], ['Tähtikorko', 90e12], ['Aurinkokunnan vatupassi', 6e15]],
+  [['Moottorilinjaari', 1200], ['Telaliippakone', 75e3], ['Laserliippakoneita 12 kpl', 4.9e6], ['Liipparobotteja 1 000 kpl', 310e6], ['Robottitehdas', 19e9], ['Liippajuna maapallon ympäri', 1.5e12], ['Mannerlinjaari', 98e12], ['Planeettalinjaari', 6.5e15]],
+  [['Hiertokone', 4900], ['Ajettavia hiertimiä 10 kpl', 390e3], ['Timanttihiontalinja', 24e6], ['Hierrintehdas', 1.7e9], ['Oma timanttikaivos', 110e9], ['Mannerhierrin', 7.5e12], ['Kuun kokoinen peililaikka', 500e12], ['Marsin kiillotuskone', 34e15]],
+  [['Ruiskuvaunu', 5600], ['Säiliöauto ja ruiskupuomi', 420e3], ['Hoitoainetehdas', 28e6], ['Sammutuslentokoneita 40 kpl', 1.9e9], ['Sadepilvitehdas', 120e9], ['Säänohjausverkko', 8e12], ['Tekomeri', 540e12], ['Ilmakehä Marsiin', 36e15]],
+  [['Nahkarukkaset', 29], ['Voimaliivi', 8900], ['Ulkoinen tukiranka', 240e3], ['Titaanikäsivarret', 45e6], ['Jättiläisrobotti', 3.1e9], ['Robottikaksosia miljoona', 210e9], ['Nanobottien parvi', 13e12], ['Avaruusnyrkki', 900e12]]
 ];
 export const GEAR = [];
-G.forEach((names, r) => names.forEach((n, t) => {
+G.forEach((names, r) => names.forEach(([n, c], t) => {
   // porrastus: jokaisella kohteella on noin kaksi uutta konetta
   const at = t * 3 + [0, 1, 1, 2, 2, 0][r];
-  GEAR.push({ id: r + '_' + t, n: n.replace('\u00ad', ''), r, t, at, lvl: t < 2 ? 1 : 2 + t * 4 });
+  GEAR.push({ id: r + '_' + t, n, c, r, t, at, lvl: t < 2 ? 1 : 2 + t * 4 });
 }));
 GEAR.sort((a, b) => a.at - b.at || a.t - b.t || a.r - b.r);
 
@@ -122,18 +128,22 @@ export const OUTFITS = [
 
 // Oman ukon tarina: lasku kerrallaan. at = kohde, jonka tienoilla lasku on sopivan kokoinen
 export const STORY = [
-  { n: 'Vuokra', at: 1, k: 3, t: 'Kolme kuukautta rästissä. Vuokranantaja on jo oppinut tekstiviestisi ulkoa.', d: 'Palkkiot +15 %', b: { pay: .15 } },
-  { n: 'Puhelinlasku', at: 2, k: 4, t: 'Liittymä auki. Kohta voi soittaa kuka vain, aivan kuka vain.', d: 'Avaa yllätyspuhelut', b: {}, phone: 1 },
-  { n: 'Auton katsastus', at: 3, k: 5, t: 'Hylätty neljästä syystä, hyväksytty yhdestä: konttorin väki halusi kotiin.', d: 'Porukan teho +15 %', b: { crew: .15 }, car: 1 },
-  { n: 'Uudet turvakengät', at: 4, k: 6, t: 'Vanhoissa varpaat näkivät työmaan ennen sinua.', d: 'Käden teho +25 %', b: { hand: .25 } },
-  { n: 'Hammaslääkäri', at: 6, k: 6, t: 'Kivi suppilossa on pahempi kuin kivi leivässä. Mutta ei paljon.', d: 'Palkkiot +20 %', b: { pay: .2 } },
-  { n: 'Käytetty paku', at: 7, k: 8, t: 'Tuoksuu edellisen omistajan eväille. Työkalut mahtuvat kerralla.', d: 'Porukan teho +25 %', b: { crew: .25 }, car: 2 },
-  { n: 'Asunnon käsiraha', at: 9, k: 8, t: 'Kaksio. Lattiat ovat vinossa, ja sinä huomaat sen joka aamu.', d: 'Palkkiot +25 %', b: { pay: .25 } },
-  { n: 'Uusi avolava', at: 11, k: 9, t: 'Lavalle mahtuu puoli kuutiota ja koko porukan ylpeys.', d: 'Porukan teho +35 %', b: { crew: .35 }, car: 3 },
-  { n: 'Mökki järveltä', at: 13, k: 9, t: 'Saunan lattian valoit itse. Kaato on täydellinen.', d: 'Käden teho +50 %', b: { hand: .5 } },
-  { n: 'Jäännösverot', at: 15, k: 9, t: 'Verottaja lähetti onnittelukortin. Siinä oli viitenumero.', d: 'Palkkiot +40 %', b: { pay: .4 } },
-  { n: 'Ökymaasturi', at: 17, k: 10, t: 'Bossman katsoi autoa, sitten sinua, ja nyökkäsi kerran.', d: 'Porukan teho +60 %', b: { crew: .6 }, car: 4 },
-  { n: 'Oma avaruuslupa', at: 21, k: 10, t: 'Lomakkeessa kysyttiin matkan tarkoitusta. Vastasit: laatta.', d: 'Kaikki +50 %', b: { pay: .5, crew: .5, hand: .5 } }
+  { n: 'Puhelinlasku', at: 1, c: 89, t: 'Liittymä auki. Kohta voi soittaa kuka vain, aivan kuka vain.', d: 'Avaa yllätyspuhelut', b: {}, phone: 1 },
+  { n: 'Uudet turvakengät', at: 2, c: 179, t: 'Vanhoissa varpaat näkivät työmaan ennen sinua.', d: 'Käden teho +15 %', b: { hand: .15 } },
+  { n: 'Auton katsastus ja remontti', at: 2, c: 1450, t: 'Hylätty neljästä syystä, hyväksytty yhdestä: konttorin väki halusi kotiin.', d: 'Porukan teho +15 %', b: { crew: .15 }, car: 1 },
+  { n: 'Kolmen kuukauden vuokra', at: 3, c: 2850, t: 'Vuokranantaja on jo oppinut tekstiviestisi ulkoa.', d: 'Palkkiot +15 %', b: { pay: .15 } },
+  { n: 'Hammasremontti', at: 4, c: 9800, t: 'Kivi suppilossa on pahempi kuin kivi leivässä. Mutta ei paljon.', d: 'Palkkiot +15 %', b: { pay: .15 } },
+  { n: 'Käytetty paku', at: 5, c: 24e3, t: 'Tuoksuu edellisen omistajan eväille. Työkalut mahtuvat kerralla.', d: 'Porukan teho +20 %', b: { crew: .2 }, car: 2 },
+  { n: 'Uusi avolava', at: 6, c: 78e3, t: 'Lavalle mahtuu puoli kuutiota ja koko porukan ylpeys.', d: 'Porukan teho +20 %', b: { crew: .2 }, car: 3 },
+  { n: 'Oma kaksio', at: 6, c: 215e3, t: 'Lattiat ovat vinossa, ja sinä huomaat sen joka aamu.', d: 'Palkkiot +20 %', b: { pay: .2 } },
+  { n: 'Ökymaasturi', at: 7, c: 380e3, t: 'Bossman katsoi autoa, sitten sinua, ja nyökkäsi kerran.', d: 'Porukan teho +25 %', b: { crew: .25 }, car: 4 },
+  { n: 'Huvila järveltä', at: 8, c: 2.4e6, t: 'Saunan lattian valoit itse. Kaato on täydellinen.', d: 'Käden teho +50 %', b: { hand: .5 } },
+  { n: 'Yksityiskone', at: 10, c: 75e6, t: 'Kiitoradan valoit itse. Se on hieman liian hieno laskeutua.', d: 'Palkkiot +25 %', b: { pay: .25 } },
+  { n: 'Jäännösverot', at: 12, c: 3.2e9, t: 'Verottaja lähetti onnittelukortin. Siinä oli viitenumero.', d: 'Palkkiot +30 %', b: { pay: .3 } },
+  { n: 'Saariryhmä', at: 13, c: 12e9, t: 'Hiekkaranta oli epätasainen. Nyt se on suora.', d: 'Porukan teho +35 %', b: { crew: .35 } },
+  { n: 'Jalkapalloliiga', at: 15, c: 190e9, t: 'Nurmi lähtee, tilalle tulee hierretty pinta. Pallo rullaa.', d: 'Käden teho +40 %', b: { hand: .4 } },
+  { n: 'Maailman puhelinyhtiöt', at: 17, c: 3.5e12, t: 'Ostit ne kaikki. Puhelinlaskua ei tule enää koskaan.', d: 'Palkkiot +40 %', b: { pay: .4 } },
+  { n: 'Oma avaruusohjelma', at: 21, c: 2.5e15, t: 'Lomakkeessa kysyttiin matkan tarkoitusta. Vastasit: laatta.', d: 'Kaikki +50 %', b: { pay: .5, crew: .5, hand: .5 } }
 ];
 export const CARS = ['Bussikortti', 'Vanha farmari', 'Käytetty paku', 'Uusi avolava', 'Ökymaasturi'];
 

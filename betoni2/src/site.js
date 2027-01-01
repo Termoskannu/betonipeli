@@ -2,10 +2,10 @@
 import { PX, U } from './vanha.js';
 import { Slab } from './slab.js';
 import { S, siteOf } from './econ.js';
-import { OUTFITS } from './data.js';
+import { OUTFITS, STORY, grid } from './data.js';
 
 export const look = id => { const o = OUTFITS.find(q => q.id === id) || OUTFITS[0]; return { look: 0, glasses: 1, hel: o.hel, vest: o.id === 'perus' ? undefined : o.vest, leg: o.id === 'perus' ? undefined : o.leg, ...(o.px || {}) }; };
-export function carLevel() { let c = 0; const at = [[3, 1], [6, 2], [8, 3], [11, 4]]; for (const [n, k] of at) if (S.story >= n) c = k; return c; }
+export const carLevel = () => STORY.slice(0, S.story).reduce((c, s) => s.car || c, 0);
 export class Yard {
   constructor() {
     this.crew = [null, null, null, null, null]; this.pts = []; this.M = {}; const Y = this;
@@ -14,8 +14,9 @@ export class Yard {
     this.fx = { weather: w => PX.weather(w), splat: (x, z) => PX.splat(x, z), dust: (x, z) => PX.dust(x, z), spray: (x, z) => PX.spray(x, z), glint: (x, z) => PX.glint(x, z), burst: (x, z, n, c) => PX.burst(x, z, n, c), coins: n => PX.coins(n), confetti: (n = 60) => PX.confetti(n), clear: () => PX.clearFx() };
     PX.onBoss(() => this.say?.(0, this.boss.man));
   }
-  build(i, pour) { const s = siteOf(i); this.M = s; this.slab = new Slab(PX.site(s.id, { snow: s.snow })); this.crew = [null, null, null, null, null]; { const n = this.slab.n, c = this.slab.cells.slice().sort((a, b) => (b / n | 0) - (a / n | 0) || Math.abs(a % n - n / 2) - Math.abs(b % n - n / 2))[0]; this.spot = [c % n + .5, (c / n | 0) + (PX.wet() ? .8 : 1.5)]; this.mx = this.spot[0]; this.my = this.spot[1]; } this.look(); PX.pour(pour); }
-  pour(k) { this.slab.reset(); this.pts = []; PX.marks([]); PX.ring(null); PX.done(false); PX.pour(k); }
+  build(i, pour, keep) { const s = siteOf(i), n0 = this.slab?.n; this.M = s; this.i = i; this.slab = new Slab(PX.site(s.id, { snow: s.snow, n: grid(i, pour) })); PX.refit(); if (keep) { const q = this.slab.n / n0; for (const h of this.crew) if (h) { h.x *= q; h.y *= q; } } else this.crew = [null, null, null, null, null]; { const n = this.slab.n, c = this.slab.cells.slice().sort((a, b) => (b / n | 0) - (a / n | 0) || Math.abs(a % n - n / 2) - Math.abs(b % n - n / 2))[0]; this.spot = [c % n + .5, (c / n | 0) + (PX.wet() ? .8 : 1.5)]; this.mx = this.spot[0]; this.my = this.spot[1]; } this.look(); PX.pour(pour); }
+  // seuraava valu on edellistä isompi, joten laatta vaihtuu ja kuva loittonee hieman
+  pour(k) { if (this.slab.n !== grid(this.i, k)) this.build(this.i, k, 1); this.slab.reset(); this.pts = []; PX.marks([]); PX.ring(null); PX.done(false); PX.pour(k); }
   // palkatut tekijät ja oma asu
   look() { this.outfit = look(S.wear); PX.car(carLevel()); for (let r = 0; r < 5; r++) if (S.crew[r] && !this.crew[r]) { const h = PX.helper(r), [x, y] = this.rest(r); h.x = x; h.y = y - (PX.wet() ? 0 : 0); h.visible = true; Object.defineProperty(h, 'scr', { get: () => PX.at(h) }); this.crew[r] = h; } PX.setCrew(this.crew.filter(Boolean)); }
   // lepopaikat laatan reunoilla, veden äärellä laatan takareunassa
@@ -29,11 +30,11 @@ export class Yard {
   tick(dt, t, st) {
     const n = this.slab.n, ph = st.ph, role = ph; PX.pump(ph === 0);
     this.crew.forEach((h, r) => {
-      if (!h) return; if (r === role && st.job) { const j = st.job; if (r === 1) { const d = Math.hypot(j.x - h.x, j.y - h.y); if (d > .05) { const s = Math.min(d, Math.max(4.5, d * 2.4) * dt); h.x += (j.x - h.x) / d * s; h.y += (j.y - h.y) / d * s; h.w = 0; } else h.w = .1 + j.w * 2.4; } else { const e = Math.min(1, dt * 14), D = Math.hypot(j.x - h.x, j.y - h.y), m = D > 3 && !h.on ? Math.min(e, 15 * dt / D) : e; if (D < 2) h.on = 1; h.x += (j.x - h.x) * m; h.y += (j.y - h.y) * m; if (Math.hypot(j.x - h.x, j.y - h.y) < .03) { h.x = j.x; h.y = j.y; } } h.t = j.k; return; }
-      h.t = -1; h.w = 0; h.on = 0; const [x, y] = this.rest(r), d = Math.hypot(x - h.x, y - h.y); if (d > .02) { const s = Math.min(d, 5.2 * dt); h.x += (x - h.x) / d * s; h.y += (y - h.y) / d * s; }
+      if (!h) return; if (r === role && st.job) { const j = st.job; if (r === 1) { const d = Math.hypot(j.x - h.x, j.y - h.y); if (d > .05) { const s = Math.min(d, Math.max(4.5, d * 2.4) * dt); h.x += (j.x - h.x) / d * s; h.y += (j.y - h.y) / d * s; h.w = 0; } else h.w = .1 + j.w * 2.4; } else { const e = Math.min(1, dt * 14), D = Math.hypot(j.x - h.x, j.y - h.y), m = D > 3 && !h.on ? Math.min(e, this.slab.n * dt / D) : e; if (D < 2) h.on = 1; h.x += (j.x - h.x) * m; h.y += (j.y - h.y) * m; if (Math.hypot(j.x - h.x, j.y - h.y) < .03) { h.x = j.x; h.y = j.y; } } h.t = j.k; return; }
+      h.t = -1; h.w = 0; h.on = 0; const [x, y] = this.rest(r), d = Math.hypot(x - h.x, y - h.y); if (d > .02) { const s = Math.min(d, n * .33 * dt); h.x += (x - h.x) / d * s; h.y += (y - h.y) / d * s; }
     });
     // oma ukko: sormen kohdalla työssä, muuten laatan etureunassa
-    let to = this.spot, v = 5.5; if (st.own) { to = this.slab.cell(...st.own); to[1] += .5; v = 1e3; const d = Math.hypot(to[0] - this.mx, to[1] - this.my); v = Math.max(16, d * 9); } { const d = Math.hypot(to[0] - this.mx, to[1] - this.my); if (d > .03) { const s = Math.min(d, v * dt); this.mx += (to[0] - this.mx) / d * s; this.my += (to[1] - this.my) / d * s; } }
+    let to = this.spot, v = n * .35; if (st.own) { to = this.slab.cell(...st.own); to[1] += .5; v = 1e3; const d = Math.hypot(to[0] - this.mx, to[1] - this.my); v = Math.max(n, d * 9); } { const d = Math.hypot(to[0] - this.mx, to[1] - this.my); if (d > .03) { const s = Math.min(d, v * dt); this.mx += (to[0] - this.mx) / d * s; this.my += (to[1] - this.my) / d * s; } }
     PX.me(this.mx, this.my, !!st.own, ph, this.outfit); if (this.slab.dirty) { this.slab.dirty = 0; PX.cells(this.slab.v); } PX.frame(dt);
   }
 }

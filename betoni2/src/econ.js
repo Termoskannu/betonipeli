@@ -8,7 +8,7 @@ export const T = {           // tahtiin vaikuttavat luvut yhdessä paikassa
   crewG: 1.09, crewDps: 1.3,
   handG: 1.11, hand0: 1.4,
   stG: 1.13, bossWork: 1.9, bossPay: 3, bossTime: 45,
-  gear: 8, offline: 4
+  offline: 4
 };
 export const KEY = 'betoni2';
 const RUN = () => ({ m: 0, site: 0, pour: 0, crew: [0, 0, 0, 0, 0], hand: 1, st: 0, gear: {}, fails: 0 });
@@ -25,7 +25,7 @@ export const setS = s => { S = s; };
 export const siteOf = i => SITES[Math.min(i, SITES.length - 1)];
 export const chapOf = i => CHAPTERS[siteOf(i).c];
 export const isBoss = () => S.pour >= 4;
-export const work = (i = S.site, j = S.pour) => T.work0 * T.workG ** i * (1 + .16 * Math.min(j, 3)) * (j >= 4 ? T.bossWork : 1) * (i === 0 ? [.42, .5, .65, .8, .55][Math.min(j, 4)] : 1);
+export const work = (i = S.site, j = S.pour) => T.work0 * T.workG ** i * (1 + .35 * Math.min(j, 3)) * (j >= 4 ? T.bossWork : 1) * (i === 0 ? [.42, .5, .65, .8, .55][Math.min(j, 4)] : 1);
 export const basePay = i => T.pay0 * T.payG ** i;
 const miles = L => { let m = 0; for (const q of [10, 25, 50]) if (L >= q) m++; if (L >= 100) m += Math.floor((L - 50) / 50); return m; };
 export const nextMile = L => L < 10 ? 10 : L < 25 ? 25 : L < 50 ? 50 : (Math.floor(L / 50) + 1) * 50;
@@ -49,7 +49,7 @@ export const boosted = id => (S.boost[id] || 0) > Date.now();
 export const OWN = .5; // oman työn osuus palkkiosta: kaikki itse = +50 %
 export const crewDps = r => { const b = bonus(), L = S.crew[r]; return L * T.crewDps * mileMul(L) * b.role[r] * b.crew * (boosted('kahvi') ? 3 : 1) * (boosted('virta') ? 2 : 1); };
 export const handPow = r => { const b = bonus(); return (S.hand * T.hand0 * mileMul(S.hand) * b.role[5] + .16 * crewDps(r)) * b.hand * (boosted('virta') ? 2 : 1); };
-export const payout = (q = 0, i = S.site, j = S.pour, cond) => basePay(i) * (1 + .1 * Math.min(j, 3)) * (j >= 4 ? T.bossPay : 1) * (1 + .5 * q) * bonus().pay * (cond ? CONDS[cond].pay : 1) * (boosted('urakka') ? 3 : 1);
+export const payout = (q = 0, i = S.site, j = S.pour, cond) => basePay(i) * (1 + .28 * Math.min(j, 3)) * (j >= 4 ? T.bossPay : 1) * (1 + .5 * q) * bonus().pay * (cond ? CONDS[cond].pay : 1) * (boosted('urakka') ? 3 : 1);
 export const phaseWork = (p, i, j) => work(i, j) * T.phase[p];
 // Porukan oma tahti: kuinka kauan valu kestää ilman pelaajaa
 export function autoTime() { let t = 1.5; for (let p = 0; p < 5; p++) { const d = crewDps(p); if (!d) return Infinity; t += phaseWork(p, S.site, Math.min(S.pour, 3)) / d; } return t; }
@@ -72,12 +72,12 @@ export function buy(k, n) {
   if (k < 5) S.crew[k] += n; else if (k === 5) S.hand += n; else S.st += n;
   stat('train', n); dirty(); return true;
 }
-export const gearCost = g => basePay(g.at) * T.gear * (1 + .55 * [0, 1, 1, 2, 2, 0][g.r]);
+export const gearCost = g => g.c;
 export const gearOpen = g => !S.gear[g.id] && S.site >= g.at && (g.t === 0 || S.gear[g.r + '_' + (g.t - 1)]);
 export function buyGear(g) { const c = gearCost(g); if (S.m < c || S.lvl < g.lvl || S.gear[g.id]) return false; S.m -= c; S.gear[g.id] = 1; dirty(); return true; }
 export const skCost = s => Math.round(s.c * s.k ** sk(s.id));
 export function buySkill(s) { const c = skCost(s); if (S.kehut < c || sk(s.id) >= s.max) return false; S.kehut -= c; S.sk[s.id] = sk(s.id) + 1; dirty(); return true; }
-export const storyCost = () => { const s = STORY[S.story]; return s ? basePay(s.at) * s.k * 2.2 : Infinity; };
+export const storyCost = () => STORY[S.story]?.c ?? Infinity;
 export function payStory() { const c = storyCost(); if (S.m < c) return null; S.m -= c; dirty(); return STORY[S.story++]; }
 
 // Suositus: mikä osto nopeuttaa valuja eniten rahaa kohden. Palauttaa rivin 0–6 tai koneen.
@@ -173,7 +173,9 @@ const nf = d => new Intl.NumberFormat('fi-FI', { maximumFractionDigits: d, minim
 const nf0 = nf(0), nf1 = nf(1), nf2 = nf(2);
 export function fmt(v) {
   if (!isFinite(v)) return '∞'; if (v < 0) return '−' + fmt(-v); if (v < 100 && v % 1 > .05 && v < 10) return nf1.format(v); if (v < 1e4) return nf0.format(Math.floor(v));
-  let e = Math.min(U.length - 1, Math.floor(Math.log10(v) / 3)); const q = v / 1000 ** e; return (q < 10 ? nf2 : q < 100 ? nf1 : nf0).format(Math.floor(q * 100) / 100) + U[e];
+  let e = Math.min(U.length - 1, Math.floor(Math.log10(v) / 3)); const q = v / 1000 ** e; return (q < 10 ? nf2 : q < 100 ? nf1 : nf0).format(Math.floor(q * 100 + 1e-6) / 100) + U[e];
 }
+export const m2 = v => v >= 1e6 ? fmt(v / 1e6) + ' km²' : nf0.format(Math.round(v)) + ' m²';
+export const stName = () => S.st < 20 ? 'Betonimylly' : S.st < 45 ? 'Betoniasema' : 'Betonitehdas';
 export const eur = v => fmt(v) + ' €';
 export const clock = s => { s = Math.max(0, Math.ceil(s)); return s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min' : s >= 60 ? Math.floor(s / 60) + '.' + String(s % 60).padStart(2, '0') : s + ' s'; };

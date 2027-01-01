@@ -17,7 +17,7 @@ export class Slab {
   crew(amt, dt = .016) {
     const c = this.cw, P = this.path; if (!c) return null; const T = dt / amt / P.length, hop = Math.max(1, Math.ceil(.75 / T)), dwell = Math.max(.3, T * hop - .45);
     if (this.done(P[this.i]) && this.i < P.length - 1 && c.w > .3) c.w = 9;
-    const p = P[this.i], dx = p[0] - c.x, dy = p[1] - c.y, d = Math.hypot(dx, dy), sp = Math.max(4.2, d * 2.2) * dt; if (d > .02) { const s = Math.min(d, sp); c.x += dx / d * s; c.y += dy / d * s; } else { c.w += dt; if (c.w >= dwell) { c.w = 0; let i = this.i, g = 0; do i = i + (g ? 1 : hop); while (++g < 40 && i < P.length && this.done(P[i])); if (i >= P.length) i = P.findIndex(q => !this.done(q)); if (i >= 0) this.i = i; } }
+    const p = P[this.i], dx = p[0] - c.x, dy = p[1] - c.y, d = Math.hypot(dx, dy), sp = Math.max(this.n * .27, d * 2.2) * dt; if (d > .02) { const s = Math.min(d, sp); c.x += dx / d * s; c.y += dy / d * s; } else { c.w += dt; if (c.w >= dwell) { c.w = 0; let i = this.i, g = 0; do i = i + (g ? 1 : hop); while (++g < 40 && i < P.length && this.done(P[i])); if (i >= P.length) i = P.findIndex(q => !this.done(q)); if (i >= 0) this.i = i; } }
     this.brush(...this.un(c.x, c.y), amt, 1.05); return { x: c.x, y: c.y, k: (p[1] | 0) * this.n + (p[0] | 0) };
   }
   done(p) { const n = this.n; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const x = (p[0] | 0) + i, y = (p[1] | 0) + j; if (x >= 0 && y >= 0 && x < n && y < n && this.has(y * n + x) && this.v[y * n + x] < this.area + 1) return false; } return true; }

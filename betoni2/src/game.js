@@ -1,7 +1,7 @@
 // Valun kulku: vaiheet, sormen työ, korot, tarkastusvalu, yllätykset ja siirtyminen kohteesta toiseen.
 import * as E from './econ.js';
 import { S } from './econ.js';
-import { PHASES, CONDS, SAY, SITES, BOOSTS, STORY } from './data.js';
+import { PHASES, CONDS, SAY, SITES, BOOSTS, STORY, area } from './data.js';
 import { sfx, vib, music } from './audio.js';
 
 const AREA = [0, -1, 1, 2, 3], CYC = 1.35, HIT = .95, pick = a => a[Math.random() * a.length | 0];
@@ -36,7 +36,7 @@ export class Game {
     if (this.boss) { this.time -= dt; if (this.time <= 0) return this.failBoss(); } if (this.rushLeft > 0) { this.rushLeft -= dt; if (this.rushLeft <= 0) { this.rushOk = false; this.ui.toast('Kiire voitti', 'Palkkio on tavallinen'); } }
     if (this.stuck > 0) this.stuck -= dt;
     if (this.ph === 1) { this.cyc += dt; if (this.cyc > CYC) this.cyc = -.12; const p = this.pts[this.k], per = w / this.pts.length; { const c = y.slab.cell(p[0], p[1]); this.job = S.crew[1] ? { x: c[0], y: c[1] + .5, k: (c[1] | 0) * y.slab.n + (c[0] | 0), w: Math.min(1, this.prog) } : null; } this.prog += Math.min(dt / .3, E.crewDps(1) / per * dt); const r = 2.15 - Math.max(0, this.cyc) / HIT * 1.15; y.korko(p, r, this.prog, Math.abs(this.cyc - HIT) < E.korkoWin()); if (this.prog >= 1) this.take(.25, 1); return; }
-    const d = E.crewDps(this.ph) * (this.stuck > 0 && this.ph === 0 ? .15 : 1), cap = dt / .85; this.job = d ? sl.crew(Math.min(cap, d / w * dt), dt) : null;
+    const d = E.crewDps(this.ph) * (this.stuck > 0 && this.ph === 0 ? .15 : 1), cap = dt / (.5 + sl.n * .035); this.job = d ? sl.crew(Math.min(cap, d / w * dt), dt) : null;
     if (E.boosted('talkoot') && Math.random() < dt * 9) { const c = sl.order[Math.min(sl.order.length - 1, sl.i + (Math.random() * 60 | 0))], p = sl.pos(c); sl.brush(p[0], p[1], Math.min(.09, E.handPow(this.ph) * 1.6 / w)); y.fx.dust(p[0], p[1]); }
     if (this.ph === 3) { if (!this.gl || this.gT <= 0) { const L = sl.cells.filter(k => sl.v[k] < sl.area + 1); if (L.length) { this.gl = sl.pos(L[Math.random() * L.length | 0]); this.gT = 1.7; } } this.gT -= dt; sl.gloss(this.gl[0], this.gl[1], 1.05, Math.min(1, this.gT * 3)); }
     if (sl.frac > .99995) this.next();
@@ -48,7 +48,7 @@ export class Game {
     this.tip = [Math.max(-3.2, Math.min(3.2, x)), Math.max(-3.2, Math.min(3.2, z))]; const now = performance.now();
     if (down) this.last = [x, z]; else { const d = Math.hypot(x - this.last[0], z - this.last[1]); if (d < .32) return; this.last = [x, z]; } if (now - (this.lastHit || 0) < 62) return; this.lastHit = now; this.combo = Math.min(1, this.combo + .045);
     const w = this.work(); let k = 1 + this.combo; const crit = Math.random() < .045; if (crit) k *= 6; if (this.ph === 3 && this.gl && this.gT > 0 && Math.hypot(x - this.gl[0], z - this.gl[1]) < 1.15) { k *= 3; this.q.g++; this.gT -= .45; this.ui.float(x, z, 'Kiilto!', 'gold'); sfx.good(); }
-    const f0 = this.yard.slab.frac; this.yard.slab.brush(x, z, Math.min(.16, E.handPow(this.ph) * k / w)); this.own += Math.max(0, this.yard.slab.frac - f0); this.fxHit(x, z); sfx.tap(this.ph); if (crit) { sfx.crit(); vib(15); this.ui.float(x, z, 'Täysosuma!', 'gold'); this.hooks.shake(.12); }
+    const f0 = this.yard.slab.frac; this.yard.slab.brush(x, z, Math.min(2.5 / this.yard.slab.n, E.handPow(this.ph) * k / w)); this.own += Math.max(0, this.yard.slab.frac - f0); this.fxHit(x, z); sfx.tap(this.ph); if (crit) { sfx.crit(); vib(15); this.ui.float(x, z, 'Täysosuma!', 'gold'); this.hooks.shake(.12); }
   }
   fxHit(x, z) { const f = this.yard.fx; if (this.ph === 0) { f.splat(x, z); f.splat(x, z); } else if (this.ph === 4) { f.spray(x, z); f.spray(x, z); } else if (this.ph === 2) f.glint(x, z); else f.dust(x, z); }
   tapKorko() {
@@ -61,7 +61,7 @@ export class Game {
   quality() { const k = this.q.kn ? this.q.k / this.q.kn : .6; return Math.min(1, this.phases.includes(3) ? k * .72 + Math.min(1, this.q.g / 3) * .28 : k); }
   /* ---- valun loppu ---- */
   finish() {
-    const y = this.yard, j = S.pour, q = this.quality(), site = S.site; const r = this.res = E.finishPour(q, this.cond, this.rushOk && this.rushLeft > 0, this.filler); r.own = Math.min(1, this.own / this.phases.length); const ex = r.pay * E.OWN * r.own; S.m += ex; r.pay += ex; if (r.m) r.m += ex; this.mode = 'end'; this.modeT = 0; y.fx.coins(r.boss ? 26 : 12); sfx.coin(); if (r.bottle >= 0) this.ui.bottle(r.bottle, E.bottleName(r.bottle));
+    const y = this.yard, j = S.pour, q = this.quality(), site = S.site; const m2 = area(site, this.filler ? 3 : j), r = this.res = E.finishPour(q, this.cond, this.rushOk && this.rushLeft > 0, this.filler); r.m2 = m2; r.own = Math.min(1, this.own / this.phases.length); const ex = r.pay * E.OWN * r.own; S.m += ex; r.pay += ex; if (r.m) r.m += ex; this.mode = 'end'; this.modeT = 0; y.fx.coins(r.boss ? 26 : 12); sfx.coin(); if (r.bottle >= 0) this.ui.bottle(r.bottle, E.bottleName(r.bottle));
     if (r.up) this.ui.levelUp(r.up); if (r.boss) { this.mode = 'site'; y.boss.mood = 'cheer'; if (!y.boss.on) y.callBoss(1); y.done(true); y.fx.confetti(); sfx.win(); vib([30, 40, 60]); setTimeout(() => this.ui.siteDone(site, r), 2600); } else this.ui.result(r, q); E.save();
   }
   failBoss() { const c = E.failBoss(); this.mode = 'end'; this.modeT = -.8; this.res = {}; this.yard.korko(null); this.yard.boss.mood = 'yell'; this.yard.callBoss(1); sfx.fail(); vib(120); this.hooks.shake(.35); this.ui.bossFail(c); E.save(); }

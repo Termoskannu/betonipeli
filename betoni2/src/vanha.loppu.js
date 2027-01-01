@@ -33,17 +33,25 @@ let myCar = 0; BUS.extra = (g, list) => { if (!myCar || PI() || WET[jobId]) retu
 const helper = r => ({ role: [0, 3, 1, 4, 2][r], x: 0, y: 0, t: -1, w: 0, q: -1, gone: false, leaving: false, r });
 const TOOL = [0, 3, 1, 4, 2];
 const setArr = () => { const L = N * N; ph = new Uint8Array(L); prog = new Float32Array(L); t0 = tsp = fp = new Float32Array(L); def = rw = cov = sr = new Uint8Array(L); chk = new Uint8Array(L); seed = Array.from({ length: L }, (_, k) => pxHs(k, 3, 7)); };
+const pxMemo = f => { const A = new Float32Array(620 * 620).fill(-9); return (x, y) => { if (x < -1 || y < -1 || x > 618 || y > 618) return f(x, y); const i = (y + 1) * 620 + x + 1, v = A[i]; return v > -8 ? v : A[i] = f(x, y); }; };
+const pxM1 = pxMemo((a, b) => pxVn(a, b, 3, 1) * .6 + pxVn(a, b, 1.6, 7) * .4), pxM2 = pxMemo((X, Y) => pxVn(X * .45 + Y * .2, Y * 1.5, 18, 21) * .78 + pxVn(X, Y, 5, 22) * .22), pxM3 = pxMemo((x, y) => pxVn(x, y, 5, 12)), pxM4 = pxMemo((x, y) => pxVn(x, y, 5, 13));
+/* taustan kohinakentät: 0 työmaa, 1 maasto, 2 työmaan reuna. Rivit lasketaan kerran, tyhjäkäynnillä muutama rivi kuvassa */
+let NZ = null, NW = 0, NH = 0, NR = 0;
+const pxNzRow = y => { const o = y * NW; for (let x = 0; x < NW; x++) { NZ[0][o + x] = pxVn(x, y, 7, 1) * .7 + pxVn(x, y, 2.5, 2) * .3; NZ[1][o + x] = pxVn(x, y, 9, 5) * .6 + pxVn(x, y, 3, 6) * .4; NZ[2][o + x] = pxVn(x, y, 10, 4); } };
+function pxNoise(w, h) { if (w > NW || h > NH) { const z = PX.z || 1; NW = Math.max(w, Math.ceil(w * z / .6)); NH = Math.max(h, Math.ceil(h * z / .6)); NZ = [0, 1, 2].map(() => new Float32Array(NW * NH)); NR = 0; } while (NR < h) pxNzRow(NR++); }
+const pxNz = (q, x, y) => x >= 0 && y >= 0 && x < NW && y < NR && x === (x | 0) && y === (y | 0) ? NZ[q][y * NW + x] : q === 2 ? pxVn(x, y, 10, 4) : q ? pxVn(x, y, 9, 5) * .6 + pxVn(x, y, 3, 6) * .4 : pxVn(x, y, 7, 1) * .7 + pxVn(x, y, 2.5, 2) * .3;
 export const PX = {
   get ok() { return HD.ok; }, get t() { return pxT; }, get job() { return job; }, HD, N: 16, z: 1, cw: 1, ch: 1,
   init() { HD.init(); if (!HD.ok) HD.c.style.display = 'none'; },
   onBoss(f) { BUS.boss = f; }, onThunder(f) { BUS.thunder = f; },
   /* kangas: w×h css-pikseliä. Laatta sovitetaan yläpalkin (top) ja tavoitenapin (bot) väliin, taidepikselin koko on z */
+  refit() { if (this.last) this.size(...this.last); },
   size(w, h, top, bot, D) {
-    this.cw = w; this.ch = h; const av = h - top - bot; let c = 22; for (; c > 13; c--) if (Math.min(w / (c * N + 76), av / (c * N + 82)) >= .8) break; const z = Math.min(w / (c * N + 70), av / (c * N + 80)); this.z = z; cs = c; pad = 60; W = cs * N + 2 * pad; VW = Math.ceil(w / z); VH = Math.ceil(h / z); OX = Math.round((VW - W) / 2); OY = Math.round(VH - bot / z - pad - cs * N); this.dens(D);
+    this.last = [w, h, top, bot, D]; this.cw = w; this.ch = h; const av = h - top - bot; /* iso laatta vie enemmän taidepikseleitä, joten porukka näyttää sen rinnalla pienemmältä */ const c = Math.round(22 - Math.max(0, N - 9) * .24); const z = Math.min(w / (c * N + 70), av / (c * N + 80)); this.z = z; cs = c; pad = 60; W = cs * N + 2 * pad; VW = Math.ceil(w / z); VH = Math.ceil(h / z); OX = Math.round((VW - W) / 2); OY = Math.round(VH - bot / z - pad - cs * N); this.dens(D);
     for (const e of [cv, HD.c]) { e.style.width = VW * z + 'px'; e.style.height = VH * z + 'px'; } HD.cut = true; },
   dens(D) { dpr = D * this.z; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); ctx.imageSmoothingEnabled = false; },
   /* uusi työmaa */
-  site(id, o = {}) {
+  site(id, o = {}) { if (o.n) this.N = o.n;
     const d = SITEDEF[id]; jobId = id; planet = id === 'kuu' ? 1 : id === 'mars' ? 2 : 0; N = this.N; job = { n: id, shape: d[0], size: N, g: d[1] || '#5d8a3a', reg: d[2] ?? -1, tr: 1, start: now, time: 1e9, wx: 'norm', snow: !!o.snow, h0: 7, h1: 9 }; pxLastJob = null; setArr(); THK = SHAPES[d[0]].th || d[0]; vd = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (!SHAPES[d[0]].f(i, j, N)) vd[j * N + i] = 1;
     finishing = 0; HD.tod = null; HD.lastSpan = null; marks = []; ring = null; winGloss = null; bigA = { job: null }; pxTr = null; HD.sweep = -9; HD.rain = 0; HD.gloom = 0; fx = []; confetti = []; return { n: N, void: vd }; },
   pour(k) { pxTr = null; job.h0 = 6.8 + k * 2.9; job.h1 = job.h0 + 2.7; marks = []; ring = null; if (HD.wh) { HD.wh.fill(0); HD.wv.fill(0); } },
@@ -71,14 +79,14 @@ export const PX = {
   burst(x, z, n, cols) { HD.act() ? HD.spark(X(x), Y(z), n * 2, cols, 130, 60) : burst(X(x), Y(z), n, cols); },
   coins(n) { for (let i = 0; i < n; i++) fx.push({ k: 'star', x: pad + N * cs * (.2 + Math.random() * .6), y: pad + N * cs * (.3 + Math.random() * .4), h: 4, vx: (Math.random() - .5) * 60, vy: (Math.random() - .5) * 30, vh: 130 + Math.random() * 120, t: -Math.random() * .25, life: .9, r: 5, c: '#ffc21a' }); },
   confetti(n) { for (let i = 0; i < n; i++) confetti.push({ x: Math.random() * W, y: -OY - Math.random() * VH * .4, vy: 90 + Math.random() * 110, r: Math.random() * 6, t: 0, c: ['#ffc21a', '#d9412b', '#3f8fe0', '#3fb950', '#fff6d8'][i % 5] }); }, clearFx() { fx = []; confetti = []; mist = []; },
-  frame(dt) {
+  frame(dt) { for (let i = 0; i < 5 && NR < NH && NZ; i++) pxNzRow(NR++);
     now += dt; for (const q of confetti) { q.t += dt * .42; q.y += q.vy * dt; q.r += dt * 4; } confetti = confetti.filter(q => q.t < 1); for (const m of mist) { m.t += dt * 1.8; m.y += dt * 10; } mist = mist.filter(m => m.t < 1); fxTick(dt);
     if (HD.act()) HD.site(); else { ctx.setTransform(dpr, 0, 0, dpr, OX * dpr, OY * dpr); pxDrawSite(); } },
   /* pelkkä kangas ilman valoja: kartta ja minipelit */
   plain(on) { HD.c.style.visibility = on ? 'hidden' : ''; }, ctx, cv,
   clock(t, dt) { pxT = t; pxDt = dt; }, space(p) { const o = planet; planet = p; return o; },
   /* valmis kohde kuvaksi (kuvat leivotaan koontivaiheessa, tools/kuvat.mjs) */
-  shot(id, w, h, up) { const S = { VW, VH, OX, OY, dpr }; this.site(id, { snow: id === 'etelamanner' }); cs = 22; pad = 60; W = cs * N + 2 * pad; VW = w; VH = h; OX = Math.round((VW - W) / 2); OY = Math.round(up - pad); finishing = 1; ph.fill(4); const c = pxCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; pxBG = null; g.drawImage(pxBackground(), 0, 0); g.translate(OX, OY); const s = pxSlabInit(); pxComposite(s); g.drawImage(s.cv, pad, pad); const L = []; thList(L, g); L.sort((a, b) => a.y - b.y); for (const o of L) o.f(); return c; }
+  shot(id, w, h, up) { const S = { VW, VH, OX, OY, dpr }; this.site(id, { snow: id === 'etelamanner', n: 16 }); cs = 22; pad = 60; W = cs * N + 2 * pad; VW = w; VH = h; OX = Math.round((VW - W) / 2); OY = Math.round(up - pad); finishing = 1; ph.fill(4); const c = pxCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; pxBG = null; g.drawImage(pxBackground(), 0, 0); g.translate(OX, OY); const s = pxSlabInit(); pxComposite(s); g.drawImage(s.cv, pad, pad); const L = []; thList(L, g); L.sort((a, b) => a.y - b.y); for (const o of L) o.f(); return c; }
 };
 /* esine pikselikuvana: samat talot, autot, puut ja eläimet kuin työmaalla */
 export function prop(q) { const e = m3Esine(q); if (e) { const k = 'prop' + q; let c = PXC.get(k); if (!c) { c = pxCanvas(e.im.width, e.im.height); const g = c.getContext('2d'); g.drawImage(e.sh, 0, 0); g.drawImage(e.im, 0, 0); c.ax = M3M + e.w / 2; c.ay = M3M + e.h; PXC.set(k, c); } return c; } const [w, h, f] = thProp(q), c = pxShape('pp' + q, () => { const L = pxLib(1, w, h); f(L); return L.finish(); }); c.ax = c.width / 2; c.ay = c.height - 1; return c; }

@@ -27,6 +27,14 @@ sub('return{x:worker.x,y:worker.y,hose:0,on:down}', 'return{x:worker.x,y:worker.
 sub('if(!job||(tool===0&&pumping()))return;', 'if(!job)return;'); sub('if(tool===3&&hold){', "if(tool===0&&busy){s.lw=((s.lw||0)+pxDt*7)%8;pxRigAt(g,'lev',PXME,s.fc||'f',s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}\n    if(tool===3&&busy){"); sub("const K={1:'lin'", "const K={0:'lev',1:'lin'"); sub('if(tool===1||tool===2||tool===6)pxBackFace', 'if(tool<3||tool===6)pxBackFace');
 /* oma auto työmaan reunalla (vanhan pelin kolamies ei ole mukana) */
 drop('/* kolamies liippaajan takana */', '/* koneet: levityskone', 'function pxKolaM(g,list){BUS.extra(g,list)}\n');
+/* taustan kohina lasketaan etukäteen pieninä paloina (pxNoise), ettei peli pysähdy, kun laatta kasvaa valujen välissä */
+sub("const inSite=(x,y)=>{const m=(pxVn(x,y,10,4)-0.5)*14;", "pxNoise(w,h);const inSite=(x,y)=>{const m=(pxNz(2,x,y)-0.5)*14;");
+sub("const n=pxVn(x,y,7,1)*0.7+pxVn(x,y,2.5,2)*0.3;c=SA[Math.min(3,n*4.2|0)]", "const n=pxNz(0,x,y);c=SA[Math.min(3,n*4.2|0)]");
+sub("const n=pxVn(x,y,9,5)*0.6+pxVn(x,y,3,6)*0.4;c=G[", "const n=pxNz(1,x,y);c=G[");
+sub("pxVn(x,y,9,5)*.6+pxVn(x,y,3,6)*.4;return Gc[", "pxNz(1,x,y);return Gc["); sub("pxVn(x,y,7,1)*.7+pxVn(x,y,2.5,2)*.3;return SAc[", "pxNz(0,x,y);return SAc[");
+/* laatan pintojen kohina muistetaan pikseleittäin, joten isompi laatta laskee vain uudet reunat */
+sub("const hh=(a,b)=>pxVn(a,b,3,1)*0.6+pxVn(a,b,1.6,7)*0.4,", "const hh=pxM1,"); sub("sh=pxVn(X*0.45+Y*0.2,Y*1.5,18,21)*0.78+pxVn(X,Y,5,22)*0.22", "sh=pxM2(X,Y)");
+sub("jx=(pxVn(x,y,5,12)-0.5)*amp,jy=(pxVn(x,y,5,13)-0.5)*amp,ci=Math.max(0,Math.min(N-1", "jx=(pxM3(x,y)-0.5)*amp,jy=(pxM4(x,y)-0.5)*amp,ci=Math.max(0,Math.min(N-1");
 /* työvaiheiden pinnat erottuvat selvemmin toisistaan */
 sub('pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);\n  const amp', 'pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);pxTone(S);\n  const amp');
 /* omien asujen värit */
