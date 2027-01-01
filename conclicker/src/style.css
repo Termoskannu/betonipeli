@@ -121,3 +121,4 @@ a.sec{text-decoration:none}#alku a.sec{margin-top:16px;width:260px}
 #evt button{position:relative;width:100%}#iso svg.i{width:30px;height:30px}#iso:not(.vih){padding-bottom:0}
 #goal.ok{outline:3px solid var(--vih)}#ui:has(#iso.vih) #side{visibility:hidden}
 #kutsu{position:absolute;left:12px;bottom:calc(112px + var(--safe));height:50px;max-width:calc(100% - 204px);padding:3px 11px 3px 5px;gap:7px;border-radius:16px}#kutsu .kuv{width:36px;height:36px;border-radius:11px}#kutsu .kuv svg.i{width:28px;height:28px}#kutsu b{font-size:15px;line-height:1.05}#ui:has(#kutsu:not([hidden])) #hint{display:none}@media(max-height:730px){#kutsu{bottom:calc(98px + var(--safe));height:44px}}
+#matka{position:fixed;inset:0;width:100%;height:100%;z-index:5;touch-action:none;image-rendering:pixelated}

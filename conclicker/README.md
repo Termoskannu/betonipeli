@@ -37,7 +37,8 @@ npm run build
 | `src/map.js` | Kartta |
 | `src/kuvakkeet.js` | Värikuvakkeet |
 | `src/ui.js`, `src/style.css` | Valikot ja ulkoasu |
-| `src/main.js` | Kosketus, näkymien vaihto ja rakettimatka |
+| `src/matka.js` | Siirtymät Maasta Kuuhun ja Kuusta Marsiin |
+| `src/main.js` | Kosketus ja näkymien vaihto |
 
 Tahdin voi laskea ilman peliä: `npm run simu`. Se tulostaa, monessako minuutissa kukin kohde valmistuu. Jokainen epäonnistunut tarkastus antaa seuraavaan lisäaikaa (`T.bossLisa`), joten mikään kohde ei jää jumiin.
 

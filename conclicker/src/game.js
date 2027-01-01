@@ -67,7 +67,7 @@ export class Game {
   failBoss() { const c = E.failBoss(); this.mode = 'end'; this.modeT = -.8; this.res = {}; this.yard.korko(null); this.yard.boss.mood = 'yell'; this.yard.callBoss(1); sfx.fail(); vib(120); this.hooks.shake(.35); this.ui.bossFail(c); E.save(); }
   callBoss() { if (!this.bossReady() || this.boss) return; this.newPour(true); }
   async leave() { // seuraavalle työmaalle
-    if (this.mode !== 'site' || this.leaving) return; this.leaving = 1; const from = E.siteOf(S.site - 1), to = E.siteOf(S.site); this.yard.boss.on = 0; this.yard.boss.mood = null; if (to.moon && !from.moon) await this.hooks.rocket(); await this.hooks.swap(() => { this.yard.build(S.site, 0); this.hooks.alku(.45); }); this.leaving = 0; this.newPour(); this.ui.newSite(); if (S.site === 1 && !S.runs) this.evT = 22;
+    if (this.mode !== 'site' || this.leaving) return; this.leaving = 1; const from = E.siteOf(S.site - 1), to = E.siteOf(S.site); this.yard.boss.on = 0; this.yard.boss.mood = null; const uusi = () => { this.yard.build(S.site, 0); this.hooks.alku(.45); }, matka = to.moon && !from.moon ? 1 : to.mars && !from.mars ? 2 : 0; await (matka ? this.hooks.matka(matka, uusi) : this.hooks.swap(uusi)); this.leaving = 0; this.newPour(); this.ui.newSite(); if (S.site === 1 && !S.runs) this.evT = 22;
   }
   /* ---- yllätykset, työnjohtaja ja porukan jutut ---- */
   // hahmon koskettaminen: se vilkuttaa ja vastaa

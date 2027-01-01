@@ -3284,3 +3284,4 @@ function avValmis(g, list) {
 }
 /* uusi valu samassa pallossa: pallo pyörähtää edellisen viipaleen kohdalta */
 function avVaihto(sh) { const m = /^a_(koko\w+)_(\d)$/.exec(sh); avPyor = m && avEd && avEd.k === m[1] && +m[2] === avEd.p + 1 && !HDCALM ? { t: 0, a: avKeski(avEd.p) } : null; avEd = m ? { k: m[1], p: +m[2] } : null; }
+export { avPallo, avLaivaPiirra, avRover, avMaa, avLiekki, avS, avN, avFb, avPal, avSavyt, avLonLat, AVL, pxLandS, pxLegs as pxJalat, pxPumpGut as pxPumppuSisus, pxPump as pxPumppu };
