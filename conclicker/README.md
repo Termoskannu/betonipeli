@@ -1,0 +1,43 @@
+# Conclicker
+
+Repon pääpeli, joka aukeaa etusivulta. Vanha Betonipeli on kansiossa `../vanha`, ja sen tallennukset (avain `betoni3`) ovat ennallaan. Conclickerin tallennusavain on `betoni2`.
+
+Pelaa: https://termoskannu.github.io/betonipeli/
+
+## Kulku
+
+24 kohdetta kuudessa luvussa: pihalaatasta kaupunkiin, maapallon ympäri, Kuuhun ja Marsiin. Kohteessa on viisi valua, ja viides on Bossmanin tarkastus aikarajalla. Valussa on viisi vaihetta: levitys, korot, liippaus, hierto ja jälkihoito. Porukka jatkaa jokaista vaihetta itsestään, sormi nopeuttaa ja parantaa laatua.
+
+Luvut ja isot koneet aukeavat pelaajan tasoilla. Lukujen tasorajat ovat `CHAPTERS`-taulukossa.
+
+## Muuttaminen
+
+Repon juuren `index.html` rakennetaan tämän kansion lähteistä. Muuta tiedostoja kansiossa `src/`, älä valmista `index.html`-tiedostoa.
+
+```
+cd conclicker
+npm install
+npm run build
+```
+
+| Tiedosto | Sisältö |
+|---|---|
+| `src/data.js` | Kohteet, porukka, koneet, taidot, laatikot, laskut ja tekstit |
+| `src/econ.js` | Raha, tasot, hinnat, uusi firma, poissaolo ja tallennus |
+| `src/game.js` | Valun vaiheet, korot, Bossman ja yllätykset |
+| `src/mini.js` | Viisi pikahommaa |
+| `src/goals.js` | Ohjatut tavoitteet |
+| `src/site.js`, `src/slab.js` | Työmaa, porukan paikat ja betonin tila |
+| `src/vanha.js` | Vanhan pelin pikselipiirrin. Syntyy komennolla `npm run poimi`, älä muuta käsin |
+| `src/vanha.alku.js`, `src/vanha.loppu.js` | Piirtimen liitos uuteen peliin |
+| `src/kuvat.gen.js` | Valmiiden kohteiden kuvat. Syntyy komennolla `npm run kuvat` (vaatii Playwrightin) |
+| `src/map.js` | Kartta |
+| `src/kuvakkeet.js` | Värikuvakkeet |
+| `src/ui.js`, `src/style.css` | Valikot ja ulkoasu |
+| `src/main.js` | Kosketus, näkymien vaihto ja rakettimatka |
+
+Tahdin voi laskea ilman peliä: `npm run simu`. Se tulostaa, monessako minuutissa kukin kohde valmistuu.
+
+Grafiikka on vanhan Betonipelin pikseligrafiikkaa. Kun vanhan pelin piirrokset muuttuvat, aja `npm run poimi`, `npm run build`, `npm run kuvat` ja `npm run build`.
+
+Kuvakkeet ovat Lucide (ISC), värikuvakkeet ja valikoiden ulkoasu Betonisaaresta, fontit Lilita One ja Nunito (OFL, `fontit/LISENSSIT.txt`).

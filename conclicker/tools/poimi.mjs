@@ -1,0 +1,47 @@
+// Poimii vanhan pelin (../vanha/index.html) pikseligrafiikan uuden pelin käyttöön: src/vanha.js.
+// Piirtokoodi tulee sellaisenaan. Alkuun tulee piirtimen tarvitsema tila (src/vanha.alku.js) ja loppuun liitäntä (src/vanha.loppu.js).
+// Aja uudelleen vain, jos vanhan pelin grafiikka muuttuu: npm run poimi
+import fs from 'fs';
+const L = fs.readFileSync(process.argv[2] || '../vanha/index.html', 'utf8').split('\n');
+const at = (p, a = 0) => { const i = L.findIndex((l, k) => k >= a && l.startsWith(p)); if (i < 0) throw new Error('Kohtaa ei löydy: ' + p); return i; };
+const cut = (a, b) => { const i = at(a); return L.slice(i, at(b, i)).join('\n'); };
+let s = [
+  cut('/* ===== Valun muodot ja liukuvalu', '/* reitti laattaa pitkin'), cut('const thLive=', 'function thStep('), cut('/* ===== TEHOSTEET', '/* kolikot lentävät'), cut('function cellXY(', 'const runCost='), cut('function stats()', 'function checkDone()'),
+  cut('/* ===== Pikseligrafiikka (ks', '/* työkalunapit: pikselöity'), cut('/* ===== EEPPINEN ILME =====', 'HD.init();'), cut('/* raketti: 56 x 104', 'const pxSpace={')].join('\n');
+const drop = (a, b, w = '') => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('Poisto ei osu: ' + a + ' … ' + b); s = s.slice(0, i) + w + s.slice(j); };
+const sub = (a, b) => { if (!s.includes(a)) throw new Error('Korvaus ei osu: ' + a); s = s.replace(a, () => b); };
+/* pelilogiikka, valikot ja äänet pois */
+drop('const PHN=', 'function burst('); drop('  if(shownM!==null&&Math.abs', 'function cellXY(', '}\n'); drop('function stats()', '  return{L,a,b,c,h,d,bad,ck}}', 'function stats(){let L=0,a=0,b=0,c=0,h=0,d=0,bad=0,ck=0;for(let k=0;k<N*N;k++){if(vd[k])continue;L++;const p=ph[k];if(p>=1)a++;if(p>=2)b++;if(p>=3)h++;if(p===4)c++}\n');
+drop('let vd=new Uint8Array(36);', 'const SHAPES='); drop("const HDMAP=HDN+`", 'const FLOWN='); drop('const FLOWN=', 'const HD={'); sub('this.pM=pr(HDMAP);', '');
+drop('  /* ---- kartta ja pallo', '  korko(x,y,ok)', '  hold(){return false},finLen(){return 1.5},thunder(){BUS.thunder()},\n'); drop('  /* virtaus: omien', '  perf(dt)', '  flowQ(){return 0},\n');
+/* Bossman: tulo, huuto ja lähtö ohjataan uudesta pelistä */
+drop('const BIGA={', 'const bigACar='); drop('function bigAMood()', '/* Bossmanin musta', 'const BIGA_NYT=[],bigAMood=()=>BUS.mood==="kehu"?1:0,bigACase=()=>BUS.mood;\n'); drop('function bigACase(){', "/* työntekijöiden vastaus", ''); drop('const BIGA_VASTAUS=', 'function bigAStep(', "function bigAShout(c){const B=bigA;B.c=c;B.txt=' ';B.t=0;B.wait=--B.left>0?3+Math.random()*2:.6;BUS.boss()}\n");
+drop('  if(B.ans){', '  pxRoverAt(g,list,B.car'); sub('at:bigAVisit(),left:bigAHuudot()', 'at:null,left:0'); sub("bigAShout(q.bad<=q.L*0.1&&now-job.start<=job.time?'loppu':'loppuhuono')", "bigAShout('loppu')");
+drop('function pxSpeech(', '/* ---- alueen asu', 'function pxSpeech(){}\n');
+/* ruutujen varoitukset ja korkopisteet: uudessa pelissä omat (vanha.loppu.js) */
+drop('function pxCellOver(', '/* korkopisteet:', ''); drop('function pxKorko(', '/* jalanjäljet märässä', '');
+/* työmaataulun kuva näkyy uudessa pelissä yläreunassa */
+sub("if(!thDone())list.push({y:-5000,f:()=>thSign(g)});", '');
+/* oma ukko pitää letkua itse, ja vatupassi näkyy korossa */
+sub('return{x:worker.x,y:worker.y,hose:0,on:down}', 'return{x:worker.x,y:worker.y,hose:1,flip:pxMeS.fc===\'l\',on:down}');
+sub('if(!job||(tool===0&&pumping()))return;', 'if(!job)return;'); sub('if(tool===3&&hold){', "if(tool===0&&busy){s.lw=((s.lw||0)+pxDt*7)%8;pxRigAt(g,'lev',PXME,s.fc||'f',s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}\n    if(tool===3&&busy){"); sub("const K={1:'lin'", "const K={0:'lev',1:'lin'"); sub('if(tool===1||tool===2||tool===6)pxBackFace', 'if(tool<3||tool===6)pxBackFace');
+/* oma auto työmaan reunalla (vanhan pelin kolamies ei ole mukana) */
+drop('/* kolamies liippaajan takana */', '/* koneet: levityskone', 'function pxKolaM(g,list){BUS.extra(g,list)}\n');
+/* taustan kohina lasketaan etukäteen pieninä paloina (pxNoise), ettei peli pysähdy, kun laatta kasvaa valujen välissä */
+sub("const inSite=(x,y)=>{const m=(pxVn(x,y,10,4)-0.5)*14;", "pxNoise(w,h);const inSite=(x,y)=>{const m=(pxNz(2,x,y)-0.5)*14;");
+sub("const n=pxVn(x,y,7,1)*0.7+pxVn(x,y,2.5,2)*0.3;c=SA[Math.min(3,n*4.2|0)]", "const n=pxNz(0,x,y);c=SA[Math.min(3,n*4.2|0)]");
+sub("const n=pxVn(x,y,9,5)*0.6+pxVn(x,y,3,6)*0.4;c=G[", "const n=pxNz(1,x,y);c=G[");
+sub("pxVn(x,y,9,5)*.6+pxVn(x,y,3,6)*.4;return Gc[", "pxNz(1,x,y);return Gc["); sub("pxVn(x,y,7,1)*.7+pxVn(x,y,2.5,2)*.3;return SAc[", "pxNz(0,x,y);return SAc[");
+/* laatan pintojen kohina muistetaan pikseleittäin, joten isompi laatta laskee vain uudet reunat */
+sub("const hh=(a,b)=>pxVn(a,b,3,1)*0.6+pxVn(a,b,1.6,7)*0.4,", "const hh=pxM1,"); sub("sh=pxVn(X*0.45+Y*0.2,Y*1.5,18,21)*0.78+pxVn(X,Y,5,22)*0.22", "sh=pxM2(X,Y)");
+sub("jx=(pxVn(x,y,5,12)-0.5)*amp,jy=(pxVn(x,y,5,13)-0.5)*amp,ci=Math.max(0,Math.min(N-1", "jx=(pxM3(x,y)-0.5)*amp,jy=(pxM4(x,y)-0.5)*amp,ci=Math.max(0,Math.min(N-1");
+/* työvaiheiden pinnat erottuvat selvemmin toisistaan */
+sub('pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);\n  const amp', 'pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);pxTone(S);\n  const amp');
+s = s.replace(/900 (\$?\{?[^ ]*?px) Archivo/g, '400 $1 Lilita');
+/* omien asujen värit */
+sub("HV=civ?civ.coat:suit?'#eef1f4':", "HV=civ?civ.coat:suit?'#eef1f4':o.vest?o.vest:"); sub("TR=civ?civ.pants:suit?'#e4e8ec':", "TR=civ?civ.pants:suit?'#e4e8ec':o.leg?o.leg:");
+/* kamera: laatta pysyy kuvassa myös lopussa */
+sub('tz=1.2;ty=m*.7;tx=0', 'tz=1.05;ty=0;tx=0'); sub("this.c.style.display='';if(this.c.nextSibling!==cv)cv.before(this.c);", "this.c.style.display='';");
+const head = fs.readFileSync('src/vanha.alku.js', 'utf8'), tail = fs.readFileSync('src/vanha.loppu.js', 'utf8');
+fs.writeFileSync('src/vanha.js', '// Luotu automaattisesti (tools/poimi.mjs). Älä muokkaa käsin.\n' + head + s + '\n' + tail);
+console.log('src/vanha.js', (s.length / 1024).toFixed(0) + ' kt vanhasta pelistä');
