@@ -35,6 +35,8 @@ sub("pxVn(x,y,9,5)*.6+pxVn(x,y,3,6)*.4;return Gc[", "pxNz(1,x,y);return Gc["); s
 /* laatan pintojen kohina muistetaan pikseleittäin, joten isompi laatta laskee vain uudet reunat */
 sub("const hh=(a,b)=>pxVn(a,b,3,1)*0.6+pxVn(a,b,1.6,7)*0.4,", "const hh=pxM1,"); sub("sh=pxVn(X*0.45+Y*0.2,Y*1.5,18,21)*0.78+pxVn(X,Y,5,22)*0.22", "sh=pxM2(X,Y)");
 sub("jx=(pxVn(x,y,5,12)-0.5)*amp,jy=(pxVn(x,y,5,13)-0.5)*amp,ci=Math.max(0,Math.min(N-1", "jx=(pxM3(x,y)-0.5)*amp,jy=(pxM4(x,y)-0.5)*amp,ci=Math.max(0,Math.min(N-1");
+/* vanhan pelin omat jutut jäävät pois: vanha konkari ja letkun tukos */
+drop('/* ---- vanha konkari', '/* ---- apulaiset'); sub(',vk=h===konkari();\n  if(vk){Object.assign(look,PXKONK);konkStep(h,x,y)}', ';'); drop('  const vs=vk&&konkSays()', '  if(role===0&&!hq&&!moving'); drop('  if(vs)list.push', '  list.push({y,f:()=>{'); sub("\n  if(TUKOS.on())list.push({y:1e6,f:()=>pxSpeech(g,px,py-50,'Tukos!',1)})}", '}'); sub('function pxBoomTarget(){const t=pxBoomTarget0();if(t&&TUKOS.on())t.on=false;return t}\nfunction pxBoomTarget0(){', 'function pxBoomTarget(){');
 /* työvaiheiden pinnat erottuvat selvemmin toisistaan */
 sub('pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);\n  const amp', 'pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);pxTone(S);\n  const amp');
 s = s.replace(/900 (\$?\{?[^ ]*?px) Archivo/g, '400 $1 Lilita');
