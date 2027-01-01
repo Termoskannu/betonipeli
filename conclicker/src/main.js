@@ -20,7 +20,7 @@ yard.say = (k, m) => { A.sfx.boss(); ui.bossSay(m); }; PX.onThunder(() => A.sfx.
 
 /* ---- koko: työmaa näkyy yläpalkin ja alapalkin välissä, kartta ja pikahommat koko ruudulla ---- */
 let dirty = 1; const safe = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-function layout() { W = innerWidth; H = innerHeight; box = [W, H, $('#job').offsetTop + 84, $('#ala').offsetHeight + 12]; dirty = 1; }
+function layout() { W = innerWidth; H = innerHeight; box = [W, H, $('#goal').offsetTop + 153, $('#ala').offsetHeight + 12]; dirty = 1; }
 function fit() { dirty = 0; if (view === 'yard') { PX.plain(false); PX.size(box[0], box[1], box[2], box[3], dpr); } else { PX.plain(true); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); (view === 'mini' ? mini : map)?.resize(W, H); } }
 addEventListener('resize', layout);
 const sky = () => document.body.classList.toggle('space', !!E.chapOf(S.site).space);
