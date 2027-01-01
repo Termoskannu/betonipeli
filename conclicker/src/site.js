@@ -10,7 +10,7 @@ export class Yard {
   constructor() {
     this.crew = [null, null, null, null, null]; this.pts = []; this.M = {}; const Y = this;
     this.boss = { get on() { return PX.bossHere(); }, set on(v) { if (!v) PX.bossGone(); }, set mood(m) { PX.bossMood(m); }, man: { get visible() { return PX.bossHere(); }, get scr() { const [x, y] = PX.bossAt(); return PX.scr(x, y - 52); } } };
-    this.me = { visible: true, get scr() { return PX.cellScr(Y.mx, Y.my, Y.mk > 2 ? 152 : Y.mk > 1 ? 112 : 52); } }; this.mx = 5; this.my = 16.6;
+    this.me = { visible: true, get scr() { return PX.cellScr(Y.mx, Y.my, Y.mk > 2 ? 92 : Y.mk > 1 ? 74 : 52); } }; this.mx = 5; this.my = 16.6;
     this.fx = { weather: w => PX.weather(w), splat: (x, z) => PX.splat(x, z), dust: (x, z) => PX.dust(x, z), spray: (x, z) => PX.spray(x, z), glint: (x, z) => PX.glint(x, z), burst: (x, z, n, c) => PX.burst(x, z, n, c), coins: n => PX.coins(n), confetti: (n = 60) => PX.confetti(n), clear: () => PX.clearFx() };
     PX.onBoss(() => this.say?.(0, this.boss.man));
   }
@@ -22,7 +22,7 @@ export class Yard {
   // tekijä vilkuttaa tai tuulettaa pelaajalle
   hi(h, act = 'wave', s = 1.7) { if (h) { h.hi = s; h.hiA = act; } }
   // kosketettu hahmo: osuma lähimpään, joka ei ole juuri työssä
-  at(px, py, busy) { let b = null, m = 34; for (const h of this.crew) if (h && h !== busy) { const k = h.k || 1, [x, y] = h.scr, d = Math.hypot(px - x, (py - y - 24 * k) * .8) / (1 + (k - 1) * .6); if (d < m) { m = d; b = h; } } return b; }
+  at(px, py, busy) { let b = null, m = 34; for (const h of this.crew) if (h && h !== busy) { const k = h.k || 1, [x, y] = h.scr, d = Math.hypot(px - x, (py - y - (k > 2 ? 46 : k > 1 ? 36 : 24)) * .8) / (1 + (k - 1) * .2); if (d < m) { m = d; b = h; } } return b; }
   // tukirangat kasvavat koulutuksen mukana
   koot() { const n = this.slab.n; this.crew.forEach((h, r) => { if (h) { h.exo = exoOf(S.crew[r]); h.k = sizeOf(S.crew[r], n); } }); this.mk = sizeOf(S.hand, n); this.outfit.exo = exoOf(S.hand) || undefined; }
   // mannervalussa jättiläiset kahlaavat meressä ja muut odottavat laivan kannella. Paikat haetaan kaukaa toisistaan

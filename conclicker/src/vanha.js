@@ -3030,7 +3030,7 @@ function pxLaiva(g, list) {
 }
 /* ---- meren elämä: purjeveneet, valas, delfiinit ja lokit ---- */
 function mnPaikat() { // avomeri veneille ja laatan ulkopuoliset paikat lepääville koneille
-  const E = mnYmp(); if (E.vesi) return E; E.vesi = []; E.vapaa = []; for (let y = pad + 30; y < VH - OY - 22; y += 12) for (let x = -OX + 26; x < VW - OX - 24; x += 12) { if (mnAt('D', x, y) >= 23) E.vesi.push([x, y]); if (mnAt('S', x, y) >= 20 && x > 54 - OX && x < VW - OX - 54) E.vapaa.push([x, y]); } return E;
+  const E = mnYmp(); if (E.vesi) return E; E.vesi = []; E.vapaa = []; for (let y = pad + 30; y < VH - OY - 22; y += 12) for (let x = -OX + 26; x < VW - OX - 24; x += 12) { if (mnAt('D', x, y) >= 23) E.vesi.push([x, y]); if (mnAt('S', x, y) >= 20 && x > 38 - OX && x < VW - OX - 38) E.vapaa.push([x, y]); } return E;
 }
 function pxMeriElo(g, list) {
   const L = mnPaikat().vesi, ice = mnK() === 'etelamanner', at = (i, k) => L[Math.floor(pxHs(i, k, 71) * L.length)]; if (L.length > 8) {
@@ -3049,7 +3049,7 @@ function pxMannerValmis(g, list) {
 }
 /* ===== Ulkoiset tukirangat ja jättiläiskoneet =====
    Tasolla 50 tekijällä on päällään kevyt tukiranka. Sen jälkeen hän ohjaa isoa hydraulista runkoa: itse hän pysyy tavallisen kokoisena ohjaamossa. */
-const mnMeressa = (x, y) => MANNER() && y > pad - 8 && mnAt('Z', x, y) === 0 && mnAt('D', x, y) > 4, KM = k => k > 2 ? 1.36 : 1; // rungon mittakaava
+const mnMeressa = (x, y) => MANNER() && y > pad - 8 && mnAt('Z', x, y) === 0 && mnAt('D', x, y) > 4, KM = k => k > 2 ? .78 : .62; // rungon mittakaava
 function pxIso(g, k, x, y, f) {
   x = Math.round(x); y = Math.round(y); if (!mnMeressa(x, y)) return f(); g.save(); g.beginPath(); g.rect(x - 260, y - 300, 520, 293); g.clip(); try { f(); } finally { g.restore(); } const r = k > 1 ? 34 * KM(k) : 13, Y = y - 8; // jaloissa vettä
   for (let q = 0; q < 2; q++) { const a = (pxT * .7 + q / 2) % 1; g.globalAlpha = 1 - a; pxRing(g, x, Y, r * (1 + a * .5), r * (.26 + a * .12), '#e8f6f8'); } g.globalAlpha = 1; for (let i = 0; i < 9; i++) pxR(g, x - r + i * r / 4.2 + Math.sin(pxT * 3 + i) * 2, Y - 1 + i % 2, k > 1 ? 7 : 4, 2, '#e8f6f8');
@@ -3090,10 +3090,10 @@ function pxKoneIm(l, r, act, w, k, hel) {
 /* o: r = työ 0–4 (9 = ei välinettä), tyo, liike, moi, juhla, tauko */
 function pxKone(g, look, x, y, s, k, o) {
   x = Math.round(x); y = Math.round(y); const m = KM(k), act = o.juhla ? 'juhla' : o.moi ? 'vilkutus' : o.tyo ? 'tyo' : o.liike ? 'askel' : 'lepo', w = act === 'lepo' ? 0 : act === 'askel' ? pxStep(s) : (pxT * (o.r === 3 ? 14 : o.r === 2 ? 7 : 8) + s.seed * 3 | 0) % 8, hel = look.hel || '#f2b41c', dx = x - KX, dy = y - KY, A = pxKoneIm(0, o.r, act, w, k, hel), B = pxKoneIm(1, o.r, act, w, k, hel);
-  pxShadowE(g, x, y, 40 * m, 8 * m); const bob = act === 'tyo' ? Math.abs(Math.sin(w / 8 * 6.283)) * 1.4 : act === 'askel' ? Math.abs(Math.sin(w / 8 * 6.283)) * 2 : 0, ry = Math.round(y - (52 + bob) * m - (m - 1) * 26);
+  pxShadowE(g, x, y, 40 * m, 8 * m); const bob = act === 'tyo' ? Math.abs(Math.sin(w / 8 * 6.283)) * 1.4 : act === 'askel' ? Math.abs(Math.sin(w / 8 * 6.283)) * 2 : 0, z = k > 2 ? 1 : .82, ry = Math.round(y - (53 + bob) * m);
   for (const q of [-1, 1]) for (let i = 0; i < 3; i++) { const a = (pxT * (o.tyo || o.liike ? 1.5 : .6) + i / 3 + q * .2) % 1; g.globalAlpha = .45 * (1 - a); pxDisc(g, x + q * 25 * m + a * 5, y - 128 * m - a * 20, 2 + a * 5, '#9aa0a4'); } g.globalAlpha = 1;
   g.drawImage(A, dx, dy); const L = Object.assign({}, look); delete L.exo; const [op] = pxIdle(s, false), t = (pxT + s.seed * 5) % 9; Object.assign(L, act === 'juhla' ? { act: 'cheer', eyes: 'happy', mouth: 'open' } : act === 'vilkutus' ? { act: 'wave', eyes: 'happy', mouth: (pxT * 6 | 0) % 3 ? 'open' : 'smile' } : o.tauko ? { act: t < 5 ? 'cup' : 'hips' } : { act: 'rc', on: o.tyo || o.liike ? 1 : 0 }, op.blink ? { blink: 1 } : {}); if (o.h) pxKatse(o.h, s, L, op, x, act === 'lepo'); else if (op.lookDir) L.lookDir = op.lookDir;
-  const c = pxRigC('act', L, 'f', act === 'lepo' && !o.tauko ? 0 : (pxT * (o.tauko ? 2.4 : 7) + s.seed | 0) % 8, -1); g.drawImage(c, x - PXR.x, ry - PXR.y); g.drawImage(B, dx, dy); HD.cast(A, x, y, dx, dy); HD.cast(B, x, y, dx, dy);
+  const c = pxRigC('act', L, 'f', act === 'lepo' && !o.tauko ? 0 : (pxT * (o.tauko ? 2.4 : 7) + s.seed | 0) % 8, -1); if (z === 1) g.drawImage(c, x - PXR.x, ry - PXR.y); else { const q = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(c, x - PXR.x * z, ry - PXR.y * z, c.width * z, c.height * z); g.imageSmoothingEnabled = q; } g.drawImage(B, dx, dy); HD.cast(A, x, y, dx, dy); HD.cast(B, x, y, dx, dy);
   if (o.r === 3 && o.tyo && fx.length < 170 && Math.random() < .4) { const e = Math.random() < .5 ? -1 : 1; fx.push({ k: 'blob', x: x + e * (44 + Math.random() * 12) * m, y: y + 2, h: 2, vx: e * 30, vy: 0, vh: 30 + Math.random() * 30, t: 0, life: .4, r: 2, c: '#8d9396' }); } if (s) pxBubble(g, s, x, y - 126 * m);
 }
 /* mihin letku kiinnittyy: [sivulle, ylös] */
