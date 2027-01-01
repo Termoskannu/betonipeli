@@ -12,7 +12,7 @@ export class Game {
   bossReady() { return S.pour >= 4 && !E.lvlLock(Math.min(S.site + 1, SITES.length - 1)); }
   newPour(boss) {
     if (boss === undefined) boss = this.bossReady() && !S.fails; this.boss = !!boss; this.filler = S.pour >= 4 && !boss; this.first = S.site === 0 && !S.runs;
-    this.phases = this.first ? [0, 1, 2, 3, 4].slice(0, S.pour + 1) : [0, 1, 2, 3, 4]; const y = this.yard; y.pour(Math.min(4, S.pour)); this.q = { k: 0, kn: 0, g: 0 }; this.own = 0; this.cond = null; this.rushLeft = 0;
+    this.phases = this.first ? [0, 1, 2, 3, 4].slice(0, S.pour + 1) : [0, 1, 2, 3, 4]; const y = this.yard; y.pour(Math.min(4, S.pour)); this.hooks.alku(); this.q = { k: 0, kn: 0, g: 0 }; this.own = 0; this.cond = null; this.rushLeft = 0;
     if (!boss && S.site >= 3 && Math.random() < .28 + Math.min(.2, S.site * .012)) { this.cond = pick(S.site >= 5 ? ['sade', 'helle', 'tuuli', 'kiire'] : ['sade', 'tuuli']); if (E.chapOf(S.site).space && this.cond === 'sade') this.cond = 'tuuli'; }
     if (E.chapOf(S.site).space && this.cond === 'helle') this.cond = 'tuuli'; if (this.cond === 'kiire') this.rushLeft = CONDS.kiire.rush; this.rushOk = this.cond === 'kiire';
     y.fx.weather(this.cond === 'sade' ? 'sade' : this.cond === 'helle' ? 'helle' : y.M.snow ? 'lumi' : null); this.time = E.bossTime(); this.mode = 'work'; this.modeT = 0; this.pi = -1; this.stuck = 0;
@@ -23,7 +23,7 @@ export class Game {
   work() { return E.phaseWork(this.ph, S.site, this.boss ? 4 : Math.min(S.pour, 3)) * (this.cond ? CONDS[this.cond].work : 1); }
   progress() { return this.ph === 1 ? (this.k + Math.min(1, this.prog)) / this.pts.length : this.yard.slab.frac; }
   tick(dt, t) {
-    const y = this.yard, st = { ph: -1, trucks: 0, tip: this.tip, flow: 0, cheer: 0, hand: 0 }; this.modeT += dt; this.break(); if (this.pause || this.tauko) dt = 0;
+    const y = this.yard, st = { ph: -1, trucks: 0, tip: this.tip, flow: 0, cheer: 0, hand: 0 }; this.modeT += dt; this.break(); if (this.pause || this.tauko || this.alku) dt = 0;
     this.combo = Math.max(0, this.combo - dt * (this.hold ? .12 : .45));
     if (this.mode === 'work' && dt) { this.step(dt, t); }
     if (this.mode === 'work') { st.ph = this.ph; st.trucks = this.ph === 0; st.job = this.job; if (this.hold) this.ownT = .35; else this.ownT = Math.max(0, (this.ownT || 0) - dt); st.own = this.ownT > 0 ? (this.ph === 1 ? [this.pts[this.k][0] + (S.crew[1] ? .75 : 0), this.pts[this.k][1]] : this.tip) : null; st.hand = this.hold; }
@@ -67,7 +67,7 @@ export class Game {
   failBoss() { const c = E.failBoss(); this.mode = 'end'; this.modeT = -.8; this.res = {}; this.yard.korko(null); this.yard.boss.mood = 'yell'; this.yard.callBoss(1); sfx.fail(); vib(120); this.hooks.shake(.35); this.ui.bossFail(c); E.save(); }
   callBoss() { if (!this.bossReady() || this.boss) return; this.newPour(true); }
   async leave() { // seuraavalle työmaalle
-    if (this.mode !== 'site' || this.leaving) return; this.leaving = 1; const from = E.siteOf(S.site - 1), to = E.siteOf(S.site); this.yard.boss.on = 0; this.yard.boss.mood = null; if (to.moon && !from.moon) await this.hooks.rocket(); await this.hooks.swap(() => { this.yard.build(S.site, 0); }); this.leaving = 0; this.newPour(); this.ui.newSite(); if (S.site === 1 && !S.runs) this.evT = 22;
+    if (this.mode !== 'site' || this.leaving) return; this.leaving = 1; const from = E.siteOf(S.site - 1), to = E.siteOf(S.site); this.yard.boss.on = 0; this.yard.boss.mood = null; if (to.moon && !from.moon) await this.hooks.rocket(); await this.hooks.swap(() => { this.yard.build(S.site, 0); this.hooks.alku(.45); }); this.leaving = 0; this.newPour(); this.ui.newSite(); if (S.site === 1 && !S.runs) this.evT = 22;
   }
   /* ---- yllätykset, työnjohtaja ja porukan jutut ---- */
   // hahmon koskettaminen: se vilkuttaa ja vastaa

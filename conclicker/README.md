@@ -31,7 +31,7 @@ npm run build
 | `src/site.js`, `src/slab.js` | Työmaa, porukan paikat ja betonin tila |
 | `src/vanha.js` | Vanhan pelin pikselipiirrin. Syntyy komennolla `npm run poimi`, älä muuta käsin |
 | `src/vanha.alku.js`, `src/vanha.loppu.js` | Piirtimen liitos uuteen peliin |
-| `src/vanha.manner.js` | Mannervalut viidessä osassa (`OSUUS`), osakartta, valtamerialus, tukirangat ja ohjattavat jättiläiskoneet (`EXO` tiedostossa `data.js`) |
+| `src/vanha.manner.js` | Mannervalut viidessä osassa (`OSUUS`), osakartta, laatan ja laivan sommittelu (`mnSatama`), alun yleiskuva, valtamerialus, tukirangat ja ohjattavat jättiläiskoneet (`EXO` tiedostossa `data.js`) |
 | `src/kuvat.gen.js` | Valmiiden kohteiden kuvat. Syntyy komennolla `npm run kuvat` (vaatii Playwrightin) |
 | `src/map.js` | Kartta |
 | `src/kuvakkeet.js` | Värikuvakkeet |

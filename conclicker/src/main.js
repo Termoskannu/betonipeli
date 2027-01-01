@@ -15,13 +15,13 @@ E.load(); E.newDay(); PX.init();
 const cv = $('#cv'), ctx = cv.getContext('2d'), real = devicePixelRatio || 1;
 let view = 'yard', mini = null, map = null, t = 0, dpr = Math.min(2, real), W = 1, H = 1, paused = 0, box = [1, 1, 0, 0];
 const yard = new Yard(), h = { layout, look: () => yard.look(), game: () => game, map: openMap, pause: n => { paused = n; game.pause = n; }, osat: (k, p, z) => PX.osat(k, p, z), thumb, thumbClear: k => { delete TH[k]; delete TH.cme; }, project: (x, z) => PX.toScr(x, z), projObj: o => o.scr, view: () => view, putki, practice, restart, double }, ui = new UI(h);
-const game = new Game(yard, ui, { shake: v => PX.shake(v * 2), swap, rocket: rocketTrip, mini: (id, god, cb) => runMini(id, { god }, cb) });
+const game = new Game(yard, ui, { shake: v => PX.shake(v * 2), swap, rocket: rocketTrip, alku, mini: (id, god, cb) => runMini(id, { god }, cb) });
 yard.say = (k, m) => { A.sfx.boss(); ui.bossSay(m); }; PX.onThunder(() => A.sfx.thunder?.());
 
 /* ---- koko: työmaa näkyy yläpalkin ja alapalkin välissä, kartta ja pikahommat koko ruudulla ---- */
 let dirty = 1; const safe = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-function layout() { /* innerHeight voi olla puhelimen selaimessa näkyvää aluetta suurempi, joten koko mitataan elementistä */ const u = $('#mitta'); W = u.offsetWidth; H = u.offsetHeight; const top = $('#job').offsetTop + 28, al = $('#ala').offsetHeight + 12, sl = Math.max(0, H - top - al - W * 1.02); /* ylimääräinen korkeus jaetaan laatan ylä- ja alapuolelle, alas ainakin tehostenappien verran */ box = [W, H, top, al + Math.min(120, Math.max(Math.min(56, sl), sl * .5))]; dirty = 1; }
-function fit() { dirty = 0; if (view === 'yard') { PX.plain(false); PX.size(box[0], box[1], box[2], box[3], dpr); } else { PX.plain(true); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); (view === 'mini' ? mini : map)?.resize(W, H); } }
+function layout() { /* innerHeight voi olla puhelimen selaimessa näkyvää aluetta suurempi, joten koko mitataan elementistä */ const u = $('#mitta'); W = u.offsetWidth; H = u.offsetHeight; const top = $('#job').offsetTop + 28, al = $('#ala').offsetHeight + 12, sl = Math.max(0, H - top - al - W * 1.02); /* ylimääräinen korkeus jaetaan laatan ylä- ja alapuolelle, alas ainakin tehostenappien verran */ box = [W, H, top, al + Math.min(120, Math.max(Math.min(56, sl), sl * .5)), al]; dirty = 1; }
+function fit() { dirty = 0; if (view === 'yard') { PX.plain(false); PX.size(box[0], box[1], box[2], box[3], dpr, box[4]); } else { PX.plain(true); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); (view === 'mini' ? mini : map)?.resize(W, H); } }
 addEventListener('resize', layout); new ResizeObserver(layout).observe($('#mitta'));
 const sky = () => document.body.classList.toggle('space', !!E.chapOf(S.site).space);
 
@@ -45,6 +45,18 @@ function thumb(k) {
   else { const s = ownCar(+k.slice(3)); c = pxCanvas(110, 62); const g = c.getContext('2d'); for (let j = 0; j < 7; j++) pxR(g, 8 + j, 50 + j, 94 - 2 * j, 1, 'rgba(50,34,64,.25)'); g.drawImage(s, Math.round(55 - s.width / 2), 54 - s.height); }
   PX.space(old); const z = 4, o = pxCanvas(c.width * z, c.height * z), g = o.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, o.width, o.height); return TH[k] = o.toDataURL('image/png');
 }
+
+/* ---- mannervalun alku: koko manner näkyy ensin, sitten kuva zoomaa valettavaan osaan ja laiva lipuu viereen. Kosketus ohittaa ---- */
+let lento = null, lentoK = '';
+function alku(viive = 0) {
+  const k = S.site + '.' + S.pour; if (lentoK === k) return; lentoK = k; loppui(); if (view !== 'yard' || E.siteOf(S.site).c !== 4) return; if (dirty) { layout(); fit(); } const L = PX.lento(); if (!L) return;
+  const e = L.c; e.id = 'lento'; e.style.width = L.w + 'px'; e.style.height = L.h + 'px'; document.body.prepend(e); lento = { ...L, e, t: -viive, els: [$('#gl'), cv].filter(Boolean) }; for (const q of [e, ...lento.els]) q.style.transformOrigin = `${L.x}px ${L.y}px`; game.alku = 1; lennä(0);
+}
+function loppui() { if (!lento) return; for (const q of lento.els) { q.style.transform = ''; q.style.opacity = ''; } lento.e.remove(); lento = null; game.alku = 0; PX.lipu(1); }
+function lennä(dt) {
+  const q = lento, c = (a, b) => { const x = Math.min(1, Math.max(0, (q.t - a) / b)); return x * x * (3 - 2 * x); }; q.t += dt; if (view !== 'yard' || q.t >= 2.9) return loppui(); const k = c(.55, 1.35), m = q.F ** k, o = Math.min(1, Math.max(0, (k - .7) / .28)); q.e.style.transform = `scale(${m})`; for (const e of q.els) { e.style.transform = k < 1 ? `scale(${m / q.F})` : ''; e.style.opacity = o; } const l = Math.min(1, Math.max(0, (q.t - 1.35) / 1.5)); PX.lipu(1 - (1 - l) ** 2.4);
+}
+addEventListener('pointerdown', e => { if (lento && lento.t > .2 && !e.target.closest?.('button,#modal,#sheet')) { loppui(); e.stopPropagation(); } }, true);
 
 /* ---- siirtymät ---- */
 const wait = ms => new Promise(r => setTimeout(r, ms)), fade = v => { $('#fade').classList.toggle('on', v); return wait(360); };
@@ -82,7 +94,7 @@ function mapTick(dt) { map.tick(dt, t, dpr); const c = CHAPTERS[map.chap()], n =
 let last = performance.now(), slow = 0, fast = 0, sv = 0;
 function frame(n) {
   requestAnimationFrame(frame); const raw = (n - last) / 1000, dt = Math.min(.05, Math.max(0, raw)); last = n; t += dt; if (dirty) fit(); A.tick(raw > 0 ? Math.min(.1, raw) : 0, view, game.tauko); if (view !== 'yard') PX.clock(t, dt);
-  if (view === 'mini' && mini) { mini.tick(dt, t, dpr); ui.bubTick(); } else if (view === 'map') { S.m += E.rent() * dt; mapTick(dt); } else if (view === 'trip') drawTrip(dt); else if (view === 'yard') { game.tick(dt, t); yard.tick(dt, t, game.st); ui.tick(t, dt); }
+  if (view === 'mini' && mini) { mini.tick(dt, t, dpr); ui.bubTick(); } else if (view === 'map') { S.m += E.rent() * dt; mapTick(dt); } else if (view === 'trip') drawTrip(dt); else if (view === 'yard') { if (lento) lennä(Math.min(.25, Math.max(0, raw))); game.tick(dt, t); yard.tick(dt, t, game.st); ui.tick(t, dt); }
   // jos puhelin ei pysy mukana, kuvaa piirretään karkeammin
   if (raw > .028 && raw < .2) slow++; else fast++; if (slow + fast > 90) { if (slow > 50 && dpr > 1) { dpr = Math.max(1, dpr - .35); dirty = 1; } slow = fast = 0; } sv += dt; if (sv > 5) { sv = 0; E.save(); }
 }
