@@ -1,4 +1,4 @@
-// Kokoaa pelin yhdeksi tiedostoksi: npm install && npm run build  →  index.html
+// Kokoaa pelin yhdeksi tiedostoksi: npm install && npm run build  →  ../index.html (etusivu)
 import { build } from 'esbuild';
 import fs from 'fs';
 const src = fs.readdirSync('src').filter(f => f.endsWith('.js') && f !== 'icons.gen.js').map(f => fs.readFileSync('src/' + f, 'utf8')).join('\n') + fs.readFileSync('src/index.html', 'utf8');
@@ -8,5 +8,5 @@ fs.writeFileSync('src/icons.gen.js', '// Luotu automaattisesti (build.mjs). Kuva
 const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'inline' });
 const font = f => fs.readFileSync('fontit/' + f + '.woff2').toString('base64');
 const css = fs.readFileSync('src/style.css', 'utf8').replace('LILITA', font('lilita')).replace('NUNITO', font('nunito')), js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
-fs.writeFileSync('index.html', fs.readFileSync('src/index.html', 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js));
-console.log('index.html', (fs.statSync('index.html').size / 1024).toFixed(0) + ' kt', Object.keys(icons).length + ' kuvaketta');
+fs.writeFileSync('../index.html', fs.readFileSync('src/index.html', 'utf8').replace('/*CSS*/', () => css).replace('/*JS*/', () => js));
+console.log('index.html', (fs.statSync('../index.html').size / 1024).toFixed(0) + ' kt', Object.keys(icons).length + ' kuvaketta');

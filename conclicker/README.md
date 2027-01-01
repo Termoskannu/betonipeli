@@ -1,8 +1,8 @@
 # Conclicker
 
-Oma erillinen pelinsä Betonipelin rinnalla. Ei koske vanhaan peliin eikä sen tallennuksiin (tallennusavain on `betoni2`).
+Repon pääpeli, joka aukeaa etusivulta. Vanha Betonipeli on kansiossa `../vanha`, ja sen tallennukset (avain `betoni3`) ovat ennallaan. Conclickerin tallennusavain on `betoni2`.
 
-Pelaa: https://termoskannu.github.io/betonipeli/conclicker/ (kun muutos on yhdistetty mainiin).
+Pelaa: https://termoskannu.github.io/betonipeli/
 
 ## Kulku
 
@@ -12,7 +12,7 @@ Luvut ja isot koneet aukeavat pelaajan tasoilla. Lukujen tasorajat ovat `CHAPTER
 
 ## Muuttaminen
 
-`index.html` rakennetaan lähteistä. Muuta tiedostoja kansiossa `src/`, älä valmista `index.html`-tiedostoa.
+Repon juuren `index.html` rakennetaan tämän kansion lähteistä. Muuta tiedostoja kansiossa `src/`, älä valmista `index.html`-tiedostoa.
 
 ```
 cd conclicker

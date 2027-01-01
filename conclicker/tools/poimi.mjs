@@ -1,8 +1,8 @@
-// Poimii vanhan pelin (../index.html) pikseligrafiikan uuden pelin käyttöön: src/vanha.js.
+// Poimii vanhan pelin (../vanha/index.html) pikseligrafiikan uuden pelin käyttöön: src/vanha.js.
 // Piirtokoodi tulee sellaisenaan. Alkuun tulee piirtimen tarvitsema tila (src/vanha.alku.js) ja loppuun liitäntä (src/vanha.loppu.js).
 // Aja uudelleen vain, jos vanhan pelin grafiikka muuttuu: npm run poimi
 import fs from 'fs';
-const L = fs.readFileSync(process.argv[2] || '../index.html', 'utf8').split('\n');
+const L = fs.readFileSync(process.argv[2] || '../vanha/index.html', 'utf8').split('\n');
 const at = (p, a = 0) => { const i = L.findIndex((l, k) => k >= a && l.startsWith(p)); if (i < 0) throw new Error('Kohtaa ei löydy: ' + p); return i; };
 const cut = (a, b) => { const i = at(a); return L.slice(i, at(b, i)).join('\n'); };
 let s = [
