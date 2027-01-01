@@ -9,9 +9,9 @@ export class Game {
   constructor(yard, ui, hooks) { Object.assign(this, { yard, ui, hooks, pause: 0, combo: 0, evT: 35, godT: 150, sayT: 9, foreT: 0, hits: 0, tip: [0, 0], hold: 0 }); }
   begin() { this.yard.build(S.site, Math.min(4, S.pour)); this.newPour(); }
   /* ---- valu ---- */
-  bossReady() { return S.pour >= 4 && !E.lvlLock(Math.min(S.site + 1, SITES.length - 1)); }
+  bossReady() { return S.pour >= 4; }
   newPour(boss) {
-    if (boss === undefined) boss = this.bossReady() && !S.fails; this.boss = !!boss; this.filler = S.pour >= 4 && !boss; this.first = S.site === 0 && !S.runs;
+    if (boss === undefined) /* epäonnistumisen jälkeen tehdään yksi tavallinen valu, ja Bossman palaa itsestään */ boss = this.bossReady() && (!S.fails || !!this.palaa); this.boss = !!boss; this.filler = S.pour >= 4 && !boss; this.first = S.site === 0 && !S.runs;
     this.phases = this.first ? [0, 1, 2, 3, 4].slice(0, S.pour + 1) : [0, 1, 2, 3, 4]; const y = this.yard; y.pour(Math.min(4, S.pour)); this.hooks.alku(); this.q = { k: 0, kn: 0, g: 0 }; this.own = 0; this.cond = null; this.rushLeft = 0;
     if (!boss && S.site >= 3 && Math.random() < .28 + Math.min(.2, S.site * .012)) { this.cond = pick(S.site >= 5 ? ['sade', 'helle', 'tuuli', 'kiire'] : ['sade', 'tuuli']); if (E.chapOf(S.site).space && this.cond === 'sade') this.cond = 'tuuli'; }
     if (E.chapOf(S.site).space && this.cond === 'helle') this.cond = 'tuuli'; if (this.cond === 'kiire') this.rushLeft = CONDS.kiire.rush; this.rushOk = this.cond === 'kiire';
@@ -61,10 +61,11 @@ export class Game {
   quality() { const k = this.q.kn ? this.q.k / this.q.kn : .6; return Math.min(1, this.phases.includes(3) ? k * .72 + Math.min(1, this.q.g / 3) * .28 : k); }
   /* ---- valun loppu ---- */
   finish() {
+    if (this.filler) this.palaa = 1;
     const y = this.yard, j = S.pour, q = this.quality(), site = S.site; const m2 = area(site, this.filler ? 3 : j), r = this.res = E.finishPour(q, this.cond, this.rushOk && this.rushLeft > 0, this.filler); r.m2 = m2; r.own = Math.min(1, this.own / this.phases.length); const ex = r.pay * E.OWN * r.own; S.m += ex; r.pay += ex; if (r.m) r.m += ex; this.mode = 'end'; this.modeT = 0; y.fx.coins(r.boss ? 26 : 12); sfx.coin(); if (r.bottle >= 0) this.ui.bottle(r.bottle, E.bottleName(r.bottle));
     if (r.up) this.ui.levelUp(r.up); if (r.boss) { this.mode = 'site'; y.boss.mood = 'cheer'; if (!y.boss.on) y.callBoss(1); y.done(true); y.fx.confetti(); sfx.win(); vib([30, 40, 60]); setTimeout(() => this.ui.siteDone(site, r), 2600); } else this.ui.result(r, q); E.save();
   }
-  failBoss() { const c = E.failBoss(); this.mode = 'end'; this.modeT = -.8; this.res = {}; this.yard.korko(null); this.yard.boss.mood = 'yell'; this.yard.callBoss(1); sfx.fail(); vib(120); this.hooks.shake(.35); this.ui.bossFail(c); E.save(); }
+  failBoss() { const c = E.failBoss(); this.palaa = 0; this.mode = 'end'; this.modeT = -.8; this.res = {}; this.yard.korko(null); this.yard.boss.mood = 'yell'; this.yard.callBoss(1); sfx.fail(); vib(120); this.hooks.shake(.35); this.ui.bossFail(c); E.save(); }
   callBoss() { if (!this.bossReady() || this.boss) return; this.newPour(true); }
   async leave() { // seuraavalle työmaalle
     if (this.mode !== 'site' || this.leaving) return; this.leaving = 1; const from = E.siteOf(S.site - 1), to = E.siteOf(S.site); this.yard.boss.on = 0; this.yard.boss.mood = null; if (to.moon && !from.moon) await this.hooks.rocket(); await this.hooks.swap(() => { this.yard.build(S.site, 0); this.hooks.alku(.45); }); this.leaving = 0; this.newPour(); this.ui.newSite(); if (S.site === 1 && !S.runs) this.evT = 22;
