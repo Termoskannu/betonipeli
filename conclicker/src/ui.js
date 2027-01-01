@@ -3,7 +3,7 @@ import * as E from './econ.js';
 import { S, eur, fmt } from './econ.js';
 import ICONS from './icons.gen.js';
 import { KV } from './kuvakkeet.js';
-import { SITES, CHAPTERS, PHASES, CREW, GEAR, SKILLS, TIERS, BOTTLES, STARS, OUTFITS, STORY, CARS, CONDS, BOOSTS, DAILY, ACH, SAY, area } from './data.js';
+import { SITES, CHAPTERS, PHASES, CREW, GEAR, SKILLS, TIERS, BOTTLES, STARS, OUTFITS, STORY, CARS, CONDS, BOOSTS, DAILY, ACH, SAY, area, EXO, exoOf } from './data.js';
 import { GOALS, goal } from './goals.js';
 import { GAMES } from './mini.js';
 import { carLevel } from './site.js';
@@ -64,9 +64,10 @@ export class UI {
   crew() {
     const bk = [[1, '1'], [10, '10'], ['mile', 'Tuplaan'], ['max', 'Kaikki']]; let h = (S.n.train || 0) > 12 ? `<div class="seg">${bk.map(b => `<button data-a="bulk" data-v="${b[0]}" class="${this.bulk == b[0] ? 'a' : ''}">${b[1]}</button>`).join('')}</div>` : '';
     const row = (k, n, L, d, ic, c) => { const q = E.buyN(k, this.bulk), p = E.price(k, q), nm = E.nextMile(L), pm = nm <= 10 ? 0 : nm <= 25 ? 10 : nm <= 50 ? 25 : nm - 50; return `<div class="row" data-k="${k}"><div class="av" style="color:${c || 'inherit'}">${ic}</div><div class="tx"><b>${n}<small>${L ? 'Taso ' + L : ''}</small></b><p>${d}</p>${L ? `<div class="bar" title="Tasolla ${nm} teho tuplaantuu"><i style="width:${(L - pm) / (nm - pm) * 100}%"></i></div>` : ''}</div><button class="buy" data-a="buy" data-v="${k}" data-c="${p}">${eur(p)}<small>${L ? '+' + q + (q > 1 ? ' tasoa' : ' taso') : 'Palkkaa'}</small></button></div>`; };
+    const X = L => { const e = L && EXO[exoOf(L)]; return e ? `<br>${e.n} tasolla ${e.lvl}` : ''; };
     const H = i => `<img alt="" src="${this.h.thumb('c' + i)}">`;
-    CREW.forEach((c, i) => { if (!E.crewOpen(i)) return; const L = S.crew[i]; h += row(i, c.n, L, L ? `Teho ${fmt(E.crewDps(i))}/s, ×2 tasolla ${E.nextMile(L)}` : c.d, H(i)); });
-    if (S.crew[0] || S.m > 10 || S.n.pour) h += row(5, 'Oma käsi', S.hand, `Vedon teho ${fmt(E.handPow(this.h.game().ph || 0))}, ×2 tasolla ${E.nextMile(S.hand)}`, `<img alt="" src="${this.h.thumb('cme')}">`);
+    CREW.forEach((c, i) => { if (!E.crewOpen(i)) return; const L = S.crew[i]; h += row(i, c.n, L, L ? `Teho ${fmt(E.crewDps(i))}/s, ×2 tasolla ${E.nextMile(L)}${X(L)}` : c.d, H(i)); });
+    if (S.crew[0] || S.m > 10 || S.n.pour) h += row(5, 'Oma käsi', S.hand, `Vedon teho ${fmt(E.handPow(this.h.game().ph || 0))}, ×2 tasolla ${E.nextMile(S.hand)}${X(S.hand)}`, `<img alt="" src="${this.h.thumb('cme')}">`);
     if (E.stOpen()) h += row(6, E.stName(), S.st, S.st ? `Valmiit kohteet tuottavat ${eur(E.rent())}/s` : 'Valmiit kohteet alkavat tuottaa rahaa, myös kun peli on kiinni', icon('factory'));
     if (S.site === 0 && !S.runs && S.pour < 4) h += `<p class="note">Seuraavassa valussa mukaan tulee uusi työvaihe ja sen tekijä.</p>`; return h; }
   gear() {
@@ -88,7 +89,7 @@ export class UI {
   act(a, v, el) {
     const no = () => { sfx.no(); el?.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 120); };
     if (a === 'bulk') { this.bulk = isNaN(v) ? v : +v; sfx.page(); this.refresh(); }
-    if (a === 'buy') { const k = +v, L = k < 5 ? S.crew[k] : k === 5 ? S.hand : S.st, m = E.nextMile(L); if (!E.buy(k, E.buyN(k, this.bulk))) return no(); const N = k < 5 ? S.crew[k] : k === 5 ? S.hand : S.st; if (N >= m) { sfx.mile(); vib(25); this.toast((k < 5 ? CREW[k].n : k === 5 ? 'Oma käsi' : E.stName()) + ', taso ' + m, 'Teho tuplaantui'); } else sfx.buy(); if (!L && k < 5) { this.h.look(); this.toast(CREW[k].n + ' tuli töihin', CREW[k].d); } this.refresh(); }
+    if (a === 'buy') { const k = +v, L = k < 5 ? S.crew[k] : k === 5 ? S.hand : S.st, m = E.nextMile(L); if (!E.buy(k, E.buyN(k, this.bulk))) return no(); const N = k < 5 ? S.crew[k] : k === 5 ? S.hand : S.st; if (N >= m) { sfx.mile(); vib(25); this.toast((k < 5 ? CREW[k].n : k === 5 ? 'Oma käsi' : E.stName()) + ', taso ' + m, 'Teho tuplaantui'); } else sfx.buy(); if (k < 6 && exoOf(N) > exoOf(L)) { const e = EXO[exoOf(N) - 1]; sfx.win(); vib(60); this.toast((k < 5 ? CREW[k].n : 'Oma ukko') + ' sai uuden varusteen', e.d); } if (!L && k < 5) { this.h.look(); this.toast(CREW[k].n + ' tuli töihin', CREW[k].d); } this.refresh(); }
     if (a === 'gear') { const g = GEAR.find(q => q.id === v); if (!E.buyGear(g)) return no(); sfx.mile(); this.toast(g.n, RN[g.r] + ': teho tuplaantui'); this.after(); }
     if (a === 'skill') { if (!E.buySkill(SKILLS.find(s => s.id === v))) return no(); sfx.mile(); this.after(); }
     if (a === 'fore') { S.fore ^= 1; this.refresh(); }

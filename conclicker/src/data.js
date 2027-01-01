@@ -14,7 +14,7 @@ export const CHAPTERS = [
 export const PART = [.2, .35, .55, .8, 1];
 export const area = (i, j) => SITES[Math.min(i, SITES.length - 1)].m2 * PART[Math.min(j, 4)] * 2 ** Math.max(0, i - SITES.length + 1);
 // laatan ruudut sivulla: mitä isompi valu, sitä pienemmiltä porukka ja autot näyttävät sen rinnalla
-export const grid = (i, j) => Math.round(Math.min(31, 9 + 20 * (1 - Math.exp(-i / 5)) + .9 * Math.min(j, 4)));
+export const grid = (i, j) => Math.round(i >= 15 ? Math.min(42, 35 + (i - 15) * .5 + .9 * Math.min(j, 4)) : Math.min(31, 9 + 20 * (1 - Math.exp(-i / 5)) + .9 * Math.min(j, 4)));
 
 export const SITES = [
   { id: 'piha', n: 'Naapurin pihalaatta', c: 0, m2: 24 },
@@ -59,6 +59,15 @@ export const CREW = [
   { id: 'hie', n: 'Hiertäjä', hel: '#8a5cd6', d: 'Ajaa hiertokonetta', cost: 110 },
   { id: 'jal', n: 'Jälkihoitaja', hel: '#2f86e0', d: 'Ruiskuttaa hoitoaineen', cost: 160 }
 ];
+
+// Ulkoiset tukirangat: koulutustaso, koko ja nimi. Koko kasvaa vasta, kun laatta on niin iso, että jättiläinen mahtuu sille.
+export const EXO = [
+  { lvl: 50, k: 1, n: 'Tukiranka', d: 'Mekaaninen tukiranka' },
+  { lvl: 150, k: 2, n: 'Jättiläisranka', d: 'Jättiläisranka, kaksinkertainen koko' },
+  { lvl: 300, k: 3, n: 'Titaaniranka', d: 'Titaaniranka, kolminkertainen koko' }
+];
+export const exoOf = L => EXO.filter(e => L >= e.lvl).length;
+export const sizeOf = (L, n, max = 3) => { const t = exoOf(L); return t ? Math.min(EXO[t - 1].k, max, n >= 32 ? 3 : n >= 20 ? 2 : 1) : 1; };
 
 // Koneet: rooli 0–4 = porukan rooli, 5 = oma käsi. Jokainen kaksinkertaistaa roolin tehon.
 // Hinnat ovat oikeita: nimen pitää maksaa suunnilleen sen, mitä se maksaisi, ja hinnan olla noin 2–17 valun palkkio.
