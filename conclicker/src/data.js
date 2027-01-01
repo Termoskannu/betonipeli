@@ -7,16 +7,17 @@ export const CHAPTERS = [
   { n: 'Kaupunki', lvl: 13, sky: ['#f7b184', '#fde6c6'], sea: '#5f9fc4', ground: '#a9b886' },
   { n: 'Suomi', lvl: 16, sky: ['#6fa8dc', '#d9edf7'], sea: '#4c8fbd', ground: '#8fae74' },
   { n: 'Maapallo', lvl: 19, sky: ['#5cc0d8', '#fdf0cf'], sea: '#3f9ec2', ground: '#c7b46a' },
-  { n: 'Avaruus', lvl: 25, sky: ['#0d1230', '#3a2f63'], sea: '#1a1f45', ground: '#a9abb3', space: 1 }
+  { n: 'Kuu', lvl: 25, sky: ['#0d1230', '#3a2f63'], sea: '#1a1f45', ground: '#a9abb3', space: 1 },
+  { n: 'Mars', lvl: 30, sky: ['#170f2a', '#45203c'], sea: '#2a1534', ground: '#b0603a', space: 1 }
 ];
 
 // id = pienoismallin nimi tiedostossa models.js, m2 = viidennen valun koko. Koko kasvaa joka kohteessa ja joka valussa.
 export const PART = [.2, .35, .55, .8, 1];
 // manner valetaan osissa, jotka yhdessä ovat koko manner (sama jako piirtimessä: MNOSUUS)
 export const OSUUS = [.12, .16, .2, .24, .28];
-export const area = (i, j) => SITES[Math.min(i, SITES.length - 1)].m2 * (SITES[i]?.c === 4 ? OSUUS : PART)[Math.min(j, 4)] * 2 ** Math.max(0, i - SITES.length + 1);
+export const area = (i, j) => SITES[Math.min(i, SITES.length - 1)].m2 * (SITES[Math.min(i, SITES.length - 1)].osat ? OSUUS : PART)[Math.min(j, 4)] * 2 ** Math.max(0, i - SITES.length + 1);
 // laatan ruudut sivulla: mitä isompi valu, sitä pienemmiltä porukka ja autot näyttävät sen rinnalla
-export const grid = (i, j) => Math.round(i >= 15 ? Math.min(42, 35 + (i - 15) * .5 + .9 * Math.min(j, 4)) : Math.min(31, 9 + 20 * (1 - Math.exp(-i / 5)) + .9 * Math.min(j, 4)));
+export const grid = (i, j) => SITES[Math.min(i, SITES.length - 1)].g ? SITES[Math.min(i, SITES.length - 1)].g + (i < 24 || i === 27 || i === 28 ? Math.min(j, 4) : 0) : Math.round(i >= 15 ? Math.min(42, 35 + (i - 15) * .5 + .9 * Math.min(j, 4)) : Math.min(31, 9 + 20 * (1 - Math.exp(-i / 5)) + .9 * Math.min(j, 4)));
 
 export const SITES = [
   { id: 'piha', n: 'Naapurin pihalaatta', c: 0, m2: 24 },
@@ -34,15 +35,24 @@ export const SITES = [
   { id: 'satama', n: 'Satama', c: 3, m2: 900000 },
   { id: 'voimala', n: 'Tuulimylly', c: 3, m2: 3000000 },
   { id: 'kentta', n: 'Lentokenttä', c: 3, m2: 15000000 },
-  { id: 'australia', n: 'Australia', c: 4, m2: 7.7e12 },
-  { id: 'eurooppa', n: 'Eurooppa', c: 4, m2: 1.0e13 },
-  { id: 'etelamanner', n: 'Etelämanner', c: 4, m2: 1.4e13, snow: 1 },
-  { id: 'etelaamerikka', n: 'Etelä-Amerikka', c: 4, m2: 1.8e13 },
-  { id: 'pohjoisamerikka', n: 'Pohjois-Amerikka', c: 4, m2: 2.4e13 },
-  { id: 'afrikka', n: 'Afrikka', c: 4, m2: 3.0e13 },
-  { id: 'aasia', n: 'Aasia', c: 4, m2: 4.4e13 },
-  { id: 'kuu', n: 'Kuu', c: 5, m2: 6.0e13, moon: 1 },
-  { id: 'mars', n: 'Mars', c: 5, m2: 1.4e14, mars: 1 }
+  { id: 'australia', n: 'Australia', c: 4, m2: 7.7e12, osat: 1 },
+  { id: 'eurooppa', n: 'Eurooppa', c: 4, m2: 1.0e13, osat: 1 },
+  { id: 'etelamanner', n: 'Etelämanner', c: 4, m2: 1.4e13, osat: 1, snow: 1 },
+  { id: 'etelaamerikka', n: 'Etelä-Amerikka', c: 4, m2: 1.8e13, osat: 1 },
+  { id: 'pohjoisamerikka', n: 'Pohjois-Amerikka', c: 4, m2: 2.4e13, osat: 1 },
+  { id: 'afrikka', n: 'Afrikka', c: 4, m2: 3.0e13, osat: 1 },
+  { id: 'aasia', n: 'Aasia', c: 4, m2: 4.4e13, osat: 1 },
+  // g = laatan ruudut: isoissa kohteissa katsotaan kaukaa, joten porukka piirretään pienenä (AVK tiedostossa vanha.avaruus.js)
+  { id: 'kuualusta', n: 'Laskeutumisalusta', c: 5, m2: 8000, moon: 1, g: 15 },
+  { id: 'kuukanta', n: 'Kuukanta', c: 5, m2: 60000, moon: 1, g: 24 },
+  { id: 'tycho', n: 'Tychon kraatteri', c: 5, m2: 5.8e9, moon: 1, g: 30 },
+  { id: 'hiljaisuus', n: 'Hiljaisuuden meri', c: 5, m2: 4.21e11, moon: 1, g: 30 },
+  { id: 'kokokuu', n: 'Koko Kuu', c: 5, m2: 3.8e13, moon: 1, g: 30, osat: 1 },
+  { id: 'marstalli', n: 'Mönkijätalli', c: 6, m2: 1200, mars: 1, g: 15 },
+  { id: 'siirtokunta', n: 'Siirtokunta', c: 6, m2: 500000, mars: 1, g: 24 },
+  { id: 'olympus', n: 'Olympus Mons', c: 6, m2: 3e11, mars: 1, g: 30 },
+  { id: 'marineri', n: 'Marinerin laaksot', c: 6, m2: 8e11, mars: 1, g: 30 },
+  { id: 'kokomars', n: 'Koko Mars', c: 6, m2: 1.45e14, mars: 1, g: 30, osat: 1 }
 ];
 
 // Työvaiheet samassa järjestyksessä kuin porukka

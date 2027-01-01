@@ -3,6 +3,7 @@ import { SITES, CHAPTERS, CREW, GEAR, SKILLS, TIERS, BOTTLES, STARS, OUTFITS, ST
 
 export const T = {           // tahtiin vaikuttavat luvut yhdessä paikassa
   work0: 40, workG: 3.85,    // valun työmäärä: ensimmäinen kohde ja kasvu kohteesta toiseen
+  avaruus: 22, workA: 2.2,   // avaruudessa työ kasvaa hitaammin, koska koneet on jo hankittu
   pay0: 22, payG: 4.05,      // valun palkkio
   phase: [1.15, .6, 1, 1, .8],
   crewG: 1.09, crewDps: 1.3,
@@ -27,7 +28,7 @@ export const setS = s => { S = s; };
 export const siteOf = i => SITES[Math.min(i, SITES.length - 1)];
 export const chapOf = i => CHAPTERS[siteOf(i).c];
 export const isBoss = () => S.pour >= 4;
-export const work = (i = S.site, j = S.pour) => T.work0 * T.workG ** i * (1 + .35 * Math.min(j, 3)) * (j >= 4 ? T.bossWork : 1) * (i === 0 ? [.42, .5, .65, .8, .55][Math.min(j, 4)] : 1);
+export const work = (i = S.site, j = S.pour) => T.work0 * T.workG ** Math.min(i, T.avaruus) * T.workA ** Math.max(0, i - T.avaruus) * (1 + .35 * Math.min(j, 3)) * (j >= 4 ? T.bossWork : 1) * (i === 0 ? [.42, .5, .65, .8, .55][Math.min(j, 4)] : 1);
 export const basePay = i => T.pay0 * T.payG ** i;
 const miles = L => { let m = 0; for (const q of [10, 25, 50]) if (L >= q) m++; if (L >= 100) m += Math.floor((L - 50) / 50); return m; };
 export const nextMile = L => L < 10 ? 10 : L < 25 ? 25 : L < 50 ? 50 : (Math.floor(L / 50) + 1) * 50;

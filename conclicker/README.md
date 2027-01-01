@@ -6,7 +6,7 @@ Pelaa: https://termoskannu.github.io/betonipeli/
 
 ## Kulku
 
-24 kohdetta kuudessa luvussa: pihalaatasta kaupunkiin, maapallon ympäri, Kuuhun ja Marsiin. Kohteessa on viisi valua, ja viides on Bossmanin tarkastus aikarajalla. Valussa on viisi vaihetta: levitys, korot, liippaus, hierto ja jälkihoito. Porukka jatkaa jokaista vaihetta itsestään, sormi nopeuttaa ja parantaa laatua.
+32 kohdetta seitsemässä luvussa: pihalaatasta kaupunkiin, maapallon ympäri, Kuuhun ja Marsiin. Kohteessa on viisi valua, ja viides on Bossmanin tarkastus aikarajalla. Valussa on viisi vaihetta: levitys, korot, liippaus, hierto ja jälkihoito. Porukka jatkaa jokaista vaihetta itsestään, sormi nopeuttaa ja parantaa laatua.
 
 Luvut ja isot koneet aukeavat pelaajan tasoilla. Lukujen tasorajat ovat `CHAPTERS`-taulukossa.
 
@@ -32,6 +32,7 @@ npm run build
 | `src/vanha.js` | Vanhan pelin pikselipiirrin. Syntyy komennolla `npm run poimi`, älä muuta käsin |
 | `src/vanha.alku.js`, `src/vanha.loppu.js` | Piirtimen liitos uuteen peliin |
 | `src/vanha.manner.js` | Mannervalut viidessä osassa (`OSUUS`), osakartta, laatan ja laivan sommittelu (`mnSatama`), alun yleiskuva, valtamerialus, tukirangat ja ohjattavat jättiläiskoneet (`EXO` tiedostossa `data.js`) |
+| `src/vanha.avaruus.js` | Kuun ja Marsin kohteet: maisemat kaukaa, pallo viidessä viipaleessa (`AVE`), muodot (`avMuoto`), avaruuspumppu ja laivue (`avLaivue`), jetpackit (`avUkko`) ja valmis pinta (`avValmis`) |
 | `src/kuvat.gen.js` | Valmiiden kohteiden kuvat. Syntyy komennolla `npm run kuvat` (vaatii Playwrightin) |
 | `src/map.js` | Kartta |
 | `src/kuvakkeet.js` | Värikuvakkeet |

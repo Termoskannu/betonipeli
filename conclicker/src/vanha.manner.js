@@ -135,7 +135,7 @@ function pxMannerValmis(g, list) {
    Tasolla 50 tekijällä on päällään kevyt tukiranka. Sen jälkeen hän ohjaa isoa hydraulista runkoa: itse hän pysyy tavallisen kokoisena ohjaamossa. */
 const mnMeressa = (x, y) => MANNER() && y > pad - 8 && mnAt('Z', x, y) === 0 && mnAt('D', x, y) > 4, KM = k => k > 2 ? .78 : .62; // rungon mittakaava
 function pxIso(g, k, x, y, f) {
-  x = Math.round(x); y = Math.round(y); if (!mnMeressa(x, y)) return f(); g.save(); g.beginPath(); g.rect(x - 260, y - 300, 520, 293); g.clip(); try { f(); } finally { g.restore(); } const r = k > 1 ? 34 * KM(k) : 13, Y = y - 8; // jaloissa vettä
+  if (AVI()) return avPieni(g, x, y, f); x = Math.round(x); y = Math.round(y); if (!mnMeressa(x, y)) return f(); g.save(); g.beginPath(); g.rect(x - 260, y - 300, 520, 293); g.clip(); try { f(); } finally { g.restore(); } const r = k > 1 ? 34 * KM(k) : 13, Y = y - 8; // jaloissa vettä
   for (let q = 0; q < 2; q++) { const a = (pxT * .7 + q / 2) % 1; g.globalAlpha = 1 - a; pxRing(g, x, Y, r * (1 + a * .5), r * (.26 + a * .12), '#e8f6f8'); } g.globalAlpha = 1; for (let i = 0; i < 9; i++) pxR(g, x - r + i * r / 4.2 + Math.sin(pxT * 3 + i) * 2, Y - 1 + i % 2, k > 1 ? 7 : 4, 2, '#e8f6f8');
 }
 function pxExoRaaja(L, P, cap, J, t, sd, jalka) { const o = J.map(p => [p[0] - .6, p[1] + sd * (jalka ? 2.6 : 2.2), p[2]]), w = jalka ? 1.7 : 1.5; for (let i = 1; i < o.length; i++) cap(o[i - 1], o[i], w, w, '#ffb01a', { a: .06, b: .94 }); o.forEach((p, i) => { const [x, y] = P(p); L.ell(x, y, w + .9, w + .9, '#4a5462'); if (i === 1) L.px(x, y, '#dfe6ea'); }); }
