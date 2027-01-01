@@ -2,7 +2,7 @@
 
 **Tämä on pääpeli, jota kehitetään.** Vanha Betonipeli on tallessa repon juuressa (`../index.html`) ja netissä osoitteessa https://termoskannu.github.io/betonipeli/. Siihen ei kosketa.
 
-Puhelinpeli, jossa valat laattoja sormella ja jokaisesta laatasta nousee rakennus saarelle. Viisi saarta, 40 rakennusta. Grafiikka ja työvaiheet ovat Betonipelin tyyliä. Tallennus on selaimessa avaimella `betonisaari1`, joten Betonipelin tallennus (`betoni3`) ei sekoitu tähän.
+Puhelinpeli, jossa valat laattoja sormella ja jokaisesta laatasta nousee kohde kartalle. Kulku on vanhasta Betonipelistä: Kortteli, Kaupunki, Suomi, seitsemän mannerta vapaassa järjestyksessä, Kuu ja Mars. Kohteita on 120. Kartat, maapallo, grafiikka ja työvaiheet ovat Betonipelistä. Tallennus on selaimessa avaimella `betonisaari1`, joten Betonipelin tallennus (`betoni3`) ei sekoitu tähän.
 
 **Pelaa:** https://termoskannu.github.io/betonipeli/betonisaari/ (tai avaa `index.html`). iPhonella: Safarissa **Jaa → Lisää Koti-valikkoon**.
 
@@ -14,10 +14,11 @@ Puhelinpeli, jossa valat laattoja sormella ja jokaisesta laatasta nousee rakennu
 
 ## Pelin kulku
 
-1. **Valu:** levitä betoni, ota korot, liippaa, hierrä ja ruiskuta jälkihoito. Ensimmäisessä valussa hiertoa ei vielä ole.
-2. **Tähdet:** laatu tulee ajasta (40), koroista (30) ja pinnasta (30). Kolme tähteä 88 pisteestä, kaksi 66 pisteestä.
-3. **Firma:** rakennukset tienaavat koko ajan, myös poissa ollessa. Rahalla parannetaan rakennuksia ja kalustoa ja ostetaan seuraava kohde.
-4. **Paluusyyt:** kultasementti, päivän tehtävät, työviikko, viikkovalu ja limupullot. Lähteet ja hinnat ovat valuutta- ja koukuttavuussuunnitelmasta. Mikään ei nollaudu, vaikka päivä jäisi väliin, eikä pelissä ole ostoja tai mainoksia.
+1. **Valu:** levitä betoni, ota korot (kolme pistettä, napauta kun valkoinen rengas osuu keltaiseen), liippaa, hierrä ja ruiskuta jälkihoito. Ensimmäisessä valussa hiertoa ei vielä ole.
+2. **Tähdet:** laatu tulee ajasta (40), koroista (30) ja pinnasta (30). Kolme tähteä 86 pisteestä, kaksi 64 pisteestä.
+3. **Firma:** kohteet tienaavat koko ajan, myös poissa ollessa. Rahalla parannetaan kohteita ja kalustoa ja ostetaan seuraava kohde.
+4. **Keräily:** noin 5 prosentissa valuista laatalle tulee vieras. Kun sen nappaa, siltä saa harvinaisen asun. Lisäksi on kypärätarroja ja 47 maamerkkikorttia, jotka saa valamalla kartan maamerkin alle.
+5. **Paluusyyt:** kultasementti, päivän tehtävät, työviikko ja viikkovalu. Lähteet ja hinnat ovat valuutta- ja koukuttavuussuunnitelmasta. Mikään ei nollaudu, vaikka päivä jäisi väliin, eikä pelissä ole ostoja tai mainoksia.
 
 ## Tiedostot
 
@@ -25,8 +26,9 @@ Puhelinpeli, jossa valat laattoja sormella ja jokaisesta laatasta nousee rakennu
 |---|---|
 | `js/talous.js` | Kohteet, hinnat, valuutat, tehtävät ja tallennus. Ei piirtoa |
 | `js/grafiikka.js` | Pikseligrafiikka, hahmot, autot ja työmaan työvaiheet. Lähtökohta on poimittu Betonipelistä, nyt Betonisaaren omaa koodia |
-| `js/mallit.js` | Saarten rakennukset ja niiden pikkukuvat |
-| `js/saari.js` | Saaret, meri, liikenne, kamera |
+| `js/kartta.js` | Alueiden kartat, maapallo, kohteiden paikat ja kamera |
+| `js/keraily.js` | Asujen, tarrojen ja maamerkkikorttien kuvat |
+| `kuvat/` | Kohteiden pikkukuvat 0–119 |
 | `js/valu.js` | Liittää työmaan valikoihin, kalustoon ja palkkioihin |
 | `js/peli.js` | Valikot, ohjaus ja pääsilmukka |
 | `js/aani.js` | Äänet ja musiikki |
@@ -35,4 +37,4 @@ Puhelinpeli, jossa valat laattoja sormella ja jokaisesta laatasta nousee rakennu
 
 Etenemisen vauhti säädetään `talous.js`:n `V`-taulusta. Aja simulaatio aina muutoksen jälkeen. Kun muutat tiedostoja, nosta `sw.js`:n välimuistin numeroa.
 
-Pelin ensimmäinen 3D-versio on tallessa git-historiassa (commit `2a3e108`). Fontit Lilita One ja Nunito (OFL, `fontit/LISENSSIT.txt`).
+Vanhemmat versiot ovat tallessa git-historiassa: saaret commitissa `fb9e370`, ensimmäinen 3D-versio commitissa `2a3e108`. Fontit Lilita One ja Nunito (OFL, `fontit/LISENSSIT.txt`).
