@@ -43,13 +43,23 @@ sub('    if(role===4&&kj){/* kuski nousee', '    if(h.brk&&!party){pxTauko(g,h,l
 sub('if(dry&&op.lookDir&&!moving)rop.lookDir=op.lookDir;', 'pxKatse(h,s,rop,op,x,dry&&!moving);'); sub('    if(h.brk&&!party){', '    if(h.hi>0&&!working&&!moving&&!party&&role!==4){pxMoi(g,h,look,x,y,s);return}\n    if(h.brk&&!party){'); sub("pxRide(g,look,party?{pose:'cheer'", "pxRide(g,look,party||h.hi>0&&!working?{pose:'cheer'");
 sub("pxRigAt(g,'lev',PXME,s.fc||'f'", "pxRigAt(g,'lev',PXME,pxEteen(s)"); sub("pxRigAt(g,'lin',Object.assign({len:pxLinLen()},PXME),s.fc||'f'", "pxRigAt(g,'lin',Object.assign({len:pxLinLen()},PXME),pxEteen(s)"); sub("pxRigAt(g,tool===2?'jal':'sir',PXME,s.fc||'f'", "pxRigAt(g,tool===2?'jal':'sir',PXME,pxEteen(s)");
 /* mannervalut: meri, valtamerialus ja merenelävät työmaan tilalla (src/vanha.manner.js) */
-sub('function pxBackground(){const key=pxBgKey();if(pxBG&&pxBG.key===key)return pxBG.cv;', 'function pxBackground(){const key=pxBgKey();if(pxBG&&pxBG.key===key)return pxBG.cv;if(MANNER())return pxMeri(key);');
-sub('const pxTruckXY=()=>[', 'const pxTruckXY=()=>MANNER()?[laivaXY()[0]+172,laivaXY()[1]+36]:['); sub('function pxTrucks(g,list){', 'function pxTrucks(g,list){if(MANNER())return pxLaiva(g,list);');
-for (const q of ['g', 's']) sub(`pxPasser(${q},list);pxBoss(${q},list);pxBigA(${q},list);pxLocal(${q},list);pxLife(list,${q});`, `if(MANNER()){pxBigA(${q},list);pxMeriElo(${q},list)}else{pxPasser(${q},list);pxBoss(${q},list);pxBigA(${q},list);pxLocal(${q},list);pxLife(list,${q})}`);
-sub('try{this.masts(list,s);', 'try{if(!MANNER())this.masts(list,s);'); sub('function thList(list,g){if(!THK)return;', 'function thList(list,g){if(!THK)return;if(MANNER()){if(thDone())pxMannerValmis(g,list);return}');
+sub('function pxBackground(){const key=pxBgKey();if(pxBG&&pxBG.key===key)return pxBG.cv;', 'function pxBackground(){const key=pxBgKey();if(pxBG&&pxBG.key===key)return pxBG.cv;if(MANNER())return pxMeri(key);if(AVI())return avTausta(key);');
+sub('const pxTruckXY=()=>[', 'const pxTruckXY=()=>AV()?avXY():MANNER()?[laivaXY()[0]+172,laivaXY()[1]+36]:['); sub('function pxTrucks(g,list){', 'function pxTrucks(g,list){if(AV())return avAlukset(g,list);if(MANNER())return pxLaiva(g,list);');
+for (const q of ['g', 's']) sub(`pxPasser(${q},list);pxBoss(${q},list);pxBigA(${q},list);pxLocal(${q},list);pxLife(list,${q});`, `if(MANNER()||AVI()){pxBigA(${q},list);MANNER()?pxMeriElo(${q},list):avElo(${q},list)}else{pxPasser(${q},list);pxBoss(${q},list);pxBigA(${q},list);pxLocal(${q},list);pxLife(list,${q})}`);
+sub('try{this.masts(list,s);', 'try{if(!MANNER()&&!AVI())this.masts(list,s);'); sub('function thList(list,g){if(!THK)return;', 'function thList(list,g){if(!THK)return;if(AVI()){if(thDone())avValmis(g,list);return}if(MANNER()){if(thDone())pxMannerValmis(g,list);return}');
 sub('const w=i<2?3:2,c=i%2', 'const w=(i<2?3:2)+(MANNER()?2:0),c=i%2');
 sub('pad+N*cs*0.72:pad-4),moving', 'pad+N*cs*0.72:MANNER()?laivaXY()[1]+116:pad-4),moving'); sub('pq=THK&&party?thPartyXY(i+1)', 'pq=THK&&party&&!(MANNER()&&h.k>1)?thPartyXY(i+1)'); sub('pq=THK&&finishing>0?thPartyXY(0)', 'pq=THK&&finishing>0&&!(MANNER()&&meK>1)?thPartyXY(0)'); sub('const thPartyXY=i=>[', 'const thPartyXY=i=>MANNER()?[laivaXY()[0]+40+i%7*66,laivaXY()[1]+114-(i/7|0)*12]:['); sub('if(!job||!s||s.job!==job||s.gone){pxBoomE=null;pxPour=[];return}', 'if(!job||!s||s.job!==job||s.gone){pxBoomE=null;pxPour=[];return}if(MANNER()&&mnLip<1){const[x,y]=laivaXY();pxBoomE=[x+300,y+50];pxPour=[];return}');
-sub('const pxRoverXY=()=>', 'const pxRoverXY=()=>MANNER()?[laivaXY()[0]+374,laivaXY()[1]+110]:');
+sub('const pxRoverXY=()=>', 'const pxRoverXY=()=>AVI()?[VW-OX-118,avYla+96]:MANNER()?[laivaXY()[0]+374,laivaXY()[1]+110]:');
+/* avaruus (src/vanha.avaruus.js): alukset, rakettireput, leijuva hiertokone ja kaukaa katsotut kohteet */
+sub('function pxRigAt(g,kind,look,fc,w,st,x,y,s,bob){', 'function pxRigAt(g,kind,look,fc,w,st,x,y,s,bob){if(AV())return avUkko(g,kind,look,fc,w,st,x,y,s,bob||0);');
+sub('function pxRide(g,look,op,x,y,s,spin,shake){', 'function pxRide(g,look,op,x,y,s,spin,shake){if(AV())avLeiju(g,x,y);');
+sub("Math.sin(a/72*tau)*11.5,'#dfe8ee')});", "Math.sin(a/72*tau)*11.5,'#dfe8ee');if(suit)for(const[a,b]of[[-9,-4],[-9,-3],[-9,-2],[-8,-6],[-8,-5],[-7,-7],[-6,-8]])q(cx+a,cy+b,'#ffffff')});");
+sub('function pxBoom(g){', 'function pxBoom(g){if(AVI())return avLetkut(g);'); sub('B=[TX+PXTRK.tx,TY+PXTRK.ty],un=', 'B=AV()?[TX+96,TY+12]:[TX+PXTRK.tx,TY+PXTRK.ty],un=');
+sub('FO=[[-84,-5],[-8,-9],[-76,-13],[-18,-1]]', 'FO=[[-70,-4],[-8,-8],[-62,-12],[-18,-1]]');
+sub('cast(img,x,y,dx,dy){if(!this.cap)return;', 'cast(img,x,y,dx,dy){if(!this.cap||AVI())return;'); sub('castFlat(img,dx,dy,k){if(!this.cap)return;', 'castFlat(img,dx,dy,k){if(!this.cap||AVI())return;');
+sub('list.push({y,f:()=>{const c=pxRover(mv', 'if(AV())return avRover(g,list,x,y,mv);\n  list.push({y,f:()=>{const c=pxRover(mv');
+sub('MANNER()?laivaXY()[1]+116:pad-4),moving', 'AVI()?avYla+104:MANNER()?laivaXY()[1]+116:pad-4),moving');
+sub("if(p===1)D={amb:", "if(AVI())D={amb:[.66,.66,.72],sun:[.36,.35,.32],sky:[.02,.02,.05],sx:.6,sy:.4,night:0,ray:0};else if(p===1)D={amb:"); sub("    if(p!==1){const k=this.gloom", "    if(p!==1&&!AVI()){const k=this.gloom");
 /* tukirangat ja jättiläiset: koko (h.k) ja rangan taso (h.exo) tulevat uudesta pelistä */
 sub("const toe=[ft[0]+3,ft[1],ft[2]-.4];", "if(o.exo)pxExoRaaja(L,P,cap,[h0,kn,ft],o.exo,sd,1);const toe=[ft[0]+3,ft[1],ft[2]-.4];"); sub("      const[x,y]=P(hand);L.ell(x,y,2.8,2.6,GL)", "      if(o.exo)pxExoRaaja(L,P,cap,[sh,el,hand],o.exo,sd,0);const[x,y]=P(hand);L.ell(x,y,2.8,2.6,GL)");
 sub("  /* pää */\n  const hd=bent", "  if(o.exo)add(dir==='f'?2:dir==='b'?2:.3,()=>pxExoRunko(L,P,hip,ct,dir));\n  /* pää */\n  const hd=bent");
@@ -64,6 +74,6 @@ s = s.replace(/900 (\$?\{?[^ ]*?px) Archivo/g, '400 $1 Lilita');
 sub("HV=civ?civ.coat:suit?'#eef1f4':", "HV=civ?civ.coat:suit?'#eef1f4':o.vest?o.vest:"); sub("TR=civ?civ.pants:suit?'#e4e8ec':", "TR=civ?civ.pants:suit?'#e4e8ec':o.leg?o.leg:");
 /* kamera: laatta pysyy kuvassa myös lopussa */
 sub('tz=1.2;ty=m*.7;tx=0', 'tz=1.05;ty=0;tx=0'); sub("this.c.style.display='';if(this.c.nextSibling!==cv)cv.before(this.c);", "this.c.style.display='';");
-const head = fs.readFileSync('src/vanha.alku.js', 'utf8'), tail = fs.readFileSync('src/vanha.loppu.js', 'utf8') + '\n' + fs.readFileSync('src/vanha.manner.js', 'utf8');
+const head = fs.readFileSync('src/vanha.alku.js', 'utf8'), tail = fs.readFileSync('src/vanha.loppu.js', 'utf8') + '\n' + fs.readFileSync('src/vanha.manner.js', 'utf8') + '\n' + fs.readFileSync('src/vanha.avaruus.js', 'utf8');
 fs.writeFileSync('src/vanha.js', '// Luotu automaattisesti (tools/poimi.mjs). Älä muokkaa käsin.\n' + head + s + '\n' + tail);
 console.log('src/vanha.js', (s.length / 1024).toFixed(0) + ' kt vanhasta pelistä');
