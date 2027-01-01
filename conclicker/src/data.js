@@ -5,9 +5,9 @@ export const CHAPTERS = [
   { n: 'Kotikulma', lvl: 1, sky: ['#8fd3f2', '#eaf6ee'], sea: '#7cc4de', ground: '#a3bd78' },
   { n: 'Kirkonkylä', lvl: 6, sky: ['#7fc6ee', '#fbeed2'], sea: '#6bb6d6', ground: '#a9bf6f' },
   { n: 'Kaupunki', lvl: 13, sky: ['#f7b184', '#fde6c6'], sea: '#5f9fc4', ground: '#a9b886' },
-  { n: 'Suomi', lvl: 20, sky: ['#6fa8dc', '#d9edf7'], sea: '#4c8fbd', ground: '#8fae74' },
-  { n: 'Maapallo', lvl: 28, sky: ['#5cc0d8', '#fdf0cf'], sea: '#3f9ec2', ground: '#c7b46a' },
-  { n: 'Avaruus', lvl: 45, sky: ['#0d1230', '#3a2f63'], sea: '#1a1f45', ground: '#a9abb3', space: 1 }
+  { n: 'Suomi', lvl: 16, sky: ['#6fa8dc', '#d9edf7'], sea: '#4c8fbd', ground: '#8fae74' },
+  { n: 'Maapallo', lvl: 19, sky: ['#5cc0d8', '#fdf0cf'], sea: '#3f9ec2', ground: '#c7b46a' },
+  { n: 'Avaruus', lvl: 25, sky: ['#0d1230', '#3a2f63'], sea: '#1a1f45', ground: '#a9abb3', space: 1 }
 ];
 
 // id = pienoismallin nimi tiedostossa models.js, m2 = viidennen valun koko. Koko kasvaa joka kohteessa ja joka valussa.
