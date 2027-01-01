@@ -37,6 +37,7 @@ sub("const hh=(a,b)=>pxVn(a,b,3,1)*0.6+pxVn(a,b,1.6,7)*0.4,", "const hh=pxM1,");
 sub("jx=(pxVn(x,y,5,12)-0.5)*amp,jy=(pxVn(x,y,5,13)-0.5)*amp,ci=Math.max(0,Math.min(N-1", "jx=(pxM3(x,y)-0.5)*amp,jy=(pxM4(x,y)-0.5)*amp,ci=Math.max(0,Math.min(N-1");
 /* työvaiheiden pinnat erottuvat selvemmin toisistaan */
 sub('pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);\n  const amp', 'pxArcs(S,-44,SW+44);pxLayerCols(S,0,SW);pxTone(S);\n  const amp');
+s = s.replace(/900 (\$?\{?[^ ]*?px) Archivo/g, '400 $1 Lilita');
 /* omien asujen värit */
 sub("HV=civ?civ.coat:suit?'#eef1f4':", "HV=civ?civ.coat:suit?'#eef1f4':o.vest?o.vest:"); sub("TR=civ?civ.pants:suit?'#e4e8ec':", "TR=civ?civ.pants:suit?'#e4e8ec':o.leg?o.leg:");
 /* kamera: laatta pysyy kuvassa myös lopussa */

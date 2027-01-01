@@ -18,9 +18,9 @@ const yard = new Yard(), h = { layout, look: () => yard.look(), game: () => game
 const game = new Game(yard, ui, { shake: v => PX.shake(v * 2), swap, rocket: rocketTrip, mini: (id, god, cb) => runMini(id, { god }, cb) });
 yard.say = (k, m) => { A.sfx.boss(); ui.bossSay(m); }; PX.onThunder(() => A.sfx.thunder?.());
 
-/* ---- koko: työmaa näkyy yläpalkin ja alavalikon välissä, kartta ja pikahommat koko ruudulla ---- */
+/* ---- koko: työmaa näkyy yläpalkin ja alapalkin välissä, kartta ja pikahommat koko ruudulla ---- */
 let dirty = 1; const safe = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-function layout() { W = innerWidth; H = innerHeight; const wide = W >= 860, sh = $('#sheet').offsetHeight || H * .38; box = wide ? [W - 396, H, 126, 74] : [W, H - (document.body.classList.contains('min') ? 64 : sh) + 6, 126 + safe(), 66]; dirty = 1; }
+function layout() { W = innerWidth; H = innerHeight; box = [W, H, $('#job').offsetTop + 84, $('#ala').offsetHeight + 12]; dirty = 1; }
 function fit() { dirty = 0; if (view === 'yard') { PX.plain(false); PX.size(box[0], box[1], box[2], box[3], dpr); } else { PX.plain(true); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); (view === 'mini' ? mini : map)?.resize(W, H); } }
 addEventListener('resize', layout);
 const sky = () => document.body.classList.toggle('space', !!E.chapOf(S.site).space);
@@ -66,7 +66,7 @@ function restart() { game.ev = null; ui.event(null); game.mode = 'work'; delete 
 const cmd = (a, b) => { const c = $('#miniC'); c.classList.remove('z'); void c.offsetWidth; c.innerHTML = a ? `${a}${b ? `<small>${b}</small>` : ''}` : ''; c.classList.add('z'); };
 function runMini(id, o, cb) {
   game.pause = 1; view = 'mini'; ui.clearBubs(); document.body.classList.add('mini'); const el = $('#mini'), G = GAMES[id]; el.hidden = false; $('#miniI').textContent = ''; $('#miniT span').textContent = o.god ? 'Taivaan keikka' : G.timer || G.n; $('#miniH').innerHTML = o.lives !== undefined ? lives(o.lives) : ''; cmd(G.cmd, G.hint); A.sfx.phase(); A.music(2, o.god ? 1 : 2);
-  mini = new Mini(id, o.god, o.sp || 1, { host: el, icon, info: x => { $('#miniI').textContent = x; }, say: (m, x) => ui.bubble(m, x), go: () => cmd(''), time: k => { const b = $('#miniT b'); b.style.transform = `scaleX(${k})`; b.style.background = k < .3 ? '#ff5a36' : ''; }, result: (ok, why) => cmd(ok ? ['Hyvin meni!', 'Kelpaa!', 'Siisti homma!'][Math.random() * 3 | 0] : 'Voi ei!', ok ? '' : why) }, ok => { if (!o.keep) closeMini(); cb(ok); }); dirty = 1; fit();
+  mini = new Mini(id, o.god, o.sp || 1, { host: el, icon, info: x => { $('#miniI').textContent = x; }, say: (m, x) => ui.bubble(m, x), go: () => cmd(''), time: k => { const b = $('#miniT b'); b.style.transform = `scaleX(${k})`; b.style.background = k < .3 ? '#ec4b35' : ''; }, result: (ok, why) => cmd(ok ? ['Hyvin meni!', 'Kelpaa!', 'Siisti homma!'][Math.random() * 3 | 0] : 'Voi ei!', ok ? '' : why) }, ok => { if (!o.keep) closeMini(); cb(ok); }); dirty = 1; fit();
 }
 function closeMini() { ui.clearBubs(); mini?.dispose(); mini = null; view = 'yard'; $('#mini').hidden = true; cmd(''); document.body.classList.remove('mini'); sky(); game.pause = paused; pid = null; dirty = 1; A.music(Math.min(3, game.pi), 0); }
 function practice(id) { runMini(id, {}, ok => ui.toast(ok ? 'Onnistui' : 'Uudestaan vain', GAMES[id].n)); }
@@ -90,3 +90,4 @@ let hid = 0; document.addEventListener('visibilitychange', () => { if (document.
 function back() { E.newDay(); const o = E.offline(); if (o.m > 0) { S.m += o.m; if (o.s > 300 && view === 'yard' && $('#modal').hidden) ui.offline(o); else if (o.s > 60) ui.toast('Sillä välin', '+' + E.eur(o.m)); } last = performance.now(); }
 layout(); sky(); game.begin(); ui.phase(); back(); if (!S.n.pour && !S.runs) ui.intro(); layout(); requestAnimationFrame(frame);
 window.__b2 = { E, game, ui, yard, PX, runMini, openMap, get S() { return E.S; }, view: () => view, mini: () => mini, map: () => map, thumb, restart, rocketTrip };
+if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});

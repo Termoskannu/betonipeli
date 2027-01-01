@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Conclicker</title>
+<meta name="claude:search" content="Suomenkielinen betoninvalupeli puhelimelle: pikselityömaa, jossa laatta levitetään, korot otetaan ja pinta hierretään sormella. Porukka jatkaa valua itsestään, raha kasvaa ja matka vie pihalaatasta maapallon kautta Marsiin. Idle- ja clicker-peli, jossa on nopeita minipelejä.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#33261c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Työmaa"></canvas>
+<div id="fade"></div>
+<div id="floats" aria-hidden="true"></div>
+<main id="ui">
+  <div id="yla">
+    <button id="lvl" aria-label="Taso"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18.5"/><circle id="xp" cx="22" cy="22" r="18.5" pathLength="100"/></svg><b id="lvlN">1</b></button>
+    <div id="eurP" class="pil"><i data-i="banknote"></i><span><b id="cash">0 €</b><small id="inc"></small></span></div>
+    <button id="kehut" class="pil" aria-label="Kehut"><i data-i="thumbs-up"></i><b>0</b></button>
+    <button id="menuB" class="py" aria-label="Asetukset"><i data-i="settings"></i></button>
+  </div>
+  <button id="goal"></button>
+  <section id="job"><div id="phases"></div><div id="jobH"><b id="site" class="ulko"></b><span id="dots"></span></div><div id="timer" hidden><i></i><b class="ulko"></b></div></section>
+  <div id="hint" hidden></div>
+  <div id="evt"></div>
+  <div id="side"></div>
+  <nav id="ala"><button class="nap" data-t="map"></button><button class="nap" data-t="crew"></button><button id="iso"></button><button class="nap" data-t="jobs"></button><button class="nap" data-t="me"></button></nav>
+</main>
+<div id="sheet" hidden><section class="pan" role="dialog" aria-label="Valikko"><header><h2 id="shH"></h2><p id="shP"></p></header><button class="x" id="shX" aria-label="Sulje">✕</button><div id="segs"></div><div id="panel"></div></section></div>
+<div id="bubs" aria-live="polite"></div>
+<div id="mini" hidden><div id="miniT"><span></span><i><b></b></i></div><div id="miniC"></div><div id="miniI"></div><div id="miniH"></div></div>
+<div id="map" hidden><button id="mapX" class="btn kel">Takaisin työmaalle</button><h2 id="mapN"></h2><div id="labs"></div></div>
+<div id="modal" hidden></div>
+<div id="toasts" role="status"></div>
+<script>/*JS*/</script>
+</body>
+</html>

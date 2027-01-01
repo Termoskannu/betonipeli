@@ -2553,7 +2553,7 @@ function pxParticles(g){
 function pxConfetti(g){for(const q of confetti){g.globalAlpha=1-q.t;const f=((q.r*2)|0)%3;pxR(g,q.x,q.y,f===1?1:3,f===2?1:2,q.c)}g.globalAlpha=1}
 function pxFloats(g){g.textAlign='center';g.lineJoin='round';
   for(const f of floats){const Y=f.y-24-f.t*34,sc=f.t<0.12?0.5+f.t/0.12*0.7:f.t<0.22?1.2-(f.t-0.12)*2:1;g.save();g.translate(Math.round(f.x),Math.round(Y));g.scale(sc,sc);g.globalAlpha=Math.max(0,Math.min(1,(1-f.t)*2.2));
-    g.font='900 15px Archivo,system-ui,sans-serif';g.lineWidth=5;g.strokeStyle='#2b1d1a';g.strokeText(f.s,0,0);g.fillStyle=f.col;g.fillText(f.s,0,0);g.restore()}
+    g.font='400 15px Lilita,system-ui,sans-serif';g.lineWidth=5;g.strokeStyle='#2b1d1a';g.strokeText(f.s,0,0);g.fillStyle=f.col;g.fillText(f.s,0,0);g.restore()}
   g.globalAlpha=1;g.textAlign='start'}
 /* laserin säätö vatupassina: kupla vaeltaa lasissa, keskimerkkien väli on oikea korko */
 function pxGauge(g){if(!hold)return;const v=gauge(),e=Math.abs(v-.5),z=zone(),ok=e<z,G=LAS.gold(),au=e<G,w=Math.min(320,VW-36),h=50,x=(W-w)/2,y=Math.max(hudBottom()-OY-30,pad-110),tx=x+16,tw=w-32,ty=y+11,th=28,mx=tx+tw/2,B=24,run=tw-B*2-8,px=p=>mx+(p-.5)*run,gr=(a,b,...c)=>{const q=g.createLinearGradient(0,a,0,b);c.forEach((k,i)=>q.addColorStop(i/(c.length-1),k));return q};
@@ -2567,7 +2567,7 @@ function pxGauge(g){if(!hold)return;const v=gauge(),e=Math.abs(v-.5),z=zone(),ok
   /* kupla */
   const bx=px(v),by=ty+th/2-1;if(ok){g.shadowColor=au?'#fff3b0':'#eaffd0';g.shadowBlur=14}const bg=g.createRadialGradient(bx-6,by-5,1,bx,by,B);bg.addColorStop(0,'#ffffff');bg.addColorStop(.55,'rgba(246,255,226,.92)');bg.addColorStop(1,'rgba(214,240,160,.75)');g.fillStyle=bg;g.beginPath();g.ellipse(bx,by,B*.8,10,0,0,7);g.fill();g.shadowBlur=0;g.strokeStyle='rgba(50,70,20,.65)';g.lineWidth=1.5;g.stroke();
   lwRR(g,tx+10,ty+3,tw-20,5,2.5,'rgba(255,255,255,.35)');g.restore();
-  const s=au?'Täydellinen, päästä nyt!':ok?'Päästä nyt!':'Päästä, kun kupla on keskellä';g.font='900 15px Archivo,system-ui,sans-serif';g.textAlign='center';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#2b1d1a';g.strokeText(s,W/2,y+h+20);g.fillStyle=au?'#ffd95e':ok?'#b8f59a':'#fff6dc';g.fillText(s,W/2,y+h+20);g.restore()}
+  const s=au?'Täydellinen, päästä nyt!':ok?'Päästä nyt!':'Päästä, kun kupla on keskellä';g.font='400 15px Lilita,system-ui,sans-serif';g.textAlign='center';g.lineJoin='round';g.lineWidth=5;g.strokeStyle='#2b1d1a';g.strokeText(s,W/2,y+h+20);g.fillStyle=au?'#ffd95e':ok?'#b8f59a':'#fff6dc';g.fillText(s,W/2,y+h+20);g.restore()}
 /* ---- työmaan piirto ---- */
 let thTmp=null;
 function pxDrawSite(){

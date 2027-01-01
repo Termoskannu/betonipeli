@@ -1,8 +1,8 @@
-# Betonipeli 2
+# Conclicker
 
 Oma erillinen pelinsä Betonipelin rinnalla. Ei koske vanhaan peliin eikä sen tallennuksiin (tallennusavain on `betoni2`).
 
-Pelaa: https://termoskannu.github.io/betonipeli/betoni2/ (kun muutos on yhdistetty mainiin).
+Pelaa: https://termoskannu.github.io/betonipeli/conclicker/ (kun muutos on yhdistetty mainiin).
 
 ## Kulku
 
@@ -15,7 +15,7 @@ Luvut ja isot koneet aukeavat pelaajan tasoilla. Lukujen tasorajat ovat `CHAPTER
 `index.html` rakennetaan lähteistä. Muuta tiedostoja kansiossa `src/`, älä valmista `index.html`-tiedostoa.
 
 ```
-cd betoni2
+cd conclicker
 npm install
 npm run build
 ```
@@ -32,6 +32,7 @@ npm run build
 | `src/vanha.alku.js`, `src/vanha.loppu.js` | Piirtimen liitos uuteen peliin |
 | `src/kuvat.gen.js` | Valmiiden kohteiden kuvat. Syntyy komennolla `npm run kuvat` (vaatii Playwrightin) |
 | `src/map.js` | Kartta |
+| `src/kuvakkeet.js` | Värikuvakkeet |
 | `src/ui.js`, `src/style.css` | Valikot ja ulkoasu |
 | `src/main.js` | Kosketus, näkymien vaihto ja rakettimatka |
 
@@ -39,4 +40,4 @@ Tahdin voi laskea ilman peliä: `npm run simu`. Se tulostaa, monessako minuutiss
 
 Grafiikka on vanhan Betonipelin pikseligrafiikkaa. Kun vanhan pelin piirrokset muuttuvat, aja `npm run poimi`, `npm run build`, `npm run kuvat` ja `npm run build`.
 
-Kuvakkeet ovat Lucide (ISC) ja fontti Archivo (OFL).
+Kuvakkeet ovat Lucide (ISC), värikuvakkeet ja valikoiden ulkoasu Betonisaaresta, fontit Lilita One ja Nunito (OFL, `fontit/LISENSSIT.txt`).
