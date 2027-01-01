@@ -25,6 +25,7 @@ npm run build
 | `src/data.js` | Kohteet, porukka, koneet, taidot, laatikot, laskut ja tekstit |
 | `src/econ.js` | Raha, tasot, hinnat, uusi firma, poissaolo ja tallennus |
 | `src/game.js` | Valun vaiheet, korot, Bossman ja yllätykset |
+| `src/audio.js`, `src/musiikki.js` | Äänet ja musiikki, jonka tahti seuraa pyyhkäisyä |
 | `src/mini.js` | Viisi pikahommaa |
 | `src/goals.js` | Ohjatut tavoitteet (näkyvät Tehtävät-valikossa) |
 | `src/site.js`, `src/slab.js` | Työmaa, porukan paikat ja betonin tila |

@@ -2,7 +2,7 @@
 import * as E from './econ.js';
 import { S } from './econ.js';
 import { PHASES, CONDS, SAY, SITES, BOOSTS, STORY, area } from './data.js';
-import { sfx, vib, music } from './audio.js';
+import { sfx, vib, music, kick } from './audio.js';
 
 const AREA = [0, -1, 1, 2, 3], CYC = 1.35, HIT = .95, pick = a => a[Math.random() * a.length | 0];
 export class Game {
@@ -53,8 +53,8 @@ export class Game {
   fxHit(x, z) { const f = this.yard.fx; if (this.ph === 0) { f.splat(x, z); f.splat(x, z); } else if (this.ph === 4) { f.spray(x, z); f.spray(x, z); } else if (this.ph === 2) f.glint(x, z); else f.dust(x, z); }
   tapKorko() {
     if (this.cyc < .25) return; const e = Math.abs(this.cyc - HIT), w = E.korkoWin(), p = this.pts[this.k];
-    if (e <= w) { this.ui.float(p[0], p[1], 'Täydellinen!', 'gold'); sfx.perfect(this.k); vib(20); E.stat('perf'); this.cheerOn(); this.yard.fx.burst(p[0], p[1], 10, ['#ffc21a', '#fff6d0', '#1fbf62']); this.take(1); }
-    else if (e <= w * 2.4) { this.ui.float(p[0], p[1], 'Hyvä', 'ok'); sfx.good(); this.take(.6); }
+    if (e <= w) { this.ui.float(p[0], p[1], 'Täydellinen!', 'gold'); sfx.perfect(this.k); kick(.35); vib(20); E.stat('perf'); this.cheerOn(); this.yard.fx.burst(p[0], p[1], 10, ['#ffc21a', '#fff6d0', '#1fbf62']); this.take(1); }
+    else if (e <= w * 2.4) { this.ui.float(p[0], p[1], 'Hyvä', 'ok'); sfx.good(); kick(.15); this.take(.6); }
     else { this.ui.float(p[0], p[1], this.cyc < HIT ? 'Liian aikaisin' : 'Liian myöhään', 'bad'); sfx.miss(); this.cyc = -.3; }
   }
   take(q, auto) { const p = this.pts[this.k]; this.q.k += q; this.q.kn++; this.yard.flag(p); if (!auto) this.own += 1 / this.pts.length; if (auto) sfx.phase(); this.k++; this.prog = 0; this.cyc = -.22; if (this.k >= this.pts.length) { this.yard.korko(null); this.k = this.pts.length - 1; this.prog = 1; this.next(); } }

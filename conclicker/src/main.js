@@ -26,12 +26,12 @@ addEventListener('resize', layout); new ResizeObserver(layout).observe($('#mitta
 const sky = () => document.body.classList.toggle('space', !!E.chapOf(S.site).space);
 
 /* ---- kosketus ---- */
-let pid = null, py = 0;
+let pid = null, py = 0, sx = 0, sy = 0;
 function hit(e, down) { const [x, z] = PX.hit(e.clientX, e.clientY); if (game.ph === 1 && down || Math.abs(x) < 4.2 && Math.abs(z) < 4) game.touch(x, z, down); }
-cv.addEventListener('pointerdown', e => { A.init(); if (pid !== null) { if (view === 'yard') hit(e, true); return; } pid = e.pointerId; py = e.clientY; try { cv.setPointerCapture(pid); } catch (x) {} if (view === 'mini') return mini.ev('down', e.clientX, e.clientY); if (view === 'map') { map.hold(true); return; } if (game.hello(e.clientX, e.clientY)) return; game.hold = 1; hit(e, true); });
-cv.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; if (view === 'map') { map.drag(e.clientY - py); py = e.clientY; return; } const L = e.getCoalescedEvents?.() || []; for (const q of L.length ? L : [e]) view === 'mini' ? mini.ev('move', q.clientX, q.clientY) : hit(q, false); });
+cv.addEventListener('pointerdown', e => { A.init(); if (pid !== null) { if (view === 'yard') hit(e, true); return; } pid = e.pointerId; py = sy = e.clientY; sx = e.clientX; try { cv.setPointerCapture(pid); } catch (x) {} if (view === 'mini') return mini.ev('down', e.clientX, e.clientY); if (view === 'map') { map.hold(true); return; } if (game.hello(e.clientX, e.clientY)) return; game.hold = 1; hit(e, true); });
+cv.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; A.swipe(Math.hypot(e.clientX - sx, e.clientY - sy) / Math.min(W, 520)); sx = e.clientX; sy = e.clientY; if (view === 'map') { map.drag(e.clientY - py); py = e.clientY; return; } const L = e.getCoalescedEvents?.() || []; for (const q of L.length ? L : [e]) view === 'mini' ? mini.ev('move', q.clientX, q.clientY) : hit(q, false); });
 const up = e => { if (e.pointerId !== pid) return; pid = null; game.hold = 0; map?.hold(false); if (view === 'mini') mini.ev('up', e.clientX, e.clientY); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-cv.addEventListener('wheel', e => { if (view === 'map') map.drag(-e.deltaY); }, { passive: true }); addEventListener('contextmenu', e => { if (!e.target.closest?.('textarea')) e.preventDefault(); }); document.addEventListener('pointerdown', A.init, { capture: true });
+cv.addEventListener('wheel', e => { if (view === 'map') map.drag(-e.deltaY); }, { passive: true }); addEventListener('contextmenu', e => { if (!e.target.closest?.('textarea')) e.preventDefault(); }); /* iPhone sallii äänen vasta sormen noustessa, joten käynnistystä yritetään molemmissa */ for (const k of ['pointerdown', 'pointerup', 'touchend', 'click']) document.addEventListener(k, A.init, { capture: true, passive: true });
 // näppäimistö: välilyönti ottaa koron tai tekee työtä, nuolet selaavat karttaa
 addEventListener('keydown', e => { if (e.target.closest?.('button,textarea')) return; if (view === 'map') { if (e.key === 'ArrowUp') map.drag(60); if (e.key === 'ArrowDown') map.drag(-60); if (e.key === 'Escape') openMap(false); } else if (view === 'yard' && e.key === ' ') { e.preventDefault(); const s = yard.slab, k = s.cells.find(k => s.v[k] < s.area + 1), p = game.ph === 1 || k === undefined ? [0, 0] : s.pos(k); game.touch(p[0], p[1], true); } });
 
@@ -81,7 +81,7 @@ function mapTick(dt) { map.tick(dt, t, dpr); const c = CHAPTERS[map.chap()], n =
 /* ---- silmukka ---- */
 let last = performance.now(), slow = 0, fast = 0, sv = 0;
 function frame(n) {
-  requestAnimationFrame(frame); const raw = (n - last) / 1000, dt = Math.min(.05, Math.max(0, raw)); last = n; t += dt; if (dirty) fit(); A.tick(); if (view !== 'yard') PX.clock(t, dt);
+  requestAnimationFrame(frame); const raw = (n - last) / 1000, dt = Math.min(.05, Math.max(0, raw)); last = n; t += dt; if (dirty) fit(); A.tick(raw > 0 ? Math.min(.1, raw) : 0, view, game.tauko); if (view !== 'yard') PX.clock(t, dt);
   if (view === 'mini' && mini) { mini.tick(dt, t, dpr); ui.bubTick(); } else if (view === 'map') { S.m += E.rent() * dt; mapTick(dt); } else if (view === 'trip') drawTrip(dt); else if (view === 'yard') { game.tick(dt, t); yard.tick(dt, t, game.st); ui.tick(t, dt); }
   // jos puhelin ei pysy mukana, kuvaa piirretään karkeammin
   if (raw > .028 && raw < .2) slow++; else fast++; if (slow + fast > 90) { if (slow > 50 && dpr > 1) { dpr = Math.max(1, dpr - .35); dirty = 1; } slow = fast = 0; } sv += dt; if (sv > 5) { sv = 0; E.save(); }
@@ -89,5 +89,5 @@ function frame(n) {
 let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) { hid = 1; E.save(); } else if (hid) { hid = 0; back(); } }); addEventListener('pagehide', () => E.save());
 function back() { E.newDay(); const o = E.offline(); if (o.m > 0) { S.m += o.m; if (o.s > 300 && view === 'yard' && $('#modal').hidden) ui.offline(o); else if (o.s > 60) ui.toast('Sillä välin', '+' + E.eur(o.m)); } last = performance.now(); }
 layout(); sky(); game.begin(); ui.phase(); back(); if (!S.n.pour && !S.runs) ui.intro(); layout(); requestAnimationFrame(frame);
-window.__b2 = { E, game, ui, yard, PX, runMini, openMap, get S() { return E.S; }, view: () => view, mini: () => mini, map: () => map, thumb, restart, rocketTrip };
+window.__b2 = { A, E, game, ui, yard, PX, runMini, openMap, get S() { return E.S; }, view: () => view, mini: () => mini, map: () => map, thumb, restart, rocketTrip };
 if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
