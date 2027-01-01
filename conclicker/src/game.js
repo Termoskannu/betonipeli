@@ -23,11 +23,11 @@ export class Game {
   work() { return E.phaseWork(this.ph, S.site, this.boss ? 4 : Math.min(S.pour, 3)) * (this.cond ? CONDS[this.cond].work : 1); }
   progress() { return this.ph === 1 ? (this.k + Math.min(1, this.prog)) / this.pts.length : this.yard.slab.frac; }
   tick(dt, t) {
-    const y = this.yard, st = { ph: -1, trucks: 0, tip: this.tip, flow: 0, cheer: 0, hand: 0 }; this.modeT += dt; if (this.pause) dt = 0;
+    const y = this.yard, st = { ph: -1, trucks: 0, tip: this.tip, flow: 0, cheer: 0, hand: 0 }; this.modeT += dt; this.break(); if (this.pause || this.tauko) dt = 0;
     this.combo = Math.max(0, this.combo - dt * (this.hold ? .12 : .45));
     if (this.mode === 'work' && dt) { this.step(dt, t); }
     if (this.mode === 'work') { st.ph = this.ph; st.trucks = this.ph === 0; st.job = this.job; if (this.hold) this.ownT = .35; else this.ownT = Math.max(0, (this.ownT || 0) - dt); st.own = this.ownT > 0 ? (this.ph === 1 ? [this.pts[this.k][0] + (S.crew[1] ? .75 : 0), this.pts[this.k][1]] : this.tip) : null; st.hand = this.hold; }
-    if (this.mode === 'end') { st.cheer = this.modeT < 1; if (this.modeT > (this.res.next ? 1e9 : .95) && !this.pause) this.newPour(); }
+    if (this.mode === 'end') { st.cheer = this.modeT < 1; if (this.modeT > (this.res.next ? 1e9 : .95) && !this.pause && !this.tauko) this.newPour(); }
     if (this.mode === 'site') st.cheer = 1; this.st = st;
     if (dt) this.life(dt);
   }
@@ -44,7 +44,7 @@ export class Game {
   next() { this.yard.slab.gloss(0, 0, 1, 0); if (this.ph !== 1) this.yard.slab.finish(); if (this.pi + 1 >= this.phases.length) return this.finish(); sfx.phase(); this.yard.phaseFx(); this.enter(this.pi + 1); }
   /* ---- pelaajan käsi ---- */
   touch(x, z, down) {
-    if (this.pause || this.mode !== 'work') return; if (this.ph === 1) { if (down) this.tapKorko(); return; }
+    if (this.pause || this.tauko || this.mode !== 'work') return; if (this.ph === 1) { if (down) this.tapKorko(); return; }
     this.tip = [Math.max(-3.2, Math.min(3.2, x)), Math.max(-3.2, Math.min(3.2, z))]; const now = performance.now();
     if (down) this.last = [x, z]; else { const d = Math.hypot(x - this.last[0], z - this.last[1]); if (d < .32) return; this.last = [x, z]; } if (now - (this.lastHit || 0) < 62) return; this.lastHit = now; this.combo = Math.min(1, this.combo + .045);
     const w = this.work(); let k = 1 + this.combo; const crit = Math.random() < .045; if (crit) k *= 6; if (this.ph === 3 && this.gl && this.gT > 0 && Math.hypot(x - this.gl[0], z - this.gl[1]) < 1.15) { k *= 3; this.q.g++; this.gT -= .45; this.ui.float(x, z, 'Kiilto!', 'gold'); sfx.good(); }
@@ -70,6 +70,12 @@ export class Game {
     if (this.mode !== 'site' || this.leaving) return; this.leaving = 1; const from = E.siteOf(S.site - 1), to = E.siteOf(S.site); this.yard.boss.on = 0; this.yard.boss.mood = null; if (to.moon && !from.moon) await this.hooks.rocket(); await this.hooks.swap(() => { this.yard.build(S.site, 0); }); this.leaving = 0; this.newPour(); this.ui.newSite(); if (S.site === 1 && !S.runs) this.evT = 22;
   }
   /* ---- yllätykset, työnjohtaja ja porukan jutut ---- */
+  // tauko: valu, raha ja kellot seisovat, ja porukka kokoontuu hengailemaan
+  setTauko(on) { this.tauko = on ? 1 : 0; this.yard.tauko = this.tauko; this.hold = 0; this.tl = Date.now(); this.tsay = 1.6; if (on) this.yard.korko(null); sfx.page(); }
+  break() {
+    if (!this.tauko) return; const n = Date.now(), d = n - this.tl; for (const o of [S.boost, S.cd]) for (const k in o) if (o[k] > this.tl) o[k] += d; this.tl = n;
+    if (this.pause) return; this.tsay -= Math.min(.1, d / 1000); if (this.tsay <= 0) { this.tsay = 3.5 + Math.random() * 2.5; const c = this.yard.crew.filter(Boolean); let q; do q = pick(SAY.tauko); while (q === this.lastSay); this.lastSay = q; this.ui.bubble(c.length ? pick(c) : this.yard.me, q); }
+  }
   life(dt) {
     S.m += E.rent() * dt; if (S.site < 1 && !S.runs) return;
     if (!this.ev && this.mode === 'work' && !this.boss) { this.evT -= dt; if (STORY.slice(0, S.story).some(s => s.phone)) this.godT -= dt; if (this.godT <= 0) this.event('god'); else if (this.evT <= 0 && (S.n.mini || this.ph === 0)) { const p = this.ph; const L = p === 0 ? ['tukos', 'letku'] : p === 4 ? ['ruisku'] : ['tr', 'perehdytys']; this.event(S.n.mini ? pick(L.filter(i => i !== this.lastEv).concat(L)) : 'tukos'); } }

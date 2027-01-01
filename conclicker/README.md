@@ -26,7 +26,7 @@ npm run build
 | `src/econ.js` | Raha, tasot, hinnat, uusi firma, poissaolo ja tallennus |
 | `src/game.js` | Valun vaiheet, korot, Bossman ja yllätykset |
 | `src/mini.js` | Viisi pikahommaa |
-| `src/goals.js` | Ohjatut tavoitteet |
+| `src/goals.js` | Ohjatut tavoitteet (näkyvät Tehtävät-valikossa) |
 | `src/site.js`, `src/slab.js` | Työmaa, porukan paikat ja betonin tila |
 | `src/vanha.js` | Vanhan pelin pikselipiirrin. Syntyy komennolla `npm run poimi`, älä muuta käsin |
 | `src/vanha.alku.js`, `src/vanha.loppu.js` | Piirtimen liitos uuteen peliin |

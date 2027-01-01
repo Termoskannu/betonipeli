@@ -20,9 +20,9 @@ yard.say = (k, m) => { A.sfx.boss(); ui.bossSay(m); }; PX.onThunder(() => A.sfx.
 
 /* ---- koko: työmaa näkyy yläpalkin ja alapalkin välissä, kartta ja pikahommat koko ruudulla ---- */
 let dirty = 1; const safe = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-function layout() { W = innerWidth; H = innerHeight; box = [W, H, $('#goal').offsetTop + 153, $('#ala').offsetHeight + 12]; dirty = 1; }
+function layout() { /* innerHeight voi olla puhelimen selaimessa näkyvää aluetta suurempi, joten koko mitataan elementistä */ const u = $('#mitta'); W = u.offsetWidth; H = u.offsetHeight; const top = $('#job').offsetTop + 28, al = $('#ala').offsetHeight + 12, sl = Math.max(0, H - top - al - W * 1.02); /* ylimääräinen korkeus jaetaan laatan ylä- ja alapuolelle, alas ainakin tehostenappien verran */ box = [W, H, top, al + Math.min(120, Math.max(Math.min(56, sl), sl * .5))]; dirty = 1; }
 function fit() { dirty = 0; if (view === 'yard') { PX.plain(false); PX.size(box[0], box[1], box[2], box[3], dpr); } else { PX.plain(true); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); (view === 'mini' ? mini : map)?.resize(W, H); } }
-addEventListener('resize', layout);
+addEventListener('resize', layout); new ResizeObserver(layout).observe($('#mitta'));
 const sky = () => document.body.classList.toggle('space', !!E.chapOf(S.site).space);
 
 /* ---- kosketus ---- */
@@ -60,7 +60,7 @@ function drawTrip(dt) { // taivas tummuu ja maa jää alas
   for (let i = 0; i < 9; i++) { const y = (pxHs(i, 7, 2) * 700 - 640 + r.y * 1.2), x = pxHs(i, 8, 2) * w; if (y > -20 && y < hh && k < .9) { g.globalAlpha = .85 * (1 - k); for (const [a, b, q] of [[0, 0, 11], [13, 3, 9], [-13, 4, 8], [26, 6, 6]]) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(Math.round(x + a), Math.round(y + b), q * 1.4, q * .7, 0, 0, 7); g.fill(); } g.globalAlpha = 1; } }
   const cx = w / 2 + (fly ? Math.sin(t * 60) * (1 - k) : 0), cy = Math.max(hh * .42, hh * .74 - 44 - r.y); if (fly) for (let i = 0; i < 2; i++) r.puff.push({ x: cx + (Math.random() - .5) * 16, y: cy + 56, vx: (Math.random() - .5) * 50, vy: 40 + r.v * .6, t: 0 }); for (const p of r.puff) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / 1.1; if (a > 0) { g.globalAlpha = a * .8; g.fillStyle = p.t < .25 ? '#ffd65a' : p.t < .5 ? '#ff9a3c' : '#e8e4dc'; g.beginPath(); g.arc(Math.round(p.x), Math.round(p.y), 3 + p.t * 12, 0, 7); g.fill(); } } g.globalAlpha = 1; r.puff = r.puff.filter(p => p.t < 1.1); pxRocketAt(g, cx, cy, 0, 1, t * 8, fly ? 1 : 0, t);
 }
-function restart() { game.ev = null; ui.event(null); game.mode = 'work'; delete TH.me; ui.html = ''; ui.shown = S.m; sky(); game.begin(); ui.phase(); E.save(); }
+function restart() { game.tauko = yard.tauko = 0; game.ev = null; ui.event(null); game.mode = 'work'; delete TH.me; ui.html = ''; ui.shown = S.m; sky(); game.begin(); ui.phase(); E.save(); }
 
 /* ---- pikahommat ---- */
 const cmd = (a, b) => { const c = $('#miniC'); c.classList.remove('z'); void c.offsetWidth; c.innerHTML = a ? `${a}${b ? `<small>${b}</small>` : ''}` : ''; c.classList.add('z'); };
