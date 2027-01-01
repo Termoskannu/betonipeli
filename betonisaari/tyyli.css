@@ -50,7 +50,6 @@ svg.i{width:1.35em;height:1.35em;vertical-align:-.32em;flex:none}
 #vaih{grid-column:1/3;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.va{background:#33261cd9;border-radius:13px;padding:6px 9px 8px;color:#e5d6bd;font-size:13px;font-weight:800;border:2px solid #fff2}.va .palk{background:#0005;height:9px;margin-top:4px}.va.on{background:var(--kerma);color:var(--muste);border-color:#fff}.va.on .palk{background:#dfcba4}.va.ok{color:#a8f07a}
 #ohj{left:50%;bottom:calc(30px + var(--ala));transform:translateX(-50%);background:var(--kerma);border-radius:18px;padding:11px 17px;font-size:16.5px;font-weight:800;text-align:center;box-shadow:0 5px 0 #0003;border:2px solid #fff;width:max-content;max-width:88%}
 #virt{left:12px;bottom:calc(120px + var(--ala));width:60px;text-align:center}#virt .ulko{font-size:27px;line-height:1}#virt small{display:block;font-size:11.5px;color:#fff;text-shadow:0 1px 3px #000}#virt svg.keh{width:60px;height:60px;display:block}#virt b{position:absolute;left:0;right:0;top:17px}
-#huk{right:12px;bottom:calc(120px + var(--ala));color:#fff;font-size:12px;text-align:center;text-shadow:0 1px 3px #000}#huk div{width:20px;height:86px;border-radius:10px;background:#33261ce0;border:2px solid #fff5;margin:0 auto 4px;display:flex;align-items:flex-end;overflow:hidden}#huk i{width:100%;background:linear-gradient(#ff8a66,#ec4b35);height:0}
 #isoT{left:0;right:0;top:35%;text-align:center;font-size:46px;line-height:1}#isoT.nay{animation:pomp 1.25s both}@keyframes pomp{0%{transform:scale(.2);opacity:0}18%{transform:scale(1.15);opacity:1}30%,72%{transform:scale(1);opacity:1}100%{transform:scale(1.25);opacity:0}}
 #kasi{width:60px;height:60px;margin:-6px 0 0 -18px;left:0;top:0}
 /* paneelit */
@@ -78,3 +77,45 @@ textarea{width:100%;height:92px;border-radius:14px;border:2px solid #dcc99f;padd
 .kyt{width:58px;height:33px;border-radius:17px;background:#cdb98f;position:relative;flex:none}.kyt::after{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:#fff;left:3px;top:3px;transition:left .15s}.kyt.on{background:var(--vih)}.kyt.on::after{left:28px}
 @media(max-height:640px){.iso{height:68px}.nap{height:56px}#sivu{gap:6px}.sn{width:48px;height:48px}.tah{height:76px}.tah svg{width:62px;height:62px}.tah svg:nth-child(2){width:80px;height:80px}}
 @media(prefers-reduced-motion:reduce){.iso::after,.tip span,.lap span{animation:none!important}}
+
+/* työmaa ja kartta: sama kangas, valo omalla kankaallaan */
+#gl{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#kup{z-index:1}.ui{z-index:2}
+#konf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:21}#konf i{position:absolute;width:8px;height:12px;border-radius:2px}
+.kuv img,#tav img,.kesk-t img,.as img,.kt img{image-rendering:pixelated}
+#ohj{bottom:calc(14px + var(--ala));font-size:15px;padding:9px 14px}#virt{left:auto;right:12px;bottom:auto;top:calc(190px + env(safe-area-inset-top))}#vh:not([hidden])~#ilm{top:calc(200px + var(--yla))}
+#vaih{gap:5px}#vaih .va{padding:6px 4px 7px;font-size:12px;text-align:center;min-height:44px;pointer-events:auto;cursor:pointer}#vaih.kuusi{gap:3px}#vaih.kuusi .va{font-size:10.5px;letter-spacing:-.02em;padding:7px 2px}
+#ilm>div{display:flex;align-items:center;gap:9px;justify-content:center}#ilm img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;flex:none}
+.pien{font-size:12.5px;color:#7a6146;margin:12px 2px 4px}
+.asur{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:10px}.as{background:#fff;border-radius:14px;text-align:center;padding:6px 2px 7px;font-size:11.5px;line-height:1.15;box-shadow:0 3px 0 #e4d2aa;border:3px solid transparent}.as img{width:66px;height:78px;display:block;margin:0 auto 2px}.as.on,.pu.on{border-color:var(--vih);background:#eefbdc}.as.ei img{filter:brightness(0) opacity(.22)}.as.ei{color:#a89373}
+.pu{border:3px solid transparent}.pu img{width:54px;height:54px;display:block;margin:0 auto 3px}.pu.ei img{filter:brightness(0) opacity(.18)}
+.kort{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kort.yksi{grid-template-columns:minmax(0,210px);justify-content:center}.kt{background:linear-gradient(#cfeaf5 0 62%,#fff 62%);border:3px solid #fff;border-radius:12px;box-shadow:0 3px 0 #e4d2aa,0 0 0 1px #e4d2aa;text-align:center;font-size:11.5px;line-height:1.15;padding:6px 4px 7px}.kt img{width:100%;height:auto;display:block;margin-bottom:5px}.kort.yksi .kt{font-size:17px;padding:10px 8px 12px}.kt.ei img{filter:brightness(0) opacity(.16)}.kt.ei{color:#a89373}
+.tarra{width:54px;height:54px;flex:none}
+#space .btn{min-height:44px}
+#space{position:fixed;inset:0;z-index:19;background:#0b1022;color:#fff6dc;overflow:hidden;font-family:Nunito,system-ui,sans-serif}
+#space[hidden]{display:none}
+#spCv{position:absolute;left:0;top:0;image-rendering:pixelated}
+.spscr{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;outline:0;--sw:min(70vw,440px)}
+.spscr::-webkit-scrollbar{display:none}
+.spscr::before,.spscr::after{content:"";flex:none;width:calc((100% - var(--sw))/2)}
+.spscr button{flex:none;width:var(--sw);height:100%;scroll-snap-align:center;scroll-snap-stop:always;background:none;border:0;padding:0;cursor:grab}
+.sptop{position:absolute;left:max(14px,calc(50% - 440px));right:max(14px,calc(50% - 440px));top:calc(12px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:start;pointer-events:none}
+.sptop b{display:block;font-weight:900;font-size:24px;line-height:1.1;text-shadow:0 2px 0 #2b1d1a}.sptop span{font-weight:800;font-size:14px;color:#ffd65a}
+#spX,#spS,.sparr{pointer-events:auto;min-height:44px;border:3px solid #2b1d1a;border-radius:6px;background:#f4e6c4;color:#2b1d1a;font:900 15px/1 Nunito,system-ui,sans-serif;padding:0 14px;cursor:pointer;box-shadow:0 3px 0 #2b1d1a;touch-action:manipulation}
+.sparr{position:absolute;top:38%;width:44px;height:48px;margin-top:-24px;padding:0;background:#ffd65a}
+#spP{left:max(8px,calc(50% - 440px))}#spF{right:max(8px,calc(50% - 440px))}.sparr:disabled{visibility:hidden}
+#spS{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top))}
+#space button:focus-visible{outline:3px solid #fff6dc;outline-offset:2px}
+.spcard{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(420px,calc(100% - 24px));height:min(250px,36vh);display:flex;flex-direction:column;background:#3a2a22;border:3px solid #1e120c;border-radius:8px;padding:12px 16px 16px;box-shadow:inset 0 0 0 2px #6a4a32,0 4px 0 #1e120c}
+.spcard h2{margin:0;font-size:26px;line-height:1.1;font-weight:900}.spcard strong{font-size:15px;color:#ffd65a}.spcard strong.ok{color:#bdf0a8}
+.spcard p{margin:6px 0 0;font-size:15px;line-height:1.4;color:#f4e6c4}.spcard .btn{margin-top:auto;width:100%;flex:none}.spcard .btn:disabled{background:#6f6358;color:#e0d2b4;cursor:default}
+.spcap{position:absolute;left:16px;right:16px;bottom:calc(6vh + env(safe-area-inset-bottom));text-align:center;font-weight:900;font-size:22px;line-height:1.2;text-wrap:balance;text-shadow:0 2px 0 #2b1d1a,0 0 6px #2b1d1a,0 0 14px #2b1d1a;opacity:0}
+.spcap.go{opacity:1;animation:spc .35s ease-out}
+.spcnt{position:absolute;left:0;right:0;top:12%;text-align:center;font-weight:900;font-size:clamp(84px,26vw,170px);line-height:1;color:#ffc21a;text-shadow:0 5px 0 #2b1d1a,0 0 24px rgba(0,0,0,.4);opacity:0}
+.spcnt.go{opacity:1;animation:spk .4s cubic-bezier(.16,1.4,.4,1)}
+@keyframes spc{from{opacity:0;transform:translateY(10px)}}@keyframes spk{from{opacity:0;transform:scale(1.7)}}
+#space.rivi .spcap,#space.rivi .spcnt,#space.rivi #spS,#space.lento .spscr,#space.lento .sptop,#space.lento .sparr,#space.lento .spcard{display:none}
+@media (min-width:900px){#spP{left:calc(50% - 262px)}#spF{right:calc(50% - 262px)}}
+@media (max-height:560px){.spcard{height:auto;min-height:0;padding:8px 14px 12px}.spcard p{display:none}.spcard .btn{margin-top:8px}}
+
+/* sivunapit rivissä alanappien päällä, jotta kartta ja kohteet jäävät näkyviin */
+#sivu{top:auto;right:12px;bottom:calc(112px + var(--ala));display:flex;flex-direction:row-reverse;gap:15px}@media(max-height:700px){#sivu{bottom:calc(104px + var(--ala))}.sn{width:46px;height:46px}.sn svg.i{width:30px;height:30px}}
