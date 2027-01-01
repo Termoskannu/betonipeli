@@ -38,7 +38,7 @@ npm run build
 | `src/ui.js`, `src/style.css` | Valikot ja ulkoasu |
 | `src/main.js` | Kosketus, näkymien vaihto ja rakettimatka |
 
-Tahdin voi laskea ilman peliä: `npm run simu`. Se tulostaa, monessako minuutissa kukin kohde valmistuu.
+Tahdin voi laskea ilman peliä: `npm run simu`. Se tulostaa, monessako minuutissa kukin kohde valmistuu. Jokainen epäonnistunut tarkastus antaa seuraavaan lisäaikaa (`T.bossLisa`), joten mikään kohde ei jää jumiin.
 
 Grafiikka on vanhan Betonipelin pikseligrafiikkaa. Kun vanhan pelin piirrokset muuttuvat, aja `npm run poimi`, `npm run build`, `npm run kuvat` ja `npm run build`.
 

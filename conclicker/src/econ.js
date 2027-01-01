@@ -7,10 +7,10 @@ export const T = {           // tahtiin vaikuttavat luvut yhdessä paikassa
   phase: [1.15, .6, 1, 1, .8],
   crewG: 1.09, crewDps: 1.3,
   handG: 1.11, hand0: 1.4,
-  stG: 1.13, bossWork: 1.9, bossPay: 3, bossTime: 45,
+  stG: 1.13, bossWork: 1.9, bossPay: 3, bossTime: 45, bossLisa: 20, // jokainen epäonnistunut tarkastus antaa seuraavaan näin monta sekuntia lisää
   offline: 4,
   // vauhdin tasoitus: porukan vaiheaika T (s) muuttuu muotoon t0·(T/t0)^e, joten hitaat hetket nopeutuvat ja hurjat rauhoittuvat
-  t0: 8, e: .32, h0: 9, hits: 7
+  t0: 8, e: .26, h0: 9, hits: 7
 };
 export const KEY = 'betoni2';
 const RUN = () => ({ m: 0, site: 0, pour: 0, crew: [0, 0, 0, 0, 0], hand: 1, st: 0, gear: {}, fails: 0 });
@@ -62,7 +62,7 @@ export function autoTime() { let t = 1.5; for (let p = 0; p < 5; p++) { const d 
 export const rentMul = () => S.st ? (1 + .12 * S.st) * mileMul(S.st) : 0;
 export const rent = () => { let r = 0; for (let i = 0; i < S.site; i++) r += basePay(i) * .006; return r * rentMul() * bonus().pay; };
 export const income = () => rent() + payout(0, S.site, Math.min(S.pour, 3)) / autoTime();
-export const bossTime = () => T.bossTime + 5 * sk('boss');
+export const bossTime = () => T.bossTime + 5 * sk('boss') + Math.min(240, T.bossLisa * S.fails);
 export const korkoN = () => Math.max(2, (S.site < 3 ? 3 : S.site < 12 ? 4 : 5) - sk('few'));
 export const korkoWin = () => .12 * 1.2 ** sk('eye');           // täydellisen osuman puolikas sekunteina
 export const scale = () => basePay(S.site) * bonus().pay;
