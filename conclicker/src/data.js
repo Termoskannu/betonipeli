@@ -183,6 +183,9 @@ export const ACH = [
 ];
 
 export const SAY = {
+  moi: ['Moi!', 'No terve!', 'Mitä mestari?', 'Hyvin menee!', 'Täällä ollaan!', 'Älä töki!', 'Kohta valmista.', 'Näytänkö hyvältä?', 'Joo joo, teen teen.'],
+  kutsu: ['Hei sinä siellä! Autatko?', 'Nukahditko sinne?', 'Tuu vetämään pari vetoa!', 'Ootko vielä siellä?'],
+  sinulle: ['Hyvä veto!', 'Näitkö ton?', 'Sulla on hyvä käsi.', 'Mitä sanot, tuliko suora?', 'Katso ja opi!'],
   tauko: ['Onko pullaa?', 'Viisi minuuttia vielä.', 'Kuka tän kahvin keitti?', 'Laatta ei karkaa.', 'Joko jatketaan?', 'Selkä kiittää.', 'Kuulitteko sen Jammun jutun?', 'Kyllä tää työstä käy.', 'Kuka vie tyhjät kupit?', 'Hyvä laatta tulee.'],
   crew: ['Kahvitauko on pyhä. Laatta kerkiää.', 'Kuka vei mun lapion?', 'Tässä on hyvä kura.', 'Suora kuin viiva.', 'Ei tää itsestään siliä.', 'Vielä yks veto.', 'Selkä sanoo päivää.', 'Kaato on lattiakaivoon, ei naapuriin.'],
   boss: ['Tänne sitä kuraa!', 'Mikä täällä kestää?!', 'Hopi hopi!', 'Näyttää suoralta. Epäilen.', 'Vatun tunarit!'],

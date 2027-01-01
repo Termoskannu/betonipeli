@@ -47,7 +47,7 @@ export const PX = {
   /* kangas: w×h css-pikseliä. Laatta sovitetaan yläpalkin (top) ja tavoitenapin (bot) väliin, taidepikselin koko on z */
   refit() { if (this.last) this.size(...this.last); },
   size(w, h, top, bot, D) {
-    this.last = [w, h, top, bot, D]; this.cw = w; this.ch = h; const av = h - top - bot; /* iso laatta vie enemmän taidepikseleitä, joten porukka näyttää sen rinnalla pienemmältä */ const c = Math.round(22 - Math.max(0, N - 9) * .24); const z = Math.min(w / (c * N + 70), av / (c * N + 80)); this.z = z; cs = c; pad = 60; W = cs * N + 2 * pad; VW = Math.ceil(w / z); VH = Math.ceil(h / z); OX = Math.round((VW - W) / 2); OY = Math.round(VH - bot / z - pad - cs * N); this.dens(D);
+    this.last = [w, h, top, bot, D]; this.cw = w; this.ch = h; const av = h - top - bot; /* iso laatta vie enemmän taidepikseleitä, joten porukka näyttää sen rinnalla pienemmältä */ const c = Math.round(22 - Math.max(0, N - 9) * .24); const z = Math.min(w / (c * N + 84), av / (c * N + 80)); this.z = z; cs = c; pad = 60; W = cs * N + 2 * pad; VW = Math.ceil(w / z); VH = Math.ceil(h / z); OX = Math.round((VW - W) / 2); OY = Math.round(VH - bot / z - pad - cs * N); this.dens(D);
     for (const e of [cv, HD.c]) { e.style.width = VW * z + 'px'; e.style.height = VH * z + 'px'; } HD.cut = true; },
   dens(D) { dpr = D * this.z; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); ctx.imageSmoothingEnabled = false; },
   /* uusi työmaa */
@@ -64,7 +64,7 @@ export const PX = {
   /* porukka ja oma ukko */
   helper, setCrew(L) { helpers = L; }, emote(h, e) { pxEmote(pxState(h), e); }, wet: () => !!WET[jobId],
   me(x, y, on, phase, look) { const nx = pad + x * cs, ny = pad + y * cs, d = Math.hypot(nx - worker.x, ny - worker.y); if (d > .4) { worker.a = Math.atan2(ny - worker.y, nx - worker.x); worker.phs += d * .1; } worker.x = nx; worker.y = ny; down = on; tool = on ? TOOL[phase] : phase === 3 || phase < 0 ? 9 : TOOL[phase]; Object.keys(PXME).forEach(k => delete PXME[k]); Object.assign(PXME, look); },
-  car(n) { myCar = n; }, pump(on) { if (job) job.pump = on; },
+  look(x) { sormi = x == null ? null : X(x); }, car(n) { myCar = n; }, pump(on) { if (job) job.pump = on; },
   boss(n) { if (bigA.job === job && bigA.here) { bigA.left = Math.max(bigA.left, n); bigA.ev = bigA.ev === 'tulee' ? 'tulee' : null; bigA.car = bigA.ev ? bigA.car : 0; bigA.wait = Math.min(bigA.wait, .3); return; } bigA = { job, here: false, at: 0, left: n, lamp: null, x: 0, tx: null, walk: 2, idle: 0, t: 9, wait: .5, chk: 0, mood: 0, txt: '', c: '', ev: null, evT: 0, car: 0 }; },
   bossGone() { bigA = { job: null }; }, bossMood(m) { BUS.mood = m === 'cheer' ? 'kehu' : 'muu'; }, bossHere: () => bigA.here && !bigACar(bigA.ev), bossAt: () => [pxBigS.px ?? 0, pxBigS.py ?? 0],
   /* ruutu ↔ laatta */
@@ -88,6 +88,11 @@ export const PX = {
   /* valmis kohde kuvaksi (kuvat leivotaan koontivaiheessa, tools/kuvat.mjs) */
   shot(id, w, h, up) { const S = { VW, VH, OX, OY, dpr }; this.site(id, { snow: id === 'etelamanner', n: 16 }); cs = 22; pad = 60; W = cs * N + 2 * pad; VW = w; VH = h; OX = Math.round((VW - W) / 2); OY = Math.round(up - pad); finishing = 1; ph.fill(4); const c = pxCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; pxBG = null; g.drawImage(pxBackground(), 0, 0); g.translate(OX, OY); const s = pxSlabInit(); pxComposite(s); g.drawImage(s.cv, pad, pad); const L = []; thList(L, g); L.sort((a, b) => a.y - b.y); for (const o of L) o.f(); return c; }
 };
+/* katse: lepäävä katsoo sormea, kun pelaaja koskee laattaa, ja muuten enimmäkseen suoraan pelaajaan */
+let sormi = null;
+const pxEteen = s => s.fc === 'b' ? 'f' : s.fc || 'f';
+function pxKatse(h, s, rop, op, x, rest) { if (h.talk > 0) { rop.mouth = (pxT * 7 | 0) % 3 ? 'open' : 'smile'; rop.eyes = 'happy'; return; } if (rest) rop.lookDir = sormi != null ? (Math.abs(sormi - x) < 30 ? 0 : Math.sign(sormi - x)) : Math.sin(pxT * .4 + s.seed * 9) > .7 ? op.lookDir || 0 : 0; }
+function pxMoi(g, h, look, x, y, s) { const A = h.hiA || 'wave'; pxFace(s, 'f'); pxRigAt(g, 'act', Object.assign({}, look, { act: A, eyes: 'happy', mouth: (pxT * 6 | 0) % 3 ? 'open' : 'smile' }), 'f', (pxT * 8 | 0) % 8, -1, x, y, s, A === 'pump' ? -Math.round(Math.abs(Math.sin(pxT * 9)) * 3) : 0); }
 /* taukotouhut: kahvia, puhelinta, juttelua ja venyttelyä, jokainen vuorollaan eri hommassa */
 function pxTauko(g, h, look, x, y, s, moving, dx, dy) {
   const K = s => (pxT * 2.4 + s | 0) % 8; if (moving) { pxRigAt(g, 'act', look, pxGoFace(s, dx, dy), 0, pxGo(s), x, y, s); return; }

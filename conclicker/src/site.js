@@ -19,8 +19,12 @@ export class Yard {
   pour(k) { if (this.slab.n !== grid(this.i, k)) this.build(this.i, k, 1); this.slab.reset(); this.pts = []; PX.marks([]); PX.ring(null); PX.done(false); PX.pour(k); }
   // palkatut tekijät ja oma asu
   look() { this.outfit = look(S.wear); PX.car(carLevel()); for (let r = 0; r < 5; r++) if (S.crew[r] && !this.crew[r]) { const h = PX.helper(r), [x, y] = this.rest(r); h.x = x; h.y = y - (PX.wet() ? 0 : 0); h.visible = true; Object.defineProperty(h, 'scr', { get: () => PX.at(h) }); this.crew[r] = h; } PX.setCrew(this.crew.filter(Boolean)); }
+  // tekijä vilkuttaa tai tuulettaa pelaajalle
+  hi(h, act = 'wave', s = 1.7) { if (h) { h.hi = s; h.hiA = act; } }
+  // kosketettu hahmo: osuma lähimpään, joka ei ole juuri työssä
+  at(px, py, busy) { let b = null, m = 34; for (const h of this.crew) if (h && h !== busy) { const [x, y] = h.scr, d = Math.hypot(px - x, (py - y - 24) * .8); if (d < m) { m = d; b = h; } } return b; }
   // lepopaikat laatan reunoilla, veden äärellä laatan takareunassa
-  rest(r) { const n = this.slab.n; if (PX.wet()) { const T = []; for (let i = 0; i < n; i++) if (this.slab.has(i)) T.push(i); const a = T[0] ?? 4, b = T[T.length - 1] ?? 11; return [a + (b - a + 1) * (r + .5) / 5, -.5]; } return [[-1.3, n * .22], [n + 1.3, n * .5], [-1.3, n * .6], [n + 1.6, n * .84], [-1.3, n * .92]][r]; }
+  rest(r) { const n = this.slab.n; if (PX.wet()) { const T = []; for (let i = 0; i < n; i++) if (this.slab.has(i)) T.push(i); const a = T[0] ?? 4, b = T[T.length - 1] ?? 11; return [a + (b - a + 1) * (r + .5) / 5, -.5]; } return [[-1.2, n * .22], [n + 1.2, n * .5], [-1.2, n * .6], [n + 1.5, n * .84], [-1.2, n * .92]][r]; }
   // taukopaikka: puoliympyrässä laatan edessä, veden äärellä laatan takareunalla
   hang(r) { const n = this.slab.n, u = 22 / (22 - Math.max(0, n - 9) * .24), w = PX.wet(), c = w ? n / 2 : Math.max(5 * u, Math.min(n - 5 * u, this.spot[0])); return [c + [-3.5, 1.9, -1.8, 4.1, .1][r] * u, w ? -.5 : Math.max(this.spot[1], n + .9) + [.1, .7, .8, .2, 1][r] * u * .7]; }
   flag(p) { this.pts.push(p); PX.marks(this.pts); PX.korkoFx(p); }
@@ -31,7 +35,9 @@ export class Yard {
   done(on) { PX.done(on); }
   tick(dt, t, st) {
     const n = this.slab.n, ph = st.ph, role = ph, Z = this.tauko; PX.pump(ph === 0);
+    PX.look(st.hand ? st.tip[0] : null);
     this.crew.forEach((h, r) => {
+      if (h) { h.hi = Math.max(0, (h.hi || 0) - dt); h.talk = Math.max(0, (h.talk || 0) - dt); }
       if (!h) return; if (Z && !h.brk) { h.brk = 1; if (r === 3) h.park = [h.x, h.y]; }
       if (!Z && h.brk) { if (r === 3) { const [a, b] = h.park, d = Math.hypot(a - h.x, b - h.y), s = Math.min(d, n * .6 * dt); if (d > .1) { h.x += (a - h.x) / d * s; h.y += (b - h.y) / d * s; return; } } h.brk = 0; h.park = null; }
       if (!Z && r === role && st.job) { const j = st.job; if (r === 1) { const d = Math.hypot(j.x - h.x, j.y - h.y); if (d > .05) { const s = Math.min(d, Math.max(4.5, d * 2.4) * dt); h.x += (j.x - h.x) / d * s; h.y += (j.y - h.y) / d * s; h.w = 0; } else h.w = .1 + j.w * 2.4; } else { const e = Math.min(1, dt * 14), D = Math.hypot(j.x - h.x, j.y - h.y), m = D > 3 && !h.on ? Math.min(e, this.slab.n * dt / D) : e; if (D < 2) h.on = 1; h.x += (j.x - h.x) * m; h.y += (j.y - h.y) * m; if (Math.hypot(j.x - h.x, j.y - h.y) < .03) { h.x = j.x; h.y = j.y; } } h.t = j.k; return; }

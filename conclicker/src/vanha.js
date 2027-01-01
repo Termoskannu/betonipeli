@@ -2024,15 +2024,16 @@ function pxHelper(g,h,i,list){
     /* lyhyt tauko ruutujen välissä ei vaihda asentoa */
     if(working||(moving&&!lng&&rig!=='kor'&&rig!=='sir'))s.wt=pxT;const act=pxT-(s.wt==null?-9:s.wt)<.3&&!(moving&&lng);dry=act?0:1;if(s.dk!=null&&dry!==s.dk&&pxT-(s.dt||0)<.25)dry=s.dk;else if(dry!==s.dk){s.dk=dry;s.dt=pxT}if(!tgt&&!moving&&pxT-(s.wt||0)>1)pxFace(s,'f');else if(!moving&&s.wf)pxFace(s,s.wf);
     if(dry)s.lw=0;else if(working||rig!=='kor')s.lw=working&&role===3&&!hq?Math.min(7,(h.w||0)/2.5*8):((s.lw||0)+pxDt*(rig==='lin'?9:rig==='jal'?8:7))%8;
-    rop={dry};if(op.blink)rop.blink=1;if(dry&&op.lookDir&&!moving)rop.lookDir=op.lookDir;if(rig==='lin')rop.len=pxLinLen();if(rig==='lev'&&pumping()){const T=pxBoomTarget();if(!T||T.h!==h)rop.free=1}}
+    rop={dry};if(op.blink)rop.blink=1;pxKatse(h,s,rop,op,x,dry&&!moving);if(rig==='lin')rop.len=pxLinLen();if(rig==='lev'&&pumping()){const T=pxBoomTarget();if(!T||T.h!==h)rop.free=1}}
   const urgent=working&&role===1&&h.t>=0&&ph[h.t]===1&&now-t0[h.t]>SET()*0.55;
   if(urgent){op=Object.assign({},op,{eyes:'wide',mouth:'grit'})}
   if(role===0&&!hq&&!moving&&!party&&behind()&&!s.emo&&Math.random()<pxDt*0.5)pxEmote(s,'!');
   if(h.brk&&h.park&&!party){const mx=Math.round(pad+h.park[0]*cs-42),my=Math.round(pad+h.park[1]*cs-44);list.push({y:my+44,f:()=>{pxShadowE(g,mx+42,my+48,40,6);g.drawImage(pxRiderBack(),mx,my);g.drawImage(pxRider(),mx,my);HD.cast(pxRider(),mx+42,my+48,mx,my)}})}
   list.push({y,f:()=>{
+    if(h.hi>0&&!working&&!moving&&!party&&role!==4){pxMoi(g,h,look,x,y,s);return}
     if(h.brk&&!party){pxTauko(g,h,look,x,y,s,moving,ddx,ddy);return}
     if(role===4&&kj){/* kuski nousee koneen viereen */const mx=Math.round(x-42),my=Math.round(y-44);pxShadowE(g,x,y+4,40,6);g.drawImage(pxRiderBack(),mx,my);g.drawImage(pxRider(),mx,my);HD.cast(pxRider(),x,y+4,mx,my);pxToastAt(g,Object.assign({hvp:1},look),x,y+12,s);return}
-    if(role===4&&!h.leaving){pxRide(g,look,party?{pose:'cheer',eyes:'happy',mouth:'open',armUp:(pxT*5|0)%2}:working?{eyes:'focus',mouth:'flat'}:op,x,y,s,working||party?pxT*16:moving?pxT*8:0,working||moving);return}
+    if(role===4&&!h.leaving){pxRide(g,look,party||h.hi>0&&!working?{pose:'cheer',eyes:'happy',mouth:'open',armUp:(pxT*5|0)%2}:working?{eyes:'focus',mouth:'flat'}:op,x,y,s,working||party?pxT*16:moving?pxT*8:0,working||moving);return}
     if(rig){pxRigAt(g,rig,Object.assign({},look,rop),s.fc||'f',dry?0:s.lw|0,rst,x+(s.ox||0),y,s);if(urgent)pxSweat(g,s,x+(s.ox||0),y);return}
     if(party){pxPartyAt(g,look,x,y,s);return}if(kj){pxToastAt(g,look,x,y,s);return}
     /* kotimatkalla tölkki kädessä, välillä hörppy */
@@ -2059,10 +2060,10 @@ function pxMe(g,list){
     if(tool===4&&!party){pxRide(g,PXME,busy?{eyes:'focus',mouth:'flat'}:{},x,y,s,busy?pxT*16:0,busy||s.mv>0.3);return}
     let op={};
     if(party){pxPartyAt(g,PXME,x,y,s);return}
-    if(tool===0&&busy){s.lw=((s.lw||0)+pxDt*7)%8;pxRigAt(g,'lev',PXME,s.fc||'f',s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
+    if(tool===0&&busy){s.lw=((s.lw||0)+pxDt*7)%8;pxRigAt(g,'lev',PXME,pxEteen(s),s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
     if(tool===3&&busy){pxRigAt(g,'kor',PXME,'f',3+((pxT*6|0)%3),-1,x,y,s);return}
-    else if(tool===1&&busy){s.lw=((s.lw||0)+(s.mv>.3?pxDt*9:0))%8;pxRigAt(g,'lin',Object.assign({len:pxLinLen()},PXME),s.fc||'f',s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
-    else if((tool===2||tool===6)&&busy){s.lw=((s.lw||0)+pxDt*8)%8;pxRigAt(g,tool===2?'jal':'sir',PXME,s.fc||'f',s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
+    else if(tool===1&&busy){s.lw=((s.lw||0)+(s.mv>.3?pxDt*9:0))%8;pxRigAt(g,'lin',Object.assign({len:pxLinLen()},PXME),pxEteen(s),s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
+    else if((tool===2||tool===6)&&busy){s.lw=((s.lw||0)+pxDt*8)%8;pxRigAt(g,tool===2?'jal':'sir',PXME,pxEteen(s),s.lw|0,s.mv>.3?pxStep(s):-1,x,y,s);return}
     else{[op]=pxIdle(s,false);const K={0:'lev',1:'lin',2:'jal',3:'kor',6:'sir'}[tool];if(K){/* lepo samalla mallilla, jotta asento ei hyppää työn alkaessa */if(!down&&s.mv<=0)pxFace(s,'f');pxRigAt(g,K,Object.assign({dry:1},PXME,K==='lin'?{len:pxLinLen()}:{},op.blink?{blink:1}:{},op.lookDir?{lookDir:op.lookDir}:{}),s.fc||'f',0,-1,x,y,s);return}
       if(s.mv>.3){pxBackFace(s,-Math.cos(worker.a)*4,-Math.sin(worker.a)*4);pxRigAt(g,'act',PXME,s.fc||'f',0,pxGo(s),x,y,s)}else pxRestAt(g,PXME,x,y,s,true)}}})}
 /* ---- ohikulkija ---- */
@@ -2871,7 +2872,7 @@ export const PX = {
   /* kangas: w×h css-pikseliä. Laatta sovitetaan yläpalkin (top) ja tavoitenapin (bot) väliin, taidepikselin koko on z */
   refit() { if (this.last) this.size(...this.last); },
   size(w, h, top, bot, D) {
-    this.last = [w, h, top, bot, D]; this.cw = w; this.ch = h; const av = h - top - bot; /* iso laatta vie enemmän taidepikseleitä, joten porukka näyttää sen rinnalla pienemmältä */ const c = Math.round(22 - Math.max(0, N - 9) * .24); const z = Math.min(w / (c * N + 70), av / (c * N + 80)); this.z = z; cs = c; pad = 60; W = cs * N + 2 * pad; VW = Math.ceil(w / z); VH = Math.ceil(h / z); OX = Math.round((VW - W) / 2); OY = Math.round(VH - bot / z - pad - cs * N); this.dens(D);
+    this.last = [w, h, top, bot, D]; this.cw = w; this.ch = h; const av = h - top - bot; /* iso laatta vie enemmän taidepikseleitä, joten porukka näyttää sen rinnalla pienemmältä */ const c = Math.round(22 - Math.max(0, N - 9) * .24); const z = Math.min(w / (c * N + 84), av / (c * N + 80)); this.z = z; cs = c; pad = 60; W = cs * N + 2 * pad; VW = Math.ceil(w / z); VH = Math.ceil(h / z); OX = Math.round((VW - W) / 2); OY = Math.round(VH - bot / z - pad - cs * N); this.dens(D);
     for (const e of [cv, HD.c]) { e.style.width = VW * z + 'px'; e.style.height = VH * z + 'px'; } HD.cut = true; },
   dens(D) { dpr = D * this.z; cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); ctx.imageSmoothingEnabled = false; },
   /* uusi työmaa */
@@ -2888,7 +2889,7 @@ export const PX = {
   /* porukka ja oma ukko */
   helper, setCrew(L) { helpers = L; }, emote(h, e) { pxEmote(pxState(h), e); }, wet: () => !!WET[jobId],
   me(x, y, on, phase, look) { const nx = pad + x * cs, ny = pad + y * cs, d = Math.hypot(nx - worker.x, ny - worker.y); if (d > .4) { worker.a = Math.atan2(ny - worker.y, nx - worker.x); worker.phs += d * .1; } worker.x = nx; worker.y = ny; down = on; tool = on ? TOOL[phase] : phase === 3 || phase < 0 ? 9 : TOOL[phase]; Object.keys(PXME).forEach(k => delete PXME[k]); Object.assign(PXME, look); },
-  car(n) { myCar = n; }, pump(on) { if (job) job.pump = on; },
+  look(x) { sormi = x == null ? null : X(x); }, car(n) { myCar = n; }, pump(on) { if (job) job.pump = on; },
   boss(n) { if (bigA.job === job && bigA.here) { bigA.left = Math.max(bigA.left, n); bigA.ev = bigA.ev === 'tulee' ? 'tulee' : null; bigA.car = bigA.ev ? bigA.car : 0; bigA.wait = Math.min(bigA.wait, .3); return; } bigA = { job, here: false, at: 0, left: n, lamp: null, x: 0, tx: null, walk: 2, idle: 0, t: 9, wait: .5, chk: 0, mood: 0, txt: '', c: '', ev: null, evT: 0, car: 0 }; },
   bossGone() { bigA = { job: null }; }, bossMood(m) { BUS.mood = m === 'cheer' ? 'kehu' : 'muu'; }, bossHere: () => bigA.here && !bigACar(bigA.ev), bossAt: () => [pxBigS.px ?? 0, pxBigS.py ?? 0],
   /* ruutu ↔ laatta */
@@ -2912,6 +2913,11 @@ export const PX = {
   /* valmis kohde kuvaksi (kuvat leivotaan koontivaiheessa, tools/kuvat.mjs) */
   shot(id, w, h, up) { const S = { VW, VH, OX, OY, dpr }; this.site(id, { snow: id === 'etelamanner', n: 16 }); cs = 22; pad = 60; W = cs * N + 2 * pad; VW = w; VH = h; OX = Math.round((VW - W) / 2); OY = Math.round(up - pad); finishing = 1; ph.fill(4); const c = pxCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; pxBG = null; g.drawImage(pxBackground(), 0, 0); g.translate(OX, OY); const s = pxSlabInit(); pxComposite(s); g.drawImage(s.cv, pad, pad); const L = []; thList(L, g); L.sort((a, b) => a.y - b.y); for (const o of L) o.f(); return c; }
 };
+/* katse: lepäävä katsoo sormea, kun pelaaja koskee laattaa, ja muuten enimmäkseen suoraan pelaajaan */
+let sormi = null;
+const pxEteen = s => s.fc === 'b' ? 'f' : s.fc || 'f';
+function pxKatse(h, s, rop, op, x, rest) { if (h.talk > 0) { rop.mouth = (pxT * 7 | 0) % 3 ? 'open' : 'smile'; rop.eyes = 'happy'; return; } if (rest) rop.lookDir = sormi != null ? (Math.abs(sormi - x) < 30 ? 0 : Math.sign(sormi - x)) : Math.sin(pxT * .4 + s.seed * 9) > .7 ? op.lookDir || 0 : 0; }
+function pxMoi(g, h, look, x, y, s) { const A = h.hiA || 'wave'; pxFace(s, 'f'); pxRigAt(g, 'act', Object.assign({}, look, { act: A, eyes: 'happy', mouth: (pxT * 6 | 0) % 3 ? 'open' : 'smile' }), 'f', (pxT * 8 | 0) % 8, -1, x, y, s, A === 'pump' ? -Math.round(Math.abs(Math.sin(pxT * 9)) * 3) : 0); }
 /* taukotouhut: kahvia, puhelinta, juttelua ja venyttelyä, jokainen vuorollaan eri hommassa */
 function pxTauko(g, h, look, x, y, s, moving, dx, dy) {
   const K = s => (pxT * 2.4 + s | 0) % 8; if (moving) { pxRigAt(g, 'act', look, pxGoFace(s, dx, dy), 0, pxGo(s), x, y, s); return; }

@@ -53,7 +53,7 @@ export class Game {
   fxHit(x, z) { const f = this.yard.fx; if (this.ph === 0) { f.splat(x, z); f.splat(x, z); } else if (this.ph === 4) { f.spray(x, z); f.spray(x, z); } else if (this.ph === 2) f.glint(x, z); else f.dust(x, z); }
   tapKorko() {
     if (this.cyc < .25) return; const e = Math.abs(this.cyc - HIT), w = E.korkoWin(), p = this.pts[this.k];
-    if (e <= w) { this.ui.float(p[0], p[1], 'Täydellinen!', 'gold'); sfx.perfect(this.k); vib(20); E.stat('perf'); this.yard.fx.burst(p[0], p[1], 10, ['#ffc21a', '#fff6d0', '#1fbf62']); this.take(1); }
+    if (e <= w) { this.ui.float(p[0], p[1], 'Täydellinen!', 'gold'); sfx.perfect(this.k); vib(20); E.stat('perf'); this.cheerOn(); this.yard.fx.burst(p[0], p[1], 10, ['#ffc21a', '#fff6d0', '#1fbf62']); this.take(1); }
     else if (e <= w * 2.4) { this.ui.float(p[0], p[1], 'Hyvä', 'ok'); sfx.good(); this.take(.6); }
     else { this.ui.float(p[0], p[1], this.cyc < HIT ? 'Liian aikaisin' : 'Liian myöhään', 'bad'); sfx.miss(); this.cyc = -.3; }
   }
@@ -70,6 +70,9 @@ export class Game {
     if (this.mode !== 'site' || this.leaving) return; this.leaving = 1; const from = E.siteOf(S.site - 1), to = E.siteOf(S.site); this.yard.boss.on = 0; this.yard.boss.mood = null; if (to.moon && !from.moon) await this.hooks.rocket(); await this.hooks.swap(() => { this.yard.build(S.site, 0); }); this.leaving = 0; this.newPour(); this.ui.newSite(); if (S.site === 1 && !S.runs) this.evT = 22;
   }
   /* ---- yllätykset, työnjohtaja ja porukan jutut ---- */
+  // hahmon koskettaminen: se vilkuttaa ja vastaa
+  hello(px, py) { if (this.pause || this.mode !== 'work') return false; const y = this.yard, h = y.at(px, py, !this.tauko && this.job ? y.crew[this.ph] : null); if (!h) return false; y.hi(h); let q; do q = pick(SAY.moi); while (q === this.lastMoi); this.lastMoi = q; this.ui.clearBubs(); this.ui.bubble(h, q); sfx.okay(); vib(8); return true; }
+  cheerOn() { const L = this.yard.crew.filter((h, r) => h && r !== this.ph && !(h.hi > 0)); for (const h of L.sort(() => Math.random() - .5).slice(0, 2)) this.yard.hi(h, pick(['pump', 'clap', 'wave']), 1.3); }
   // tauko: valu, raha ja kellot seisovat, ja porukka kokoontuu hengailemaan
   setTauko(on) { this.tauko = on ? 1 : 0; this.yard.tauko = this.tauko; this.hold = 0; this.tl = Date.now(); this.tsay = 1.6; if (on) this.yard.korko(null); sfx.page(); }
   break() {
@@ -80,7 +83,7 @@ export class Game {
     S.m += E.rent() * dt; if (S.site < 1 && !S.runs) return;
     if (!this.ev && this.mode === 'work' && !this.boss) { this.evT -= dt; if (STORY.slice(0, S.story).some(s => s.phone)) this.godT -= dt; if (this.godT <= 0) this.event('god'); else if (this.evT <= 0 && (S.n.mini || this.ph === 0)) { const p = this.ph; const L = p === 0 ? ['tukos', 'letku'] : p === 4 ? ['ruisku'] : ['tr', 'perehdytys']; this.event(S.n.mini ? pick(L.filter(i => i !== this.lastEv).concat(L)) : 'tukos'); } }
     if (this.ev) { this.ev.t -= dt; if (this.ev.t <= 0) { this.ev = null; this.stuck = 0; this.ui.event(null); } }
-    this.sayT -= dt; if (this.sayT <= 0) { this.sayT = 14 + Math.random() * 16; const c = this.yard.crew.filter(Boolean); if (c.length && this.mode === 'work') this.ui.bubble(pick(c), pick(SAY.crew)); }
+    this.sayT -= dt; if (this.sayT <= 0) { this.sayT = 14 + Math.random() * 16; const c = this.yard.crew.filter(Boolean); if (c.length && this.mode === 'work') { const idle = this.ownT > 0 ? 0 : (performance.now() - (this.lastHit || 0)) / 1000, h = pick(c); if (idle > 12) { this.yard.hi(h); this.ui.bubble(h, pick(SAY.kutsu)); } else this.ui.bubble(h, pick(Math.random() < .4 ? SAY.sinulle : SAY.crew)); } }
     if (E.sk('fore') && S.fore) { this.foreT -= dt; if (this.foreT <= 0) { this.foreT = .7; let b = -1, c = Infinity; for (let k = 0; k < 5; k++) if (E.crewOpen(k) && E.price(k) < c) { c = E.price(k); b = k; } if (b >= 0 && c < S.m * .3) { const had = S.crew[b]; E.buy(b, 1); if (!had) this.yard.look(); this.ui.refresh(); } } }
   }
   event(id) { this.lastEv = id; const g = id === 'god'; this.ev = { id, t: g ? 25 : 22 }; if (g) { this.godT = 260 + Math.random() * 200; sfx.ring(); } else { this.evT = 75 + Math.random() * 60; sfx.pop(); } if (id === 'tukos') this.stuck = 20; vib(40); this.ui.event(this.ev); }
