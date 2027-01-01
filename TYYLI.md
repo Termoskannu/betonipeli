@@ -73,6 +73,7 @@ Kypärän väri kertoo tehtävän:
 | Hiertäjä | violetti, ajaa punaista ajettavaa hiertokonetta |
 | Työnjohtaja | valkoinen, viikset ja kahvikuppi kopin ovella |
 | Bossman (pomo) | valkoinen, iso vartalo, viikset, vihaiset kulmat ja megafoni laatan takareunalla, ajaa itse mustaa Range Roveria, paikalla vain osassa valuista |
+| Vanha konkari (yksi porukasta) | oman tehtävänsä väri, valkoinen tukka, parta ja tuuheat kulmakarvat |
 
 ## Hahmot
 
