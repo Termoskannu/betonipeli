@@ -33,6 +33,8 @@ Object.assign(I,{
  pullo:sv(`<path d="M16 4h8v8c0 4 6 6 6 12v10c0 2-1 3-3 3H13c-2 0-3-1-3-3V24c0-6 6-8 6-12z" fill="#7a4526" ${m}/><rect x="12" y="23" width="16" height="9" rx="1.500" fill="#ffe2a0"/><path d="M15 5h10" stroke="#ffc21a" stroke-width="4"/>`),
  virta:sv(`<path d="M23 3L7 23h10l-3 14 18-21H21z" fill="#ffc21a" ${m}/>`),
  ok:sv(`<circle cx="20" cy="20" r="16" fill="#56c02c" ${m}/><path d="M12 21l6 6 11-13" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`)
+ ,tauko:sv(`<rect x="8" y="5" width="9" height="30" rx="3.500" fill="#fff" ${m}/><rect x="23" y="5" width="9" height="30" rx="3.500" fill="#fff" ${m}/>`),
+ jatka:sv(`<path d="M10 6c0-2 2-3 4-2l19 13c2 1.500 2 4.500 0 6L14 36c-2 1-4 0-4-2z" fill="#fff" ${m}/>`)
 });
 // pelin muut kuvakenimet samoihin värikuviin
 const M={coffee:'kahvi',hand:'kasi','badge-euro':'eur',banknote:'eur','thumbs-up':'kehu',star:'tahti',layers:'pumppu',ruler:'linjaari',fan:'hierto',crosshair:'korko','spray-can':'ruisku',lock:'lukko',map:'kartta',factory:'asema',megaphone:'torvi',beer:'pullo',zap:'virta',forklift:'kalusto','hard-hat':'kokoelma',users:'porukka','user-plus':'porukka','circle-check':'ok','hand-helping':'talkoot',settings:'ase','package-open':'loi','clipboard-list':'tavoitteet',flag:'tavoitteet',receipt:'tavoitteet'};

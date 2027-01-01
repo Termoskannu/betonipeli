@@ -1075,7 +1075,7 @@ const PXUK=[
 ".....BBBBBnn.BBBBnn.....",
 ".....NNNNNNN.NNNNNN.....",
 ];
-const PXHAIR=[['#9a5c34','#6e3e22'],['#3c2a1e','#261a12'],['#b8b2a8','#8c867c'],['#d89a3a','#a86c22']];
+const PXHAIR=[['#9a5c34','#6e3e22'],['#3c2a1e','#261a12'],['#b8b2a8','#8c867c'],['#d89a3a','#a86c22'],['#f6f3ec','#c2bcb0']];/* 4 = vanhan konkarin valkoinen tukka */
 function pxUkko(o){
   o=Object.assign({hel:'#ffc21a',look:0,beard:false,tool:null,skin:0},o);
   const OX=8,OY=5,W=40,H=48,g=Array.from({length:H},()=>Array(W).fill(null));
@@ -1126,6 +1126,7 @@ function pxUkko(o){
   if(o.pose==='cheer'){for(let y=19;y<=31;y++){for(let x=1;x<=5;x++)base[y][x]='.';for(let x=19;x<=23;x++)base[y][x]='.'}
     base[19][5]='Y';base[19][18]='y';}
   if(o.fringe){for(const x of[6,7,8,9,10,13,14])pt(x,7,'R');pt(6,8,'r');pt(7,8,'R');pt(8,8,'r')}
+  if(o.old){/* vanha konkari: tuuheat valkoiset kulmat */for(const x of[7,8,9,14,15,16])pt(x,9,'R');pt(6,9,'r');pt(17,9,'r')}
   if(o.glasses){for(const[x,y]of[[7,10],[10,10],[7,11],[10,11],[13,10],[16,10],[13,11],[16,11],[11,10],[12,10],[8,12],[9,12],[14,12],[15,12]])pt(x,y,'o')}
   if(o.stache){for(const x of[9,10,11,12,13,14])pt(x,13,'R');pt(10,14,'m');pt(13,14,'S');pt(11,14,'m');pt(12,14,'m')}
   const armShift=(x0,x1,dy)=>{if(!dy)return;const ys=[];for(let y=22;y<=31;y++)ys.push(y);const old=base.map(r=>r.slice());
@@ -1140,7 +1141,7 @@ function pxUkko(o){
     [[12,"......RR......RR......".slice(0)]];
     for(const[x,y,c]of[[6,12,bd],[17,12,bd],[6,13,bc],[17,13,bd],[7,13,bc],[16,13,bc],[8,13,bc],[9,13,bc],[14,13,bc],[15,13,bd],[6,14,bd],[7,14,bc],[8,14,bc],[9,14,bc],[10,14,bc],[11,14,bc],[12,14,bc],[13,14,bc],[14,14,bc],[15,14,bd],[16,14,bd],[17,14,bd],[7,15,bd],[8,15,bc],[9,15,bc],[10,15,bc],[11,15,bc],[12,15,bc],[13,15,bd],[14,15,bd],[15,15,bd],[16,15,bd],[9,16,bd],[10,16,bd],[11,16,bd],[12,16,bd],[13,16,bd]])set(OX+x,OY+y,c);
     set(OX+10,OY+13,pal.m);set(OX+11,OY+13,pal.m);set(OX+12,OY+13,pal.m);set(OX+13,OY+13,pal.m);
-    set(OX+10,OY+12,bc);set(OX+13,OY+12,bc);set(OX+11,OY+12,bd);set(OX+12,OY+12,bd)}
+    set(OX+10,OY+12,bc);set(OX+13,OY+12,bc);set(OX+11,OY+12,bd);set(OX+12,OY+12,bd);if(o.old&&o.mouth==='open'){set(OX+11,OY+14,pal.M);set(OX+12,OY+14,pal.M)}}
   // alueen hattu siviilille: cowboyhattu, olkihattu tai kirjava huivi
   if(o.civ&&o.civ.hat){const C=o.civ,hc=C.hatc||'#a8723a',hd=pxDrk(hc,0.3),hl=pxLit(hc,0.25),S2=(x,y,c)=>set(OX+x,OY+y,c);
     if(C.hat==='cow'){for(let x=0;x<24;x++){S2(x,5,x===0||x===23?hd:hl);S2(x,6,hd)}for(let y=-3;y<5;y++)for(let x=6;x<18;x++){if(y===-3&&x>10&&x<13)continue;S2(x,y,y>=3?'#3a2418':x<8?hl:x>15?hd:hc)}}
@@ -1910,7 +1911,7 @@ function pxRig(kind,dir,w,st,o){
       const F=(X,Y,c)=>q(cx+X-8,cy+Y-8+Math.round((X-8)*a),c);if(o.eyes==='mad')for(const[X,Y]of[[9,8],[10,8],[11,9],[12,9]])F(X,Y,pal.o);if(o.mouth==='open'){F(10,13,pal.m);F(11,13,'#5a2028');F(11,14,'#5a2028');F(10,14,pal.m)}
       if(civ){if(civ.long)for(let Y=5;Y<17;Y++)for(let X=0;X<(Y<11?5:4);X++)F(X-(Y>12?1:0),Y,X<1||Y>14?pal.r:pal.R);top(1,civ.hat==='cork'?11:7,-a);if(civ.hat==='hood')for(let Y=7;Y<15;Y++)for(let X=0;X<7;X++)F(X,Y,X>4?(Y%2?'#e8dcc4':'#b8a888'):X<2?pxDrk(civ.hatc,.3):civ.hatc)}}
     else if(civ&&dir==='f')top(0,17);
-    else if(dir==='f'){/* kasvot ovat samat kuin seisovalla hahmolla, kypärä painuu katseen mukana */const U=pxUkko({hel:h,look:o.look,beard:o.beard,skin:o.skin,glasses:o.glasses,fringe:o.fringe,stache:o.stache,eyes:o.eyes||(o.dry?'open':'focus'),mouth:o.mouth||(o.dry?'smile':back?'flat':'grit'),blink:o.blink,lookDir:o.lookDir}).g,dn=lin&&!car?2:o.dry?0:1;
+    else if(dir==='f'){/* kasvot ovat samat kuin seisovalla hahmolla, kypärä painuu katseen mukana */const U=pxUkko({hel:h,look:o.look,beard:o.beard,skin:o.skin,glasses:o.glasses,fringe:o.fringe,stache:o.stache,old:o.old,eyes:o.eyes||(o.dry?'open':'focus'),mouth:o.mouth||(o.dry?'smile':back?'flat':'grit'),blink:o.blink,lookDir:o.lookDir}).g,dn=lin&&!car?2:o.dry?0:1;
       for(let y=7;y<17;y++)for(let x=4;x<20;x++){const c=U[y+5][x+8];if(c&&y<16)q(cx+x-12,cy+y-9-(y>12?0:0),c)}
       for(let y=0;y<7;y++)for(let x=0;x<24;x++){const c=U[y+5][x+8];if(c)q(cx+x-12,cy+y-9+dn,c)}}
     else{const HK=(civ?Array(7).fill(''):PXUK.slice(0,7)).concat(['.....rRRRRRRRRRRRr.....','.....rRRRRRRRRRRRr.....','....srRRRRRRRRRRRrt....','....srRRRRRRRRRRRrt....','.....rrRRRRRRRRRrr.....','......rrrRRRRRrrr......','.......utttttttu.......','........uuuuuuu........']);
@@ -2027,7 +2028,9 @@ function pxHelper(g,h,i,list){
   const urgent=working&&role===1&&h.t>=0&&ph[h.t]===1&&now-t0[h.t]>SET()*0.55;
   if(urgent){op=Object.assign({},op,{eyes:'wide',mouth:'grit'})}
   if(role===0&&!hq&&!moving&&!party&&behind()&&!s.emo&&Math.random()<pxDt*0.5)pxEmote(s,'!');
+  if(h.brk&&h.park&&!party){const mx=Math.round(pad+h.park[0]*cs-42),my=Math.round(pad+h.park[1]*cs-44);list.push({y:my+44,f:()=>{pxShadowE(g,mx+42,my+48,40,6);g.drawImage(pxRiderBack(),mx,my);g.drawImage(pxRider(),mx,my);HD.cast(pxRider(),mx+42,my+48,mx,my)}})}
   list.push({y,f:()=>{
+    if(h.brk&&!party){pxTauko(g,h,look,x,y,s,moving,ddx,ddy);return}
     if(role===4&&kj){/* kuski nousee koneen viereen */const mx=Math.round(x-42),my=Math.round(y-44);pxShadowE(g,x,y+4,40,6);g.drawImage(pxRiderBack(),mx,my);g.drawImage(pxRider(),mx,my);HD.cast(pxRider(),x,y+4,mx,my);pxToastAt(g,Object.assign({hvp:1},look),x,y+12,s);return}
     if(role===4&&!h.leaving){pxRide(g,look,party?{pose:'cheer',eyes:'happy',mouth:'open',armUp:(pxT*5|0)%2}:working?{eyes:'focus',mouth:'flat'}:op,x,y,s,working||party?pxT*16:moving?pxT*8:0,working||moving);return}
     if(rig){pxRigAt(g,rig,Object.assign({},look,rop),s.fc||'f',dry?0:s.lw|0,rst,x+(s.ox||0),y,s);if(urgent)pxSweat(g,s,x+(s.ox||0),y);return}
@@ -2501,12 +2504,12 @@ function pxTrucks(g,list){
   if(s.a<=0)return;
   const px=TX+82,py=TY+80,q0=pxBossS2;pxTrack(q0,px,py);const bx=pxBoomE?pxBoomE[0]:px;
   /* peukalot sauvoilla, kun kura kulkee tai puomi liikkuu; katse seuraa puomin päätä */const[op]=pxIdle(q0,false),on=s.on>.4||(s.a>0&&s.a<1)?1:0;
-  list.push({y:py,f:()=>pxRigAt(g,'act',Object.assign({hel:'#e9edf0',look:1,beard:true,act:'rc',on,lookDir:bx<px?-1:1},op.blink?{blink:1}:{}),'f',on?(pxT*7|0)%8:(pxT*2|0)%8,-1,px,py,q0)})}
+  list.push({y:py,f:()=>pxRigAt(g,'act',Object.assign({hel:'#e9edf0',look:1,beard:true,act:'rc',on,lookDir:bx<px?-1:1},op.blink?{blink:1}:{}),'f',on?(pxT*7|0)%8:(pxT*2|0)%8,-1,px,py,q0)});}
 let pxBossS2={px:null,py:null,walk:0,seed:3,emo:null,nx:5,flip:0,mv:0,act:null,sw:0},pxBoomE=null,pxPour=[];
 function pxBoomTarget(){
   if(tool===0&&!finishing&&(down||!helpers.some(h=>!h.gone&&!h.leaving&&h.role===0)))return{x:worker.x,y:worker.y,hose:1,flip:pxMeS.fc==='l',on:down};
   const[TX,TY]=pxTruckXY(),tx=TX+PXTRK.tx,ty=TY+PXTRK.ty;let tg=null,bd=Infinity;
-  for(const h of helpers){if(h.gone||h.leaving||h.role!==0)continue;const x=hX(h),y=pad+h.y*cs,d=Math.hypot(x-tx,y-ty);if(d<bd){bd=d;const s=pxState(h);tg={h,x,y,hose:!h.mach,flip:s.fc==='l',on:!h.mach?(s.mv<0.3&&h.t>=0):1}}}
+  for(const h of helpers){if(h.gone||h.leaving||h.brk||h.role!==0)continue;const x=hX(h),y=pad+h.y*cs,d=Math.hypot(x-tx,y-ty);if(d<bd){bd=d;const s=pxState(h);tg={h,x,y,hose:!h.mach,flip:s.fc==='l',on:!h.mach?(s.mv<0.3&&h.t>=0):1}}}
   return tg}
 function pxBoom(g){
   const s=pxTr;if(!job||!s||s.job!==job||s.gone){pxBoomE=null;pxPour=[];return}
@@ -2909,6 +2912,14 @@ export const PX = {
   /* valmis kohde kuvaksi (kuvat leivotaan koontivaiheessa, tools/kuvat.mjs) */
   shot(id, w, h, up) { const S = { VW, VH, OX, OY, dpr }; this.site(id, { snow: id === 'etelamanner', n: 16 }); cs = 22; pad = 60; W = cs * N + 2 * pad; VW = w; VH = h; OX = Math.round((VW - W) / 2); OY = Math.round(up - pad); finishing = 1; ph.fill(4); const c = pxCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; pxBG = null; g.drawImage(pxBackground(), 0, 0); g.translate(OX, OY); const s = pxSlabInit(); pxComposite(s); g.drawImage(s.cv, pad, pad); const L = []; thList(L, g); L.sort((a, b) => a.y - b.y); for (const o of L) o.f(); return c; }
 };
+/* taukotouhut: kahvia, puhelinta, juttelua ja venyttelyä, jokainen vuorollaan eri hommassa */
+function pxTauko(g, h, look, x, y, s, moving, dx, dy) {
+  const K = s => (pxT * 2.4 + s | 0) % 8; if (moving) { pxRigAt(g, 'act', look, pxGoFace(s, dx, dy), 0, pxGo(s), x, y, s); return; }
+  const r = h.role, q = ['cup', 'chat', 'phone', 'cup', 'wave', 'chat', 'stretch', 'phone'][(Math.floor(pxT / 7 + s.seed * 3) + r * 3) % 8], t = (pxT + s.seed * 5) % 7, o = { dry: 1 }, L = [0, 1, 0, -1][(pxT * .7 + r | 0) % 4];
+  if (q === 'cup') Object.assign(o, { act: 'cup', blink: t < 2.4 && K(0) > 4 ? 1 : 0 }); else if (q === 'phone') Object.assign(o, { act: 'free', hold: 'phone' }); else if (q === 'chat') Object.assign(o, { act: 'hips', lookDir: L, mouth: (pxT * 5 | 0) % 3 ? 'open' : 'smile', eyes: 'happy' });
+  else if (t < 2) Object.assign(o, q === 'wave' ? { act: 'wave', eyes: 'happy', mouth: 'open' } : { act: 'stretch', eyes: 'blink', mouth: 'o' }); else Object.assign(o, { act: 'hips', lookDir: L });
+  pxFace(s, 'f'); pxRigAt(g, 'act', Object.assign({}, look, o), s.fc, q === 'cup' && t > 2.4 ? 0 : K(s.seed), -1, x, y, s);
+}
 /* esine pikselikuvana: samat talot, autot, puut ja eläimet kuin työmaalla */
 export function prop(q) { const e = m3Esine(q); if (e) { const k = 'prop' + q; let c = PXC.get(k); if (!c) { c = pxCanvas(e.im.width, e.im.height); const g = c.getContext('2d'); g.drawImage(e.sh, 0, 0); g.drawImage(e.im, 0, 0); c.ax = M3M + e.w / 2; c.ay = M3M + e.h; PXC.set(k, c); } return c; } const [w, h, f] = thProp(q), c = pxShape('pp' + q, () => { const L = pxLib(1, w, h); f(L); return L.finish(); }); c.ax = c.width / 2; c.ay = c.height - 1; return c; }
 export { pxRocketAt, pxCanvas, pxR, pxDisc, pxRing, pxSeg, pxShadowE, pxShape, pxLib, pxRigAt, pxRigC, pxRide, pxPartyAt, pxH, pxHex, pxLit, pxDrk, pxHs, pxVn, pxPump, pxMixer, pxDrum, pxLegs, pxRover, pxStarI, pxGround, pxPumpGut, PXCREW, PXME, PXR, PXTRK, PXMIX };

@@ -88,6 +88,14 @@ export const PX = {
   /* valmis kohde kuvaksi (kuvat leivotaan koontivaiheessa, tools/kuvat.mjs) */
   shot(id, w, h, up) { const S = { VW, VH, OX, OY, dpr }; this.site(id, { snow: id === 'etelamanner', n: 16 }); cs = 22; pad = 60; W = cs * N + 2 * pad; VW = w; VH = h; OX = Math.round((VW - W) / 2); OY = Math.round(up - pad); finishing = 1; ph.fill(4); const c = pxCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingEnabled = false; pxBG = null; g.drawImage(pxBackground(), 0, 0); g.translate(OX, OY); const s = pxSlabInit(); pxComposite(s); g.drawImage(s.cv, pad, pad); const L = []; thList(L, g); L.sort((a, b) => a.y - b.y); for (const o of L) o.f(); return c; }
 };
+/* taukotouhut: kahvia, puhelinta, juttelua ja venyttelyä, jokainen vuorollaan eri hommassa */
+function pxTauko(g, h, look, x, y, s, moving, dx, dy) {
+  const K = s => (pxT * 2.4 + s | 0) % 8; if (moving) { pxRigAt(g, 'act', look, pxGoFace(s, dx, dy), 0, pxGo(s), x, y, s); return; }
+  const r = h.role, q = ['cup', 'chat', 'phone', 'cup', 'wave', 'chat', 'stretch', 'phone'][(Math.floor(pxT / 7 + s.seed * 3) + r * 3) % 8], t = (pxT + s.seed * 5) % 7, o = { dry: 1 }, L = [0, 1, 0, -1][(pxT * .7 + r | 0) % 4];
+  if (q === 'cup') Object.assign(o, { act: 'cup', blink: t < 2.4 && K(0) > 4 ? 1 : 0 }); else if (q === 'phone') Object.assign(o, { act: 'free', hold: 'phone' }); else if (q === 'chat') Object.assign(o, { act: 'hips', lookDir: L, mouth: (pxT * 5 | 0) % 3 ? 'open' : 'smile', eyes: 'happy' });
+  else if (t < 2) Object.assign(o, q === 'wave' ? { act: 'wave', eyes: 'happy', mouth: 'open' } : { act: 'stretch', eyes: 'blink', mouth: 'o' }); else Object.assign(o, { act: 'hips', lookDir: L });
+  pxFace(s, 'f'); pxRigAt(g, 'act', Object.assign({}, look, o), s.fc, q === 'cup' && t > 2.4 ? 0 : K(s.seed), -1, x, y, s);
+}
 /* esine pikselikuvana: samat talot, autot, puut ja eläimet kuin työmaalla */
 export function prop(q) { const e = m3Esine(q); if (e) { const k = 'prop' + q; let c = PXC.get(k); if (!c) { c = pxCanvas(e.im.width, e.im.height); const g = c.getContext('2d'); g.drawImage(e.sh, 0, 0); g.drawImage(e.im, 0, 0); c.ax = M3M + e.w / 2; c.ay = M3M + e.h; PXC.set(k, c); } return c; } const [w, h, f] = thProp(q), c = pxShape('pp' + q, () => { const L = pxLib(1, w, h); f(L); return L.finish(); }); c.ax = c.width / 2; c.ay = c.height - 1; return c; }
 export { pxRocketAt, pxCanvas, pxR, pxDisc, pxRing, pxSeg, pxShadowE, pxShape, pxLib, pxRigAt, pxRigC, pxRide, pxPartyAt, pxH, pxHex, pxLit, pxDrk, pxHs, pxVn, pxPump, pxMixer, pxDrum, pxLegs, pxRover, pxStarI, pxGround, pxPumpGut, PXCREW, PXME, PXR, PXTRK, PXMIX };
