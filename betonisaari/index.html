@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Betonisaari</title>
+<meta name="claude:search" content="Betonisaari on suomenkielinen pikseligrafiikalla piirretty puhelinpeli, jossa valetaan koko maapallo: ensin kortteli, kaupunki ja Suomi, sitten mantereet, Kuu ja Mars. Pelaaja vetää sormella: levittää betonin, ottaa korot, liippaa, hiertää ja jälkihoitaa. 120 kohdetta, kasvava betonifirma, kultasementti, harvinaiset asut, kypärätarrat ja maamerkkikortit.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#127ab5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Betonisaari">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="kuvake-192.png"><link rel="apple-touch-icon" href="kuvake-192.png">
+<link rel="stylesheet" href="tyyli.css">
+</head>
+<body>
+<canvas id="k"></canvas>
+<div id="kup"></div><div id="konf"></div>
+<div class="ui" id="ui">
+ <div id="koti" hidden>
+  <div id="yla"><button class="pil" id="eurP"></button><button class="pil" id="ksP" aria-label="Kultasementti"></button><button class="py" id="aseB" aria-label="Asetukset"></button></div>
+  <button id="tav"></button>
+  <div id="sivu"></div>
+  <nav id="ala"><button class="nap" data-p="kartta"></button><button class="nap" data-p="kalusto"></button><button class="iso" id="valuB"></button><button class="nap" data-p="tavoitteet"></button><button class="nap" data-p="kokoelma"></button></nav>
+ </div>
+ <div id="vh" hidden>
+  <div id="vyla"><button class="py" id="lopB" aria-label="Keskeytä valu"></button><div id="aikaP"></div><div id="vaih"></div></div>
+  <div id="virt"><svg class="keh" viewBox="0 0 60 60"><circle cx="30" cy="30" r="25" fill="#33261cd0" stroke="#fff4" stroke-width="7"/><circle id="vk" cx="30" cy="30" r="25" fill="none" stroke="#7fe0ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 158" transform="rotate(-90 30 30)"/></svg><b class="ulko" id="vt">×1</b><small>Virtaus</small></div>
+  <div id="isoT" class="ulko"></div><div id="ohj"></div><div id="kasi" hidden></div>
+ </div>
+ <div id="ilm" role="status"></div>
+</div>
+<div id="alku" hidden><div><h1 class="ulko"><span>Betoni</span>saari</h1><p>Valetaan koko maapallo</p></div><button class="iso vih" id="alkuB"><b>Pelaa</b></button></div>
+<div id="ver" hidden></div>
+<div id="pilvet"></div>
+<script src="js/grafiikka.js"></script>
+<script src="js/talous.js"></script>
+<script src="js/aani.js"></script>
+<script src="js/kartta.js"></script>
+<script src="js/keraily.js"></script>
+<script src="js/valu.js"></script>
+<script src="js/peli.js"></script>
+</body>
+</html>
